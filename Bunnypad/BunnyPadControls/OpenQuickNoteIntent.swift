@@ -1,8 +1,6 @@
 import AppIntents
 import Foundation
 
-// Keep this intent's type and target identical in the app and control extension.
-// OpenIntent executes in the containing app, including when it launches cold.
 enum QuickNoteDestination: String, AppEnum {
     case newNote
 
@@ -35,9 +33,12 @@ struct OpenQuickNoteIntent: OpenIntent {
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {
+            let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
             if let filePath, !filePath.isEmpty {
+                suite.set(filePath, forKey: "controlOpenDocumentPath")
                 UserDefaults.standard.set(filePath, forKey: "controlOpenDocumentPath")
             } else {
+                suite.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
                 UserDefaults.standard.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
             }
         }

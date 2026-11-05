@@ -23,6 +23,7 @@ struct CreateQuickNoteIntent: AppIntent {
 
 extension NSNotification.Name {
     static let createQuickNoteRequested = NSNotification.Name("createQuickNoteRequested")
+    static let openDocumentRequested = NSNotification.Name("openDocumentRequested")
 }
 
 struct BunnyPadShortcuts: AppShortcutsProvider {
@@ -40,7 +41,6 @@ struct BunnyPadShortcuts: AppShortcutsProvider {
     }
 }
 
-// MARK: - Dynamic App Icon Support
 @MainActor
 func updatePlatformAppIcon(for theme: String) {
     #if os(macOS)
@@ -90,7 +90,7 @@ struct BunnypadApp: App {
     @AppStorage("appTheme") private var appTheme = "gradient"
 
     init() {
-        // Retire the old dark/light choices without changing the Legacy preference.
+
         let defaults = UserDefaults.standard
         if let theme = defaults.string(forKey: "appTheme"),
            theme != "gradient" && theme != "skeuomorphic" {
@@ -150,8 +150,7 @@ struct BunnypadApp: App {
 #if os(macOS)
 private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        // Skip SwiftUI's default document picker; create the editor after scene setup.
-        false
+        true
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -175,14 +174,34 @@ private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        guard !flag else { return true }
-        let controller = NSDocumentController.shared
-        if controller.documents.isEmpty {
-            controller.newDocument(nil)
-        } else {
-            controller.documents.forEach { $0.showWindows() }
+        var didRestoreWindow = false
+        for window in sender.windows {
+            if window.isMiniaturized {
+                window.deminiaturize(nil)
+                window.makeKeyAndOrderFront(nil)
+                didRestoreWindow = true
+            } else if window.isVisible {
+                window.makeKeyAndOrderFront(nil)
+                didRestoreWindow = true
+            }
         }
-        return true
+        let controller = NSDocumentController.shared
+        for doc in controller.documents {
+            doc.showWindows()
+            for wc in doc.windowControllers {
+                if let win = wc.window {
+                    if win.isMiniaturized {
+                        win.deminiaturize(nil)
+                    }
+                    win.makeKeyAndOrderFront(nil)
+                    didRestoreWindow = true
+                }
+            }
+        }
+        if !didRestoreWindow && controller.documents.isEmpty {
+            controller.newDocument(nil)
+        }
+        return false
     }
 }
 
@@ -191,7 +210,7 @@ private enum BunnyPadMenuBarIcon {
         guard let source = NSImage(named: "MenuBarBunny") else {
             return NSImage(systemSymbolName: "hare.fill", accessibilityDescription: "BunnyPad") ?? NSImage()
         }
-        // MenuBarExtra uses the underlying NSImage size, not SwiftUI frame modifiers.
+
         let size = NSSize(width: 22, height: 22)
         let image = NSImage(size: size, flipped: false) { destination in
             let scale = min(destination.width / source.size.width, destination.height / source.size.height)
@@ -316,7 +335,6 @@ struct iOSHomeView: View {
                     VStack(spacing: 28) {
                         Spacer(minLength: 30)
 
-                        // Header with Logo
                         VStack(spacing: 14) {
                             if appTheme == "skeuomorphic" {
                                 IOS6GlossyAppIcon(size: 110)
@@ -350,7 +368,6 @@ struct iOSHomeView: View {
                             }
                         }
 
-                        // Main Action Tiles: New Note & Open File
                         VStack(spacing: 14) {
                             if appTheme == "skeuomorphic" {
                                 HStack(spacing: 12) {
@@ -409,7 +426,6 @@ struct iOSHomeView: View {
                         }
                         .padding(.horizontal, 24)
 
-                        // Quick Settings & About Footer Buttons
                         HStack(spacing: 20) {
                             Button {
                                 showSettings = true
@@ -471,6 +487,7 @@ struct iOSHomeView: View {
             }
             .onAppear {
                 updatePlatformAppIcon(for: appTheme)
+                checkPendingControlActions()
                 let args = ProcessInfo.processInfo.arguments
                 if args.contains("-screenshotEditor") {
                     let sampleDoc = NoteDocument()
@@ -517,11 +534,16 @@ struct iOSHomeView: View {
             } message: {
                 Text(fileError ?? "The file could not be opened.")
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                checkPendingControlActions()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .createQuickNoteRequested)) { _ in
-                let doc = NoteDocument()
-                let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                doc.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
-                activeWrapper = NoteDocumentWrapper(document: doc)
+                createNewQuickNote()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openDocumentRequested)) { notification in
+                if let path = notification.object as? String {
+                    openDocument(fromPath: path)
+                }
             }
             .navigationDestination(item: $activeWrapper) { wrapper in
                 ContentView(document: wrapper.document, onBack: { activeWrapper = nil })
@@ -575,6 +597,40 @@ struct iOSHomeView: View {
             .onChange(of: appTheme) { _, newTheme in
                 updatePlatformAppIcon(for: newTheme)
             }
+        }
+    }
+
+    private func createNewQuickNote() {
+        let doc = NoteDocument()
+        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
+        doc.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+        activeWrapper = NoteDocumentWrapper(document: doc)
+    }
+
+    private func openDocument(fromPath path: String) {
+        let url = URL(fileURLWithPath: path)
+        if let data = try? Data(contentsOf: url),
+           let snapshot = try? TextSnapshot.decode(data) {
+            let doc = NoteDocument()
+            doc.content = snapshot
+            doc.suggestedFilename = url.lastPathComponent
+            activeWrapper = NoteDocumentWrapper(document: doc)
+        }
+    }
+
+    private func checkPendingControlActions() {
+        let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
+        if let path = suite.string(forKey: "controlOpenDocumentPath") ?? UserDefaults.standard.string(forKey: "controlOpenDocumentPath"), !path.isEmpty {
+            suite.removeObject(forKey: "controlOpenDocumentPath")
+            UserDefaults.standard.removeObject(forKey: "controlOpenDocumentPath")
+            openDocument(fromPath: path)
+            return
+        }
+
+        if suite.string(forKey: "controlQuickNoteRequest") != nil || UserDefaults.standard.string(forKey: "controlQuickNoteRequest") != nil {
+            suite.removeObject(forKey: "controlQuickNoteRequest")
+            UserDefaults.standard.removeObject(forKey: "controlQuickNoteRequest")
+            createNewQuickNote()
         }
     }
 }

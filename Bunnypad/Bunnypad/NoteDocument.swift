@@ -27,7 +27,7 @@ struct TextSnapshot: Sendable {
             encoding = String(data: payload, encoding: .utf8) == nil ? .isoLatin1 : .utf8
         }
         guard let text = String(data: payload, encoding: encoding), !text.unicodeScalars.contains(where: { scalar in
-                  // Keep tabs, line breaks, form feeds and ANSI escape sequences.
+
                   scalar.value < 32 && ![9, 10, 12, 13, 27].contains(scalar.value)
               }) else {
             throw TextFileError.unsupported
@@ -66,6 +66,37 @@ enum TextFileError: LocalizedError {
     }
 }
 
+struct ExportFileDocument: FileDocument {
+    static var readableContentTypes: [UTType] { TextFileTypes.readableContentTypes }
+    static var writableContentTypes: [UTType] { TextFileTypes.writableContentTypes }
+
+    var snapshot: TextSnapshot
+    var defaultFilename: String
+
+    init(snapshot: TextSnapshot, defaultFilename: String = "BunnyPad Note.txt") {
+        self.snapshot = snapshot
+        self.defaultFilename = defaultFilename
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else {
+            throw TextFileError.unsupported
+        }
+        self.snapshot = try TextSnapshot.decode(data)
+        self.defaultFilename = configuration.file.preferredFilename ?? "BunnyPad Note.txt"
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        let data = try snapshot.encoded()
+        let wrapper = FileWrapper(regularFileWithContents: data)
+        let name = configuration.existingFile?.preferredFilename ?? defaultFilename
+        if !name.isEmpty {
+            wrapper.preferredFilename = name
+        }
+        return wrapper
+    }
+}
+
 final class NoteDocument: ReferenceFileDocument, ObservableObject {
     typealias Snapshot = TextSnapshot
 
@@ -90,7 +121,12 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
     }
 
     func fileWrapper(snapshot: TextSnapshot, configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: try snapshot.encoded())
+        let wrapper = FileWrapper(regularFileWithContents: try snapshot.encoded())
+        let name = configuration.existingFile?.preferredFilename ?? suggestedFilename
+        if !name.isEmpty {
+            wrapper.preferredFilename = name
+        }
+        return wrapper
     }
 
     func replace(with newContent: TextSnapshot, undoManager: UndoManager?) {

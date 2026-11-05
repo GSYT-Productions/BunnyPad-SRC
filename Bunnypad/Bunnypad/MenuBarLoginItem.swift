@@ -12,7 +12,7 @@ enum MenuBarLoginItem {
 
         do {
             if isVisible {
-                // Register once automatically. Respect later changes made in System Settings.
+
                 if service.status == .notRegistered &&
                     (userChangedPreference || !defaults.bool(forKey: configuredKey)) {
                     try service.register()

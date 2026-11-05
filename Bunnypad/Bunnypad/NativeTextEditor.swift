@@ -1,7 +1,9 @@
 #if os(macOS)
 import AppKit
+typealias PlatformColor = NSColor
 #elseif os(iOS)
 import UIKit
+typealias PlatformColor = UIColor
 #endif
 import SwiftUI
 
@@ -131,13 +133,241 @@ extension FocusedValues {
     }
 }
 
+struct CodeSyntaxTheme {
+    let keywords: PlatformColor
+    let strings: PlatformColor
+    let comments: PlatformColor
+    let numbers: PlatformColor
+    let types: PlatformColor
+    let directives: PlatformColor
+
+    static func colors(for theme: String) -> CodeSyntaxTheme {
+        if theme == "skeuomorphic" {
+            return CodeSyntaxTheme(
+                keywords: PlatformColor(red: 0.45, green: 0.15, blue: 0.60, alpha: 1.0),
+                strings: PlatformColor(red: 0.65, green: 0.20, blue: 0.15, alpha: 1.0),
+                comments: PlatformColor(red: 0.40, green: 0.45, blue: 0.35, alpha: 1.0),
+                numbers: PlatformColor(red: 0.10, green: 0.35, blue: 0.65, alpha: 1.0),
+                types: PlatformColor(red: 0.15, green: 0.50, blue: 0.50, alpha: 1.0),
+                directives: PlatformColor(red: 0.60, green: 0.40, blue: 0.10, alpha: 1.0)
+            )
+        } else if theme == "light" {
+            return CodeSyntaxTheme(
+                keywords: PlatformColor(red: 0.60, green: 0.10, blue: 0.60, alpha: 1.0),
+                strings: PlatformColor(red: 0.75, green: 0.15, blue: 0.15, alpha: 1.0),
+                comments: PlatformColor(red: 0.40, green: 0.45, blue: 0.50, alpha: 1.0),
+                numbers: PlatformColor(red: 0.10, green: 0.20, blue: 0.80, alpha: 1.0),
+                types: PlatformColor(red: 0.10, green: 0.50, blue: 0.60, alpha: 1.0),
+                directives: PlatformColor(red: 0.70, green: 0.45, blue: 0.05, alpha: 1.0)
+            )
+        } else {
+            return CodeSyntaxTheme(
+                keywords: PlatformColor(red: 0.98, green: 0.45, blue: 0.65, alpha: 1.0),
+                strings: PlatformColor(red: 0.98, green: 0.55, blue: 0.45, alpha: 1.0),
+                comments: PlatformColor(red: 0.50, green: 0.55, blue: 0.60, alpha: 1.0),
+                numbers: PlatformColor(red: 0.50, green: 0.78, blue: 0.95, alpha: 1.0),
+                types: PlatformColor(red: 0.55, green: 0.85, blue: 0.75, alpha: 1.0),
+                directives: PlatformColor(red: 0.95, green: 0.75, blue: 0.40, alpha: 1.0)
+            )
+        }
+    }
+}
+
+enum CodeSyntaxHighlighter {
+    private static let multiLineCommentRegex = try? NSRegularExpression(pattern: "/\\*[\\s\\S]*?\\*/|<!--[\\s\\S]*?-->")
+    private static let singleLineCommentRegex = try? NSRegularExpression(pattern: "(?://|#|--).*$", options: .anchorsMatchLines)
+    private static let doubleQuotedStringRegex = try? NSRegularExpression(pattern: "\"[^\"\\\\\r\n]*(?:\\\\.[^\"\\\\\r\n]*)*\"")
+    private static let singleQuotedStringRegex = try? NSRegularExpression(pattern: "'[^'\\\\\r\n]*(?:\\\\.[^'\\\\\r\n]*)*'")
+    private static let backtickStringRegex = try? NSRegularExpression(pattern: "`[^`\\\\]*(?:\\\\.[^`\\\\]*)*`")
+    private static let directiveRegex = try? NSRegularExpression(pattern: "@[a-zA-Z_][a-zA-Z0-9_]*|^\\s*#[a-zA-Z_]+", options: .anchorsMatchLines)
+    private static let numberRegex = try? NSRegularExpression(pattern: "\\b0x[0-9a-fA-F]+\\b|\\b\\d+(?:\\.\\d+)?\\b")
+    private static let keywordRegex = try? NSRegularExpression(pattern: "\\b(?:func|function|def|fn|var|let|const|val|class|struct|enum|protocol|interface|type|extension|import|export|from|as|in|is|where|guard|defer|repeat|while|for|do|if|else|elif|switch|case|default|break|continue|fallthrough|return|throw|throws|try|catch|finally|async|await|actor|self|super|Self|this|public|private|fileprivate|internal|open|static|final|override|mutating|nonmutating|nil|null|None|true|false|True|False|void|new|delete|yield|package|namespace|use|select|insert|update|delete|join|group|order|limit|having|table|database|echo|print)\\b")
+    private static let typeRegex = try? NSRegularExpression(pattern: "\\b(?:Int|Double|Float|String|Bool|Array|Dictionary|Set|Optional|Character|Data|URL|View|Task|MainActor|Sendable|Any|AnyObject|int|float|double|char|bool|long|short|unsigned|signed|auto|str|list|dict|tuple|object|boolean|number)\\b")
+
+    #if os(macOS)
+    static func highlight(textView: BunnyTextView, theme: String) {
+        guard let layoutManager = textView.layoutManager else { return }
+        let fullLength = (textView.string as NSString).length
+        guard fullLength > 0 else { return }
+        let fullRange = NSRange(location: 0, length: fullLength)
+
+        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: fullRange)
+
+        let colors = CodeSyntaxTheme.colors(for: theme)
+        let maxHighlightLength = min(fullLength, 200_000)
+        let searchRange = NSRange(location: 0, length: maxHighlightLength)
+        let text = textView.string
+
+        var consumed = IndexSet()
+
+        func apply(regex: NSRegularExpression?, color: PlatformColor) {
+            guard let regex else { return }
+            let matches = regex.matches(in: text, options: [], range: searchRange)
+            for match in matches {
+                let range = match.range
+                guard range.location != NSNotFound, range.length > 0 else { continue }
+                if !consumed.intersects(integersIn: range.location..<(range.location + range.length)) {
+                    consumed.insert(integersIn: range.location..<(range.location + range.length))
+                    layoutManager.setTemporaryAttributes([.foregroundColor: color], forCharacterRange: range)
+                }
+            }
+        }
+
+        apply(regex: multiLineCommentRegex, color: colors.comments)
+        apply(regex: singleLineCommentRegex, color: colors.comments)
+        apply(regex: doubleQuotedStringRegex, color: colors.strings)
+        apply(regex: singleQuotedStringRegex, color: colors.strings)
+        apply(regex: backtickStringRegex, color: colors.strings)
+        apply(regex: directiveRegex, color: colors.directives)
+        apply(regex: numberRegex, color: colors.numbers)
+        apply(regex: keywordRegex, color: colors.keywords)
+        apply(regex: typeRegex, color: colors.types)
+    }
+
+    static func clear(textView: BunnyTextView) {
+        guard let layoutManager = textView.layoutManager else { return }
+        let fullLength = (textView.string as NSString).length
+        guard fullLength > 0 else { return }
+        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: NSRange(location: 0, length: fullLength))
+    }
+    #elseif os(iOS)
+    static func highlight(textView: BunnyTextView, theme: String) {
+        let textStorage = textView.textStorage
+        let fullLength = textStorage.length
+        guard fullLength > 0 else { return }
+        let fullRange = NSRange(location: 0, length: fullLength)
+
+        let colors = CodeSyntaxTheme.colors(for: theme)
+        let maxHighlightLength = min(fullLength, 200_000)
+        let searchRange = NSRange(location: 0, length: maxHighlightLength)
+        let text = textView.text ?? ""
+
+        var consumed = IndexSet()
+
+        textStorage.beginEditing()
+        textStorage.removeAttribute(.foregroundColor, range: fullRange)
+
+        func apply(regex: NSRegularExpression?, color: PlatformColor) {
+            guard let regex else { return }
+            let matches = regex.matches(in: text, options: [], range: searchRange)
+            for match in matches {
+                let range = match.range
+                guard range.location != NSNotFound, range.length > 0 else { continue }
+                if !consumed.intersects(integersIn: range.location..<(range.location + range.length)) {
+                    consumed.insert(integersIn: range.location..<(range.location + range.length))
+                    textStorage.addAttribute(.foregroundColor, value: color, range: range)
+                }
+            }
+        }
+
+        apply(regex: multiLineCommentRegex, color: colors.comments)
+        apply(regex: singleLineCommentRegex, color: colors.comments)
+        apply(regex: doubleQuotedStringRegex, color: colors.strings)
+        apply(regex: singleQuotedStringRegex, color: colors.strings)
+        apply(regex: backtickStringRegex, color: colors.strings)
+        apply(regex: directiveRegex, color: colors.directives)
+        apply(regex: numberRegex, color: colors.numbers)
+        apply(regex: keywordRegex, color: colors.keywords)
+        apply(regex: typeRegex, color: colors.types)
+
+        textStorage.endEditing()
+    }
+
+    static func clear(textView: BunnyTextView) {
+        let textStorage = textView.textStorage
+        let fullLength = textStorage.length
+        guard fullLength > 0 else { return }
+        textStorage.beginEditing()
+        textStorage.removeAttribute(.foregroundColor, range: NSRange(location: 0, length: fullLength))
+        textStorage.endEditing()
+    }
+    #endif
+}
+
+struct EditorFontOption: Identifiable, Hashable {
+    let id: String
+    let displayName: String
+    let fontName: String?
+}
+
+enum EditorFontHelper {
+    static let defaultFontName = "System Monospaced"
+
+    static let options: [EditorFontOption] = [
+        EditorFontOption(id: "Monaco", displayName: "Monaco", fontName: "Monaco"),
+        EditorFontOption(id: "Geneva", displayName: "Geneva", fontName: "Geneva"),
+        EditorFontOption(id: "Courier", displayName: "Courier", fontName: "Courier"),
+        EditorFontOption(id: "Courier New", displayName: "Courier New", fontName: "Courier New"),
+        EditorFontOption(id: "Menlo", displayName: "Menlo", fontName: "Menlo"),
+        EditorFontOption(id: "Helvetica", displayName: "Helvetica", fontName: "Helvetica"),
+        EditorFontOption(id: "Times", displayName: "Times", fontName: "Times"),
+        EditorFontOption(id: "Palatino", displayName: "Palatino", fontName: "Palatino"),
+        EditorFontOption(id: "Georgia", displayName: "Georgia", fontName: "Georgia"),
+        EditorFontOption(id: "Verdana", displayName: "Verdana", fontName: "Verdana"),
+        EditorFontOption(id: "Comic Sans MS", displayName: "Comic Sans MS", fontName: "Comic Sans MS"),
+        EditorFontOption(id: "System Monospaced", displayName: "System Monospaced", fontName: nil),
+        EditorFontOption(id: "System", displayName: "System (SF Pro)", fontName: nil),
+        EditorFontOption(id: "Noteworthy", displayName: "Noteworthy", fontName: "Noteworthy-Bold"),
+        EditorFontOption(id: "Marker Felt", displayName: "Marker Felt", fontName: "MarkerFelt-Thin")
+    ]
+
+    #if os(macOS)
+    static func font(name: String, size: Double, isSkeuomorphic: Bool) -> NSFont {
+        let pt = CGFloat(size)
+        if isSkeuomorphic && (name == "System Monospaced" || name == "Noteworthy") {
+            return NSFont(name: "Noteworthy-Bold", size: pt)
+                ?? NSFont(name: "MarkerFelt-Thin", size: pt)
+                ?? .monospacedSystemFont(ofSize: pt, weight: .regular)
+        }
+        if name == "System" {
+            return .systemFont(ofSize: pt, weight: .regular)
+        }
+        if name == "System Monospaced" {
+            return .monospacedSystemFont(ofSize: pt, weight: .regular)
+        }
+        if let option = options.first(where: { $0.id == name }), let fn = option.fontName, let custom = NSFont(name: fn, size: pt) {
+            return custom
+        }
+        if let custom = NSFont(name: name, size: pt) {
+            return custom
+        }
+        return .monospacedSystemFont(ofSize: pt, weight: .regular)
+    }
+    #elseif os(iOS)
+    static func font(name: String, size: Double, isSkeuomorphic: Bool) -> UIFont {
+        let pt = CGFloat(size)
+        if isSkeuomorphic && (name == "System Monospaced" || name == "Noteworthy") {
+            return UIFont(name: "Noteworthy-Bold", size: pt)
+                ?? UIFont(name: "MarkerFelt-Thin", size: pt)
+                ?? .monospacedSystemFont(ofSize: pt, weight: .regular)
+        }
+        if name == "System" {
+            return .systemFont(ofSize: pt, weight: .regular)
+        }
+        if name == "System Monospaced" {
+            return .monospacedSystemFont(ofSize: pt, weight: .regular)
+        }
+        if let option = options.first(where: { $0.id == name }), let fn = option.fontName, let custom = UIFont(name: fn, size: pt) {
+            return custom
+        }
+        if let custom = UIFont(name: name, size: pt) {
+            return custom
+        }
+        return .monospacedSystemFont(ofSize: pt, weight: .regular)
+    }
+    #endif
+}
+
 #if os(macOS)
 struct NativeTextEditor: NSViewRepresentable {
     let document: NoteDocument
     let session: EditorSession
     let wrapsLines: Bool
     let fontSize: Double
+    var fontName: String = "System Monospaced"
     var theme: String = "gradient"
+    var spellCheckingEnabled: Bool = true
+    var codeSyntaxHelpingEnabled: Bool = true
     @Environment(\.undoManager) private var undoManager
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -148,14 +378,20 @@ struct NativeTextEditor: NSViewRepresentable {
         scroll.contentView.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
+        scroll.allowsMagnification = true
+        scroll.minMagnification = 0.5
+        scroll.maxMagnification = 4.0
         let text = BunnyTextView(frame: .zero)
         text.convertEncoding = { context.coordinator.useUTF8() }
+        text.codeSyntaxHelpingEnabled = codeSyntaxHelpingEnabled
         text.drawsBackground = false
         text.textColor = BunnyTheme.nsTextColor(for: theme)
         text.isRichText = false
         text.allowsUndo = false
         text.usesFindBar = true
         text.isIncrementalSearchingEnabled = true
+        text.isContinuousSpellCheckingEnabled = spellCheckingEnabled
+        text.isGrammarCheckingEnabled = spellCheckingEnabled
         text.isAutomaticQuoteSubstitutionEnabled = false
         text.isAutomaticDashSubstitutionEnabled = false
         text.isAutomaticTextReplacementEnabled = false
@@ -164,11 +400,10 @@ struct NativeTextEditor: NSViewRepresentable {
         text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.textContainerInset = NSSize(width: 20, height: 20)
 
+        text.font = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
         if theme == "skeuomorphic" {
-            text.font = NSFont(name: "Noteworthy-Bold", size: fontSize) ?? NSFont(name: "MarkerFelt-Thin", size: fontSize) ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
             text.insertionPointColor = NSColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
         } else {
-            text.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
             text.insertionPointColor = BunnyTheme.goldNSColor
         }
 
@@ -178,25 +413,40 @@ struct NativeTextEditor: NSViewRepresentable {
         scroll.documentView = text
         session.textView = text
         configure(text, in: scroll)
+
+        if codeSyntaxHelpingEnabled {
+            CodeSyntaxHighlighter.highlight(textView: text, theme: theme)
+            context.coordinator.lastHighlightedText = text.string
+            context.coordinator.lastHighlightedTheme = theme
+            context.coordinator.lastSyntaxEnabled = true
+        }
+
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        guard let text = scroll.documentView as? NSTextView else { return }
+        guard let text = scroll.documentView as? BunnyTextView else { return }
         text.textColor = BunnyTheme.nsTextColor(for: theme)
+
+        if text.isContinuousSpellCheckingEnabled != spellCheckingEnabled {
+            text.isContinuousSpellCheckingEnabled = spellCheckingEnabled
+        }
+        if text.isGrammarCheckingEnabled != spellCheckingEnabled {
+            text.isGrammarCheckingEnabled = spellCheckingEnabled
+        }
+        if text.codeSyntaxHelpingEnabled != codeSyntaxHelpingEnabled {
+            text.codeSyntaxHelpingEnabled = codeSyntaxHelpingEnabled
+        }
 
         if theme == "skeuomorphic" {
             text.insertionPointColor = NSColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
-            let desired = NSFont(name: "Noteworthy-Bold", size: fontSize) ?? NSFont(name: "MarkerFelt-Thin", size: fontSize) ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-            if text.font != desired {
-                text.font = desired
-            }
         } else {
             text.insertionPointColor = BunnyTheme.goldNSColor
-            if text.font?.pointSize != CGFloat(fontSize) || text.font?.fontName.contains("Noteworthy") == true {
-                text.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-            }
+        }
+        let desired = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
+        if text.font != desired {
+            text.font = desired
         }
 
         if text.string != document.content.text {
@@ -205,6 +455,20 @@ struct NativeTextEditor: NSViewRepresentable {
             context.coordinator.resetLineStarts()
             text.setSelectedRange(NSRange(location: min(selection.location, text.string.utf16.count), length: 0))
         }
+
+        if codeSyntaxHelpingEnabled {
+            if context.coordinator.lastHighlightedText != text.string || context.coordinator.lastHighlightedTheme != theme || !context.coordinator.lastSyntaxEnabled {
+                CodeSyntaxHighlighter.highlight(textView: text, theme: theme)
+                context.coordinator.lastHighlightedText = text.string
+                context.coordinator.lastHighlightedTheme = theme
+                context.coordinator.lastSyntaxEnabled = true
+            }
+        } else if context.coordinator.lastSyntaxEnabled {
+            CodeSyntaxHighlighter.clear(textView: text)
+            context.coordinator.lastSyntaxEnabled = false
+            context.coordinator.lastHighlightedText = nil
+        }
+
         configure(text, in: scroll)
     }
 
@@ -224,11 +488,15 @@ struct NativeTextEditor: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NativeTextEditor
         private var lineStarts: [Int] = []
+        var lastHighlightedText: String? = nil
+        var lastHighlightedTheme: String? = nil
+        var lastSyntaxEnabled: Bool = false
 
         init(_ parent: NativeTextEditor) { self.parent = parent }
 
         func resetLineStarts() {
             lineStarts.removeAll()
+            lastHighlightedText = nil
         }
 
         func useUTF8() {
@@ -239,17 +507,168 @@ struct NativeTextEditor: NSViewRepresentable {
         }
 
         func textDidChange(_ notification: Notification) {
-            guard let text = notification.object as? NSTextView else { return }
+            guard let text = notification.object as? BunnyTextView else { return }
             updateLineStarts(for: text.string)
             var snapshot = parent.document.content
             snapshot.text = text.string
             parent.document.replace(with: snapshot, undoManager: parent.undoManager)
             updatePosition(text)
+
+            if parent.codeSyntaxHelpingEnabled {
+                CodeSyntaxHighlighter.highlight(textView: text, theme: parent.theme)
+                lastHighlightedText = text.string
+                lastHighlightedTheme = parent.theme
+                lastSyntaxEnabled = true
+            }
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let text = notification.object as? NSTextView else { return }
             updatePosition(text)
+        }
+
+        func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
+            guard parent.codeSyntaxHelpingEnabled, let replacement = replacementString else {
+                return true
+            }
+
+            let nsString = textView.string as NSString
+            let totalLength = nsString.length
+
+            if affectedCharRange.length > 0 && affectedCharRange.location + affectedCharRange.length <= totalLength {
+                let pairs: [String: (String, String)] = [
+                    "(": ("(", ")"),
+                    "[": ("[", "]"),
+                    "{": ("{", "}"),
+                    "\"": ("\"", "\""),
+                    "'": ("'", "'"),
+                    "`": ("`", "`")
+                ]
+                if let (open, close) = pairs[replacement] {
+                    let selected = nsString.substring(with: affectedCharRange)
+                    let wrapped = open + selected + close
+                    if textView.shouldChangeText(in: affectedCharRange, replacementString: wrapped) {
+                        textView.replaceCharacters(in: affectedCharRange, with: wrapped)
+                        textView.didChangeText()
+                        textView.setSelectedRange(NSRange(location: affectedCharRange.location + 1, length: selected.utf16.count))
+                        return false
+                    }
+                }
+            }
+
+            if affectedCharRange.length == 0 {
+                let cursor = affectedCharRange.location
+                if cursor < totalLength {
+                    let nextChar = nsString.substring(with: NSRange(location: cursor, length: 1))
+                    if (replacement == ")" && nextChar == ")") ||
+                       (replacement == "]" && nextChar == "]") ||
+                       (replacement == "}" && nextChar == "}") ||
+                       (replacement == "\"" && nextChar == "\"") ||
+                       (replacement == "'" && nextChar == "'") ||
+                       (replacement == "`" && nextChar == "`") {
+                        textView.setSelectedRange(NSRange(location: cursor + 1, length: 0))
+                        return false
+                    }
+                }
+
+                let pairs: [String: String] = [
+                    "(": "()",
+                    "[": "[]",
+                    "{": "{}",
+                    "\"": "\"\"",
+                    "'": "''",
+                    "`": "``"
+                ]
+                if let pair = pairs[replacement] {
+                    if textView.shouldChangeText(in: affectedCharRange, replacementString: pair) {
+                        textView.replaceCharacters(in: affectedCharRange, with: pair)
+                        textView.didChangeText()
+                        textView.setSelectedRange(NSRange(location: cursor + 1, length: 0))
+                        return false
+                    }
+                }
+
+                if replacement == "\n" {
+                    let lineStart = findLineStart(in: nsString, before: cursor)
+                    let linePrefix = nsString.substring(with: NSRange(location: lineStart, length: cursor - lineStart))
+                    let indent = String(linePrefix.prefix(while: { $0 == " " || $0 == "\t" }))
+                    let trimmedLine = linePrefix.trimmingCharacters(in: .whitespaces)
+
+                    let isBetweenBraces: Bool = {
+                        guard cursor > 0 && cursor < totalLength else { return false }
+                        let prevChar = nsString.substring(with: NSRange(location: cursor - 1, length: 1))
+                        let nextChar = nsString.substring(with: NSRange(location: cursor, length: 1))
+                        return prevChar == "{" && nextChar == "}"
+                    }()
+
+                    let insertString: String
+                    let cursorOffset: Int
+
+                    if isBetweenBraces {
+                        insertString = "\n" + indent + "    \n" + indent
+                        cursorOffset = 1 + indent.utf16.count + 4
+                    } else if trimmedLine.hasSuffix("{") || trimmedLine.hasSuffix(":") || trimmedLine.hasSuffix("[") || trimmedLine.hasSuffix("(") {
+                        insertString = "\n" + indent + "    "
+                        cursorOffset = 1 + indent.utf16.count + 4
+                    } else {
+                        insertString = "\n" + indent
+                        cursorOffset = 1 + indent.utf16.count
+                    }
+
+                    if textView.shouldChangeText(in: affectedCharRange, replacementString: insertString) {
+                        textView.replaceCharacters(in: affectedCharRange, with: insertString)
+                        textView.didChangeText()
+                        textView.setSelectedRange(NSRange(location: cursor + cursorOffset, length: 0))
+                        return false
+                    }
+                }
+
+                if replacement == "\t" {
+                    if textView.shouldChangeText(in: affectedCharRange, replacementString: "    ") {
+                        textView.replaceCharacters(in: affectedCharRange, with: "    ")
+                        textView.didChangeText()
+                        textView.setSelectedRange(NSRange(location: cursor + 4, length: 0))
+                        return false
+                    }
+                }
+            }
+
+            if affectedCharRange.length == 1 && replacement.isEmpty {
+                let loc = affectedCharRange.location
+                if loc + 1 < totalLength {
+                    let char = nsString.substring(with: NSRange(location: loc, length: 1))
+                    let nextChar = nsString.substring(with: NSRange(location: loc + 1, length: 1))
+                    let isPair = (char == "(" && nextChar == ")") ||
+                                 (char == "[" && nextChar == "]") ||
+                                 (char == "{" && nextChar == "}") ||
+                                 (char == "\"" && nextChar == "\"") ||
+                                 (char == "'" && nextChar == "'") ||
+                                 (char == "`" && nextChar == "`")
+                    if isPair {
+                        let pairRange = NSRange(location: loc, length: 2)
+                        if textView.shouldChangeText(in: pairRange, replacementString: "") {
+                            textView.replaceCharacters(in: pairRange, with: "")
+                            textView.didChangeText()
+                            textView.setSelectedRange(NSRange(location: loc, length: 0))
+                            return false
+                        }
+                    }
+                }
+            }
+
+            return true
+        }
+
+        private func findLineStart(in string: NSString, before location: Int) -> Int {
+            guard location > 0 else { return 0 }
+            var current = location - 1
+            while current >= 0 {
+                if string.character(at: current) == 0x0A {
+                    return current + 1
+                }
+                current -= 1
+            }
+            return 0
         }
 
         private func updateLineStarts(for string: String) {
@@ -316,28 +735,31 @@ struct NativeTextEditor: UIViewRepresentable {
     let session: EditorSession
     let wrapsLines: Bool
     let fontSize: Double
+    var fontName: String = "System Monospaced"
     var theme: String = "gradient"
+    var spellCheckingEnabled: Bool = true
+    var codeSyntaxHelpingEnabled: Bool = true
     @Environment(\.undoManager) private var undoManager
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> BunnyTextView {
-        let textView = BunnyTextView()
+        let textView = BunnyTextView(usingTextLayoutManager: false)
         textView.convertEncoding = { context.coordinator.useUTF8() }
         textView.isOpaque = false
         textView.backgroundColor = .clear
         textView.textColor = BunnyTheme.uiTextColor(for: theme)
 
+        textView.font = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
         if theme == "skeuomorphic" {
-            textView.font = UIFont(name: "Noteworthy-Bold", size: fontSize) ?? UIFont(name: "MarkerFelt-Thin", size: fontSize) ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
             textView.tintColor = UIColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
         } else {
-            textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
             textView.tintColor = BunnyTheme.goldUIColor
         }
 
         textView.isFindInteractionEnabled = true
-        textView.autocorrectionType = .no
+        textView.spellCheckingType = spellCheckingEnabled ? .yes : .no
+        textView.autocorrectionType = spellCheckingEnabled ? .yes : .no
         textView.autocapitalizationType = .none
         textView.smartQuotesType = .no
         textView.smartDashesType = .no
@@ -365,6 +787,14 @@ struct NativeTextEditor: UIViewRepresentable {
 
         session.textView = textView
         configure(textView)
+
+        if codeSyntaxHelpingEnabled {
+            CodeSyntaxHighlighter.highlight(textView: textView, theme: theme)
+            context.coordinator.lastHighlightedText = textView.text
+            context.coordinator.lastHighlightedTheme = theme
+            context.coordinator.lastSyntaxEnabled = true
+        }
+
         return textView
     }
 
@@ -372,17 +802,21 @@ struct NativeTextEditor: UIViewRepresentable {
         context.coordinator.parent = self
         textView.textColor = BunnyTheme.uiTextColor(for: theme)
 
+        let desiredSpellChecking: UITextSpellCheckingType = spellCheckingEnabled ? .yes : .no
+        let desiredAutocorrection: UITextAutocorrectionType = spellCheckingEnabled ? .yes : .no
+        if textView.spellCheckingType != desiredSpellChecking {
+            textView.spellCheckingType = desiredSpellChecking
+            textView.autocorrectionType = desiredAutocorrection
+        }
+
         if theme == "skeuomorphic" {
             textView.tintColor = UIColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
-            let desired = UIFont(name: "Noteworthy-Bold", size: fontSize) ?? UIFont(name: "MarkerFelt-Thin", size: fontSize) ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-            if textView.font != desired {
-                textView.font = desired
-            }
         } else {
             textView.tintColor = BunnyTheme.goldUIColor
-            if textView.font?.pointSize != CGFloat(fontSize) || textView.font?.fontName.contains("Noteworthy") == true {
-                textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-            }
+        }
+        let desired = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
+        if textView.font != desired {
+            textView.font = desired
         }
 
         if theme == "skeuomorphic" {
@@ -397,6 +831,20 @@ struct NativeTextEditor: UIViewRepresentable {
             context.coordinator.resetLineStarts()
             textView.selectedRange = NSRange(location: min(selectedRange.location, textView.text.count), length: 0)
         }
+
+        if codeSyntaxHelpingEnabled {
+            if context.coordinator.lastHighlightedText != textView.text || context.coordinator.lastHighlightedTheme != theme || !context.coordinator.lastSyntaxEnabled {
+                CodeSyntaxHighlighter.highlight(textView: textView, theme: theme)
+                context.coordinator.lastHighlightedText = textView.text
+                context.coordinator.lastHighlightedTheme = theme
+                context.coordinator.lastSyntaxEnabled = true
+            }
+        } else if context.coordinator.lastSyntaxEnabled {
+            CodeSyntaxHighlighter.clear(textView: textView)
+            context.coordinator.lastSyntaxEnabled = false
+            context.coordinator.lastHighlightedText = nil
+        }
+
         configure(textView)
     }
 
@@ -414,10 +862,12 @@ struct NativeTextEditor: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate, UIScribbleInteractionDelegate, UIPencilInteractionDelegate {
         var parent: NativeTextEditor
         private var lineStarts: [Int] = []
+        var lastHighlightedText: String? = nil
+        var lastHighlightedTheme: String? = nil
+        var lastSyntaxEnabled: Bool = false
 
         init(_ parent: NativeTextEditor) { self.parent = parent }
 
-        // MARK: - UIScribbleInteractionDelegate
         func scribbleInteractionWillBeginWriting(_ interaction: UIScribbleInteraction) {}
 
         func scribbleInteractionDidFinishWriting(_ interaction: UIScribbleInteraction) {
@@ -426,7 +876,6 @@ struct NativeTextEditor: UIViewRepresentable {
             }
         }
 
-        // MARK: - UIPencilInteractionDelegate
         func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
             Task { @MainActor in
                 self.parent.session.onPencilDoubleTap?()
@@ -442,6 +891,7 @@ struct NativeTextEditor: UIViewRepresentable {
 
         func resetLineStarts() {
             lineStarts.removeAll()
+            lastHighlightedText = nil
         }
 
         func useUTF8() {
@@ -452,15 +902,162 @@ struct NativeTextEditor: UIViewRepresentable {
         }
 
         func textViewDidChange(_ textView: UITextView) {
+            guard let bunnyTV = textView as? BunnyTextView else { return }
             updateLineStarts(for: textView.text)
             var snapshot = parent.document.content
             snapshot.text = textView.text
             parent.document.replace(with: snapshot, undoManager: parent.undoManager)
             updatePosition(textView)
+
+            if parent.codeSyntaxHelpingEnabled {
+                CodeSyntaxHighlighter.highlight(textView: bunnyTV, theme: parent.theme)
+                lastHighlightedText = textView.text
+                lastHighlightedTheme = parent.theme
+                lastSyntaxEnabled = true
+            }
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             updatePosition(textView)
+        }
+
+        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+            guard parent.codeSyntaxHelpingEnabled else { return true }
+
+            let nsString = textView.text as NSString
+            let totalLength = nsString.length
+
+            if range.length > 0 && range.location + range.length <= totalLength {
+                let pairs: [String: (String, String)] = [
+                    "(": ("(", ")"),
+                    "[": ("[", "]"),
+                    "{": ("{", "}"),
+                    "\"": ("\"", "\""),
+                    "'": ("'", "'"),
+                    "`": ("`", "`")
+                ]
+                if let (open, close) = pairs[text] {
+                    let selected = nsString.substring(with: range)
+                    let wrapped = open + selected + close
+                    replace(in: textView, range: range, with: wrapped, cursorOffset: 1 + selected.utf16.count, selectionLength: selected.utf16.count)
+                    return false
+                }
+            }
+
+            if range.length == 0 {
+                let cursor = range.location
+                if cursor < totalLength {
+                    let nextChar = nsString.substring(with: NSRange(location: cursor, length: 1))
+                    if (text == ")" && nextChar == ")") ||
+                       (text == "]" && nextChar == "]") ||
+                       (text == "}" && nextChar == "}") ||
+                       (text == "\"" && nextChar == "\"") ||
+                       (text == "'" && nextChar == "'") ||
+                       (text == "`" && nextChar == "`") {
+                        if let pos = textView.position(from: textView.beginningOfDocument, offset: cursor + 1) {
+                            textView.selectedTextRange = textView.textRange(from: pos, to: pos)
+                        }
+                        return false
+                    }
+                }
+
+                let pairs: [String: String] = [
+                    "(": "()",
+                    "[": "[]",
+                    "{": "{}",
+                    "\"": "\"\"",
+                    "'": "''",
+                    "`": "``"
+                ]
+                if let pair = pairs[text] {
+                    replace(in: textView, range: range, with: pair, cursorOffset: 1)
+                    return false
+                }
+
+                if text == "\n" {
+                    let lineStart = findLineStart(in: nsString, before: cursor)
+                    let linePrefix = nsString.substring(with: NSRange(location: lineStart, length: cursor - lineStart))
+                    let indent = String(linePrefix.prefix(while: { $0 == " " || $0 == "\t" }))
+                    let trimmedLine = linePrefix.trimmingCharacters(in: .whitespaces)
+
+                    let isBetweenBraces: Bool = {
+                        guard cursor > 0 && cursor < totalLength else { return false }
+                        let prevChar = nsString.substring(with: NSRange(location: cursor - 1, length: 1))
+                        let nextChar = nsString.substring(with: NSRange(location: cursor, length: 1))
+                        return prevChar == "{" && nextChar == "}"
+                    }()
+
+                    let insertString: String
+                    let cursorOffset: Int
+
+                    if isBetweenBraces {
+                        insertString = "\n" + indent + "    \n" + indent
+                        cursorOffset = 1 + indent.utf16.count + 4
+                    } else if trimmedLine.hasSuffix("{") || trimmedLine.hasSuffix(":") || trimmedLine.hasSuffix("[") || trimmedLine.hasSuffix("(") {
+                        insertString = "\n" + indent + "    "
+                        cursorOffset = 1 + indent.utf16.count + 4
+                    } else {
+                        insertString = "\n" + indent
+                        cursorOffset = 1 + indent.utf16.count
+                    }
+
+                    replace(in: textView, range: range, with: insertString, cursorOffset: cursorOffset)
+                    return false
+                }
+
+                if text == "\t" {
+                    replace(in: textView, range: range, with: "    ", cursorOffset: 4)
+                    return false
+                }
+            }
+
+            if range.length == 1 && text.isEmpty {
+                let loc = range.location
+                if loc + 1 < totalLength {
+                    let char = nsString.substring(with: NSRange(location: loc, length: 1))
+                    let nextChar = nsString.substring(with: NSRange(location: loc + 1, length: 1))
+                    let isPair = (char == "(" && nextChar == ")") ||
+                                 (char == "[" && nextChar == "]") ||
+                                 (char == "{" && nextChar == "}") ||
+                                 (char == "\"" && nextChar == "\"") ||
+                                 (char == "'" && nextChar == "'") ||
+                                 (char == "`" && nextChar == "`")
+                    if isPair {
+                        replace(in: textView, range: NSRange(location: loc, length: 2), with: "", cursorOffset: 0)
+                        return false
+                    }
+                }
+            }
+
+            return true
+        }
+
+        private func replace(in textView: UITextView, range: NSRange, with text: String, cursorOffset: Int, selectionLength: Int = 0) {
+            guard let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
+                  let end = textView.position(from: start, offset: range.length),
+                  let textRange = textView.textRange(from: start, to: end) else { return }
+
+            textView.replace(textRange, withText: text)
+            if let newPos = textView.position(from: start, offset: cursorOffset) {
+                if selectionLength > 0, let selEnd = textView.position(from: newPos, offset: selectionLength) {
+                    textView.selectedTextRange = textView.textRange(from: newPos, to: selEnd)
+                } else {
+                    textView.selectedTextRange = textView.textRange(from: newPos, to: newPos)
+                }
+            }
+            textViewDidChange(textView)
+        }
+
+        private func findLineStart(in string: NSString, before location: Int) -> Int {
+            guard location > 0 else { return 0 }
+            var current = location - 1
+            while current >= 0 {
+                if string.character(at: current) == 0x0A {
+                    return current + 1
+                }
+                current -= 1
+            }
+            return 0
         }
 
         private func updateLineStarts(for string: String) {

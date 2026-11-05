@@ -1,8 +1,7 @@
 #if os(macOS)
 import AppKit
-#elseif os(iOS)
-import PencilKit
 #endif
+import PencilKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -12,25 +11,34 @@ struct ContentView: View {
     @State private var session = EditorSession()
     @AppStorage("wordWrap") private var wordWrap = true
     @AppStorage("fontSize") private var fontSize = 16.0
+    @AppStorage("editorFontName") private var editorFontName = "System Monospaced"
     @AppStorage("showStatusBar") private var showStatusBar = true
     @AppStorage("appTheme") private var appTheme = "gradient"
-    #if os(iOS)
     @AppStorage("pencilOnlyDrawing") private var pencilOnlyDrawing = false
     @AppStorage("autoTranscribeHandwriting") private var autoTranscribeHandwriting = false
-    #endif
     #if os(macOS)
     @AppStorage("windowOpacity") private var windowOpacity = 0.95
+    @AppStorage("touchMacModeEnabled") private var touchMacModeEnabled = true
     #endif
+    @AppStorage("spellCheckingEnabled") private var spellCheckingEnabled = true
+    @AppStorage("codeSyntaxHelpingEnabled") private var codeSyntaxHelpingEnabled = true
 
     @State private var showSettings = false
     @State private var showAbout = false
     @State private var showExportSheet = false
+    @State private var fileToExport: ExportFileDocument?
     @State private var showSaveError = false
     @State private var saveError = ""
     @State private var isHandwritingMode = false
-    #if os(iOS)
     @State private var handwritingDrawing = PKDrawing()
-    #endif
+
+    private var exportContentType: UTType {
+        let ext = (document.suggestedFilename as NSString).pathExtension
+        if !ext.isEmpty, let utType = UTType(filenameExtension: ext) {
+            return utType
+        }
+        return .plainText
+    }
 
     var body: some View {
         ZStack {
@@ -53,11 +61,13 @@ struct ContentView: View {
                     showSettings: $showSettings,
                     showAbout: $showAbout,
                     onBack: onBack,
-                    onSave: { showExportSheet = true },
+                    onSave: {
+                        fileToExport = ExportFileDocument(snapshot: document.content, defaultFilename: document.suggestedFilename)
+                        showExportSheet = true
+                    },
                     theme: appTheme,
                     isHandwritingMode: $isHandwritingMode
                 )
-                #if os(iOS)
                 if isHandwritingMode {
                     HandwritingPadView(
                         isPresented: $isHandwritingMode,
@@ -69,13 +79,9 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
                 } else {
-                    NativeTextEditor(document: document, session: session, wrapsLines: wordWrap, fontSize: fontSize, theme: appTheme)
+                    NativeTextEditor(document: document, session: session, wrapsLines: wordWrap, fontSize: fontSize, fontName: editorFontName, theme: appTheme, spellCheckingEnabled: spellCheckingEnabled, codeSyntaxHelpingEnabled: codeSyntaxHelpingEnabled)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                #else
-                NativeTextEditor(document: document, session: session, wrapsLines: wordWrap, fontSize: fontSize, theme: appTheme)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                #endif
 
                 if showStatusBar {
                     EditorStatusBar(session: session, content: document.content, theme: appTheme, isHandwritingMode: isHandwritingMode)
@@ -98,10 +104,11 @@ struct ContentView: View {
         }
         .fileExporter(
             isPresented: $showExportSheet,
-            document: document,
-            contentType: .data,
+            document: fileToExport,
+            contentType: exportContentType,
             defaultFilename: document.suggestedFilename
         ) { result in
+            fileToExport = nil
             switch result {
             case .success(let url):
                 document.suggestedFilename = url.lastPathComponent
@@ -192,7 +199,10 @@ struct ContentView: View {
             }
             #else
             if appTheme == "skeuomorphic" {
-                AboutView(theme: appTheme, onDismiss: { showAbout = false })
+                SettingsView(
+                    initialTab: .about,
+                    onDismiss: { showAbout = false }
+                )
             } else {
                 NavigationStack {
                     AboutView(theme: appTheme)
@@ -444,26 +454,34 @@ private struct GoToLineView: View {
 }
 
 struct SettingsView: View {
+    #if os(macOS)
+    var initialTab: OSXPreferencesTab = .general
+    #endif
     var onDismiss: (() -> Void)? = nil
     var onQuickNote: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @AppStorage("wordWrap") private var wordWrap = true
     @AppStorage("fontSize") private var fontSize = 16.0
+    @AppStorage("editorFontName") private var editorFontName = "System Monospaced"
     @AppStorage("showStatusBar") private var showStatusBar = true
     @AppStorage("appTheme") private var appTheme = "gradient"
-    #if os(iOS)
     @AppStorage("pencilOnlyDrawing") private var pencilOnlyDrawing = false
     @AppStorage("autoTranscribeHandwriting") private var autoTranscribeHandwriting = false
-    #endif
     #if os(macOS)
     @AppStorage("windowOpacity") private var windowOpacity = 0.95
     @AppStorage("showMenuBarItem") private var showMenuBarItem = true
     @AppStorage("menuBarLoginStatus") private var menuBarLoginStatus = ""
-    #endif
-
-    #if os(macOS)
+    @AppStorage("touchMacModeEnabled") private var touchMacModeEnabled = true
     @State private var osxTab: OSXPreferencesTab = .general
+    @State private var legacyEntranceTriggered: Bool = false
+    @State private var isFontMenuOpen: Bool = false
+    @State private var fontButtonFrame: CGRect = .zero
     #endif
+    #if os(iOS)
+    @State private var ios6EntranceTriggered: Bool = false
+    #endif
+    @AppStorage("spellCheckingEnabled") private var spellCheckingEnabled = true
+    @AppStorage("codeSyntaxHelpingEnabled") private var codeSyntaxHelpingEnabled = true
 
     var body: some View {
         Group {
@@ -494,7 +512,7 @@ struct SettingsView: View {
             IOS6LinenBackground()
 
             VStack(spacing: 0) {
-                // Classic iOS 6 Modal Navigation Bar with Done Button
+
                 IOS6ModalNavBar(title: "Settings") {
                     if let onDismiss {
                         onDismiss()
@@ -505,7 +523,7 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(spacing: 18) {
-                        // Theme Options
+
                         VStack(alignment: .leading, spacing: 6) {
                             IOS6SectionHeader(title: "Theme Options")
                             IOS6SegmentedControl(
@@ -517,7 +535,19 @@ struct SettingsView: View {
                             )
                         }
 
-                        // Editor Preferences
+                        VStack(alignment: .leading, spacing: 6) {
+                            IOS6SectionHeader(title: "Font Family")
+                            IOS6WheelRollerCard {
+                                Picker("Font Family", selection: $editorFontName) {
+                                    ForEach(EditorFontHelper.options) { option in
+                                        Text(option.displayName).tag(option.id)
+                                    }
+                                }
+                                .pickerStyle(.wheel)
+                                .labelsHidden()
+                            }
+                        }
+
                         VStack(alignment: .leading, spacing: 6) {
                             IOS6SectionHeader(title: "Editor Preferences")
                             IOS6GroupedCard {
@@ -540,6 +570,30 @@ struct SettingsView: View {
                                     IOS6Switch(isOn: $showStatusBar)
                                 }
                                 .frame(height: 34)
+
+                                Divider()
+
+                                HStack {
+                                    Text("Spell Checking")
+                                        .font(.system(size: 16, weight: .regular))
+                                        .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.14))
+                                    Spacer()
+                                    IOS6Switch(isOn: $spellCheckingEnabled)
+                                }
+                                .frame(height: 34)
+
+                                Divider()
+
+                                HStack {
+                                    Text("Code Syntax Helping")
+                                        .font(.system(size: 16, weight: .regular))
+                                        .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.14))
+                                    Spacer()
+                                    IOS6Switch(isOn: $codeSyntaxHelpingEnabled)
+                                }
+                                .frame(height: 34)
+
+
 
                                 Divider()
 
@@ -571,7 +625,7 @@ struct SettingsView: View {
                         }
 
                         #if os(iOS)
-                        // Apple Pencil & Handwriting Preferences
+
                         VStack(alignment: .leading, spacing: 6) {
                             IOS6SectionHeader(title: "Apple Pencil & Handwriting")
                             IOS6GroupedCard {
@@ -603,6 +657,12 @@ struct SettingsView: View {
                 }
             }
         }
+        .offset(y: ios6EntranceTriggered ? 0 : 70)
+        .opacity(ios6EntranceTriggered ? 1.0 : 0.0)
+        .animation(.easeOut(duration: 0.28), value: ios6EntranceTriggered)
+        .onAppear {
+            ios6EntranceTriggered = true
+        }
     }
     #endif
 
@@ -618,7 +678,7 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(spacing: 20) {
-                    // Header
+
                     HStack {
                         Image(systemName: "gearshape.fill")
                             .font(.title2)
@@ -630,7 +690,6 @@ struct SettingsView: View {
                     }
                     .padding(.bottom, 4)
 
-                    // Quick Settings Liquid Glass / Stitched Card
                     VStack(alignment: .leading, spacing: 12) {
                         Text("QUICK SETTINGS")
                             .font(.caption.bold())
@@ -698,7 +757,7 @@ struct SettingsView: View {
                     )
 
                     #if os(iOS)
-                    // Apple Pencil & Handwriting Card
+
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Image(systemName: "applepencil")
@@ -730,9 +789,59 @@ struct SettingsView: View {
                             .fill(appTheme == "skeuomorphic" ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85)) : AnyShapeStyle(Color.black.opacity(0.35)))
                             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
                     )
+                    #elseif os(macOS)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Image(systemName: "hand.draw.fill")
+                                .foregroundStyle(BunnyTheme.gold)
+                            Text("TOUCH MAC & HANDWRITING")
+                                .font(.caption.bold())
+                                .foregroundStyle(BunnyTheme.gold)
+                        }
+
+                        HStack {
+                            Image(systemName: TouchDeviceManager.shared.isTouchScreenAvailable ? "checkmark.circle.fill" : "display")
+                                .foregroundStyle(TouchDeviceManager.shared.isTouchScreenAvailable ? .green : .white.opacity(0.6))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(TouchDeviceManager.shared.isTouchScreenAvailable ? "Multi-Touch Display Detected" : "Direct Touch Enabled")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(.white)
+                                Text(TouchDeviceManager.shared.isTouchScreenAvailable ? "Native touch gestures, direct finger selection, and canvas drawing active." : "Direct touch, trackpad drawing, and pinch magnification active.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.white.opacity(0.7))
+                            }
+                            Spacer()
+                        }
+                        .padding(10)
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+
+                        Divider().background(Color.white.opacity(0.15))
+
+                        Toggle("Palm Rejection (Direct Touch Only)", isOn: $pencilOnlyDrawing)
+                            .tint(BunnyTheme.gold)
+
+                        Text("Filters out resting palm touches when drawing on the canvas or writing on the touchscreen.")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.75))
+
+                        Divider().background(Color.white.opacity(0.15))
+
+                        Toggle("Auto-Transcribe on Exit", isOn: $autoTranscribeHandwriting)
+                            .tint(BunnyTheme.gold)
+
+                        Text("Automatically transcribes handwritten notes into typed text when switching back to Text Mode.")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                    .padding(16)
+                    .background(
+                        RoundedRectangle(cornerRadius: 18)
+                            .fill(appTheme == "skeuomorphic" ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85)) : AnyShapeStyle(Color.black.opacity(0.35)))
+                            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
+                    )
                     #endif
 
-                    // Theme Options Card
                     VStack(alignment: .leading, spacing: 12) {
                         Text("THEME OPTIONS")
                             .font(.caption.bold())
@@ -755,33 +864,8 @@ struct SettingsView: View {
                             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
                     )
 
-                    #if os(macOS)
-                    // Window Transparency Card
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("WINDOW TRANSPARENCY")
-                            .font(.caption.bold())
-                            .foregroundStyle(BunnyTheme.gold)
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Opacity")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Text("\(Int(windowOpacity * 100))%").bold().foregroundStyle(BunnyTheme.gold)
-                            }
-                            Slider(value: $windowOpacity, in: 0.4...1.0, step: 0.05)
-                                .tint(BunnyTheme.gold)
-                        }
-                    }
-                    .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18)
-                            .fill(appTheme == "skeuomorphic" ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85)) : AnyShapeStyle(Color.black.opacity(0.35)))
-                            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
-                    )
-                    #endif
 
-                    // Editor Layout Card
                     VStack(alignment: .leading, spacing: 12) {
                         Text("EDITOR PREFERENCES")
                             .font(.caption.bold())
@@ -791,6 +875,23 @@ struct SettingsView: View {
                             .tint(BunnyTheme.gold)
                         Toggle("Show Status Bar", isOn: $showStatusBar)
                             .tint(BunnyTheme.gold)
+                        Toggle("Spell Checking", isOn: $spellCheckingEnabled)
+                            .tint(BunnyTheme.gold)
+                        Toggle("Code Syntax Helping", isOn: $codeSyntaxHelpingEnabled)
+                            .tint(BunnyTheme.gold)
+
+                        HStack {
+                            Text("Font Family")
+                                .foregroundStyle(.white)
+                            Spacer()
+                            Picker("", selection: $editorFontName) {
+                                ForEach(EditorFontHelper.options) { option in
+                                    Text(option.displayName).tag(option.id)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(BunnyTheme.gold)
+                        }
 
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -853,7 +954,7 @@ struct SettingsView: View {
 
     #if os(macOS)
     private var osxLegacySettingsContent: some View {
-        ZStack {
+        ZStack(alignment: .topLeading) {
             OSXAquaWindowBackground()
 
             VStack(spacing: 0) {
@@ -868,15 +969,52 @@ struct SettingsView: View {
                             osxEditorPane
                         case .theme:
                             osxThemePane
+                        case .about:
+                            osxAboutPane
                         }
                     }
                     .padding(20)
                     .frame(maxWidth: 520)
+                    .animation(.easeInOut(duration: 0.22), value: osxTab)
                 }
             }
+
+            if isFontMenuOpen {
+                Color.black.opacity(0.001)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        isFontMenuOpen = false
+                    }
+
+                OSXLegacyAquaFontDropdown(
+                    selectedFontName: $editorFontName,
+                    fonts: EditorFontHelper.options,
+                    isOpen: $isFontMenuOpen
+                )
+                .offset(
+                    x: fontButtonFrame.minX,
+                    y: fontButtonFrame.maxY + 2
+                )
+                .zIndex(9999)
+            }
         }
-        .frame(minWidth: 480, idealWidth: 520, maxWidth: 560, minHeight: 380, idealHeight: 420)
-        .tint(Color(red: 0.20, green: 0.55, blue: 0.95))
+        .coordinateSpace(name: "SettingsRoot")
+        .onPreferenceChange(FontButtonFramePreferenceKey.self) { frame in
+            fontButtonFrame = frame
+        }
+        .onChange(of: osxTab) { _, _ in
+            isFontMenuOpen = false
+        }
+        .frame(minWidth: 500, idealWidth: 540, maxWidth: 580, minHeight: 440, idealHeight: 480)
+        .offset(y: legacyEntranceTriggered ? 0 : -35)
+        .scaleEffect(legacyEntranceTriggered ? 1.0 : 0.95, anchor: .top)
+        .opacity(legacyEntranceTriggered ? 1.0 : 0.0)
+        .animation(.easeOut(duration: 0.28), value: legacyEntranceTriggered)
+        .onAppear {
+            osxTab = initialTab
+            legacyEntranceTriggered = true
+        }
     }
 
     private var osxGeneralPane: some View {
@@ -909,42 +1047,176 @@ struct SettingsView: View {
 
     private var osxEditorPane: some View {
         VStack(spacing: 14) {
-            OSXGroupBox(title: "Editor Preferences") {
-                VStack(alignment: .leading, spacing: 12) {
-                    OSXAquaCheckbox(title: "Wrap lines automatically to window width", isOn: $wordWrap)
-                    OSXAquaCheckbox(title: "Show document status bar (lines, columns, character count)", isOn: $showStatusBar)
-                }
-            }
-
-            OSXGroupBox(title: "Typography & Window") {
-                VStack(spacing: 14) {
-                    HStack {
-                        Text("Font Size:")
+            OSXGroupBox(title: "Plain Text Font") {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Text("Font:")
                             .font(.system(size: 12, weight: .medium))
-                            .frame(width: 105, alignment: .trailing)
+                            .frame(width: 50, alignment: .trailing)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1)
                             .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
                             .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
-                        OSXAquaSlider(value: $fontSize, range: 11...32, step: 1)
+
+                        OSXLegacyAquaFontSelector(
+                            selectedFontName: editorFontName,
+                            fonts: EditorFontHelper.options,
+                            isOpen: $isFontMenuOpen
+                        )
+
+                        OSXAquaButton(title: "Select…") {
+                            let f = EditorFontHelper.font(name: editorFontName, size: fontSize, isSkeuomorphic: true)
+                            NSFontManager.shared.setSelectedFont(f, isMultiple: false)
+                            NSFontManager.shared.orderFrontFontPanel(nil)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .zIndex(100)
+
+                    HStack(spacing: 8) {
+                        Text("Size:")
+                            .font(.system(size: 12, weight: .medium))
+                            .frame(width: 50, alignment: .trailing)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1)
+                            .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
+                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+
+                        OSXAquaSlider(value: $fontSize, range: 9...36, step: 1)
+
                         Text("\(Int(fontSize)) pt")
                             .font(.system(size: 12, weight: .bold))
-                            .frame(width: 48, alignment: .leading)
+                            .frame(width: 44, alignment: .leading)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1)
                             .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
                             .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
                     }
 
-                    HStack {
-                        Text("Window Opacity:")
-                            .font(.system(size: 12, weight: .medium))
-                            .frame(width: 105, alignment: .trailing)
-                            .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
-                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
-                        OSXAquaSlider(value: $windowOpacity, range: 0.5...1.0, step: 0.05)
-                        Text("\(Int(windowOpacity * 100))%")
-                            .font(.system(size: 12, weight: .bold))
-                            .frame(width: 48, alignment: .leading)
-                            .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
-                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+                    HStack(spacing: 4) {
+                        Text("Preset:")
+                            .font(.system(size: 11, weight: .medium))
+                            .frame(width: 50, alignment: .trailing)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1)
+                            .foregroundStyle(Color(red: 0.35, green: 0.35, blue: 0.38))
+
+                        ForEach([9, 10, 11, 12, 14, 18, 24], id: \.self) { pt in
+                            Button {
+                                fontSize = Double(pt)
+                            } label: {
+                                Text("\(pt)")
+                                    .font(.system(size: 11, weight: Int(fontSize) == pt ? .bold : .regular))
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .lineLimit(1)
+                                    .foregroundStyle(Int(fontSize) == pt ? Color(red: 0.08, green: 0.35, blue: 0.85) : Color(red: 0.20, green: 0.20, blue: 0.22))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 3)
+                                            .fill(Int(fontSize) == pt ? Color.black.opacity(0.12) : Color.clear)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Sample:")
+                            .font(.system(size: 10, weight: .semibold))
+                            .fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1)
+                            .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.40))
+
+                        Text("1234567890 The quick brown fox jumps over the lazy dog.")
+                            .font(Font(EditorFontHelper.font(name: editorFontName, size: min(fontSize, 16), isSkeuomorphic: true)))
+                            .foregroundStyle(Color(red: 0.12, green: 0.12, blue: 0.15))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(Color.white)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .strokeBorder(Color.black.opacity(0.30), lineWidth: 1)
+                                    )
+                            )
+                            .shadow(color: Color.black.opacity(0.06), radius: 1, x: 0, y: 1)
+                    }
+                }
+            }
+            .zIndex(100)
+
+            OSXGroupBox(title: "Editor Preferences") {
+                VStack(alignment: .leading, spacing: 10) {
+                    OSXAquaCheckbox(title: "Wrap lines automatically to window width", isOn: $wordWrap)
+                    OSXAquaCheckbox(title: "Show document status bar (lines, columns, character count)", isOn: $showStatusBar)
+                    OSXAquaCheckbox(title: "Check spelling while typing", isOn: $spellCheckingEnabled)
+                    OSXAquaCheckbox(title: "Enable code syntax helping", isOn: $codeSyntaxHelpingEnabled)
+                }
+            }
+            .zIndex(1)
+        }
+    }
+
+    private var osxAboutPane: some View {
+        VStack(spacing: 16) {
+            Image("MacLegacyLogo")
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 88, height: 88)
+                .shadow(color: Color.black.opacity(0.35), radius: 4, x: 0, y: 2)
+                .padding(.top, 4)
+
+            VStack(spacing: 3) {
+                Text("BunnyPad")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
+                    .shadow(color: Color.white.opacity(0.9), radius: 0, x: 0, y: 1)
+
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "5")")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.45, green: 0.45, blue: 0.48))
+                    .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+
+                Text("The Newest and Cutest way to take notes")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color(red: 0.30, green: 0.30, blue: 0.33))
+                    .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+            }
+
+            OSXGroupBox(title: "About BunnyPad") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("BunnyPad by GSYT Productions")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Color(red: 0.16, green: 0.16, blue: 0.18))
+
+                    Text("An open-source notepad, dedicated to PBbunnypower. This native macOS and iOS app is developed by Aoterno Technologies, based on the original BunnyPad app.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color(red: 0.35, green: 0.35, blue: 0.38))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Divider()
+
+                    Text("Original app by GarryStraitYT. Dedicated to PBbunnypower, creator of the BunnyPad icon. Thanks to the BunnyPad contributors.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color(red: 0.50, green: 0.50, blue: 0.55))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Divider()
+
+                    Link("BunnyPad source and contributors", destination: bunnyPadRepositoryURL)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color(red: 0.08, green: 0.44, blue: 0.85))
+
+                    Text("Licensed under Apache License 2.0")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color(red: 0.50, green: 0.50, blue: 0.55))
                 }
             }
         }
@@ -953,111 +1225,99 @@ struct SettingsView: View {
     private var osxThemePane: some View {
         VStack(spacing: 14) {
             OSXGroupBox(title: "Appearance & Themes") {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 16) {
-                        Image("MacLegacyLogo")
-                            .renderingMode(.original)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 64, height: 64)
-                            .shadow(color: Color.black.opacity(0.3), radius: 3, x: 0, y: 2)
+                VStack(spacing: 12) {
+                    themeCard(
+                        themeId: "gradient",
+                        title: "Modern Gradient",
+                        subtitle: "Sleek glowing dark gradients, neon accents, and contemporary styling.",
+                        iconName: "AboutLogo"
+                    )
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Classic Mac OS X Experience")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
-                                .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
-                            Text("Aqua pinstripes, classic brushed metal controls, and authentic Snow Leopard styling.")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Color(red: 0.40, green: 0.40, blue: 0.42))
-                                .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
-                        }
-                    }
+                    themeCard(
+                        themeId: "skeuomorphic",
+                        title: "Classic Mac OS X (Snow Leopard)",
+                        subtitle: "Authentic Aqua pinstripes, classic brushed metal headers, and glossy buttons.",
+                        iconName: "MacLegacyLogo"
+                    )
+                }
+            }
 
-                    Divider().padding(.vertical, 2)
-
-                    HStack(spacing: 14) {
-                        Text("Active Theme:")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color(red: 0.20, green: 0.20, blue: 0.22))
-                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
-
-                        HStack(spacing: 12) {
-                            Button {
-                                appTheme = "gradient"
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image("AboutLogo")
-                                        .renderingMode(.original)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .clipShape(RoundedRectangle(cornerRadius: 4))
-
-                                    Text("Modern")
-                                        .font(.system(size: 12, weight: appTheme == "gradient" ? .bold : .medium))
-                                        .foregroundStyle(appTheme == "gradient" ? Color.white : Color(red: 0.20, green: 0.20, blue: 0.22))
-                                        .shadow(color: appTheme == "gradient" ? Color.black.opacity(0.5) : Color.white.opacity(0.8), radius: 0, x: 0, y: appTheme == "gradient" ? -1 : 1)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(
-                                            appTheme == "gradient"
-                                                ? LinearGradient(colors: [Color(red: 0.18, green: 0.42, blue: 0.82), Color(red: 0.10, green: 0.30, blue: 0.65)], startPoint: .top, endPoint: .bottom)
-                                                : LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.40)], startPoint: .top, endPoint: .bottom)
-                                        )
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .strokeBorder(appTheme == "gradient" ? Color(red: 0.08, green: 0.24, blue: 0.55) : Color.black.opacity(0.28), lineWidth: 1)
-                                )
-                                .shadow(color: Color.black.opacity(0.12), radius: 1, x: 0, y: 1)
-                            }
-                            .buttonStyle(.plain)
-                            .focusEffectDisabled()
-                            .tint(Color(red: 0.20, green: 0.55, blue: 0.95))
-
-                            Button {
-                                appTheme = "skeuomorphic"
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image("MacLegacyLogo")
-                                        .renderingMode(.original)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-
-                                    Text("Legacy")
-                                        .font(.system(size: 12, weight: appTheme == "skeuomorphic" ? .bold : .medium))
-                                        .foregroundStyle(appTheme == "skeuomorphic" ? Color.white : Color(red: 0.20, green: 0.20, blue: 0.22))
-                                        .shadow(color: appTheme == "skeuomorphic" ? Color.black.opacity(0.5) : Color.white.opacity(0.8), radius: 0, x: 0, y: appTheme == "skeuomorphic" ? -1 : 1)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(
-                                            appTheme == "skeuomorphic"
-                                                ? LinearGradient(colors: [Color(red: 0.18, green: 0.42, blue: 0.82), Color(red: 0.10, green: 0.30, blue: 0.65)], startPoint: .top, endPoint: .bottom)
-                                                : LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.40)], startPoint: .top, endPoint: .bottom)
-                                        )
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.08, green: 0.24, blue: 0.55) : Color.black.opacity(0.28), lineWidth: 1)
-                                )
-                                .shadow(color: Color.black.opacity(0.12), radius: 1, x: 0, y: 1)
-                            }
-                            .buttonStyle(.plain)
-                            .focusEffectDisabled()
-                            .tint(Color(red: 0.20, green: 0.55, blue: 0.95))
-                        }
-                    }
+            OSXGroupBox(title: "Display & Controls") {
+                VStack(alignment: .leading, spacing: 10) {
+                    OSXAquaCheckbox(title: "Touch Mac mode (enlarged hit targets and touch controls)", isOn: $touchMacModeEnabled)
                 }
             }
         }
+    }
+
+    private func themeCard(themeId: String, title: String, subtitle: String, iconName: String) -> some View {
+        let isSelected = appTheme == themeId
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                appTheme = themeId
+            }
+        } label: {
+            HStack(spacing: 14) {
+                Image(iconName)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .shadow(color: Color.black.opacity(0.2), radius: 2, x: 0, y: 1)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(title)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
+                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+                        Spacer()
+                        if isSelected {
+                            HStack(spacing: 4) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.12, green: 0.45, blue: 0.90))
+                                Text("Active")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.12, green: 0.45, blue: 0.90))
+                            }
+                        }
+                    }
+
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.42))
+                        .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+                        .lineLimit(2)
+                }
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(
+                        isSelected
+                            ? LinearGradient(
+                                colors: [Color.white, Color(red: 0.93, green: 0.96, blue: 1.0)],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                            : LinearGradient(
+                                colors: [Color.white.opacity(0.6), Color(white: 0.94).opacity(0.6)],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(
+                        isSelected ? Color(white: 0.38) : Color.black.opacity(0.18),
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            )
+            .shadow(color: Color.black.opacity(isSelected ? 0.10 : 0.04), radius: 2, x: 0, y: 1)
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
     #endif
 }
@@ -1071,6 +1331,12 @@ struct AboutView: View {
     var onDismiss: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @AppStorage("appTheme") private var storedTheme = "gradient"
+    #if os(macOS)
+    @State private var legacyAboutEntranceTriggered: Bool = false
+    #endif
+    #if os(iOS)
+    @State private var ios6AboutEntranceTriggered: Bool = false
+    #endif
 
     private var appTheme: String {
         theme ?? storedTheme
@@ -1158,6 +1424,12 @@ struct AboutView: View {
                     .padding(.vertical, 20)
                 }
             }
+        }
+        .offset(y: ios6AboutEntranceTriggered ? 0 : 70)
+        .opacity(ios6AboutEntranceTriggered ? 1.0 : 0.0)
+        .animation(.easeOut(duration: 0.28), value: ios6AboutEntranceTriggered)
+        .onAppear {
+            ios6AboutEntranceTriggered = true
         }
     }
     #endif
@@ -1302,6 +1574,13 @@ struct AboutView: View {
             }
         }
         .frame(minWidth: 420, idealWidth: 450, maxWidth: 480, minHeight: 380, idealHeight: 440)
+        .offset(y: legacyAboutEntranceTriggered ? 0 : -35)
+        .scaleEffect(legacyAboutEntranceTriggered ? 1.0 : 0.95, anchor: .top)
+        .opacity(legacyAboutEntranceTriggered ? 1.0 : 0.0)
+        .animation(.easeOut(duration: 0.28), value: legacyAboutEntranceTriggered)
+        .onAppear {
+            legacyAboutEntranceTriggered = true
+        }
         .tint(Color(red: 0.20, green: 0.55, blue: 0.95))
     }
     #endif

@@ -33,7 +33,7 @@ enum BunnyTheme {
                 ],
                 startPoint: .top, endPoint: .bottom
             )
-        default: // gradient
+        default:
             return LinearGradient(
                 colors: [
                     Color(red: 0.10, green: 0.38, blue: 0.68),
@@ -66,7 +66,7 @@ enum BunnyTheme {
                 ],
                 startPoint: .top, endPoint: .bottom
             )
-        default: // gradient
+        default:
             return LinearGradient(
                 colors: [
                     Color(red: 0.12, green: 0.40, blue: 0.82),
@@ -124,7 +124,7 @@ struct SkeuomorphicPaperBackground: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                // Subtle ruled lines on yellow legal pad
+
                 Canvas { context, size in
                     let lineSpacing: CGFloat = 28.0
                     var y: CGFloat = 40.0
@@ -136,14 +136,12 @@ struct SkeuomorphicPaperBackground: View {
                         y += lineSpacing
                     }
 
-                    // Vertical red margin rule
                     var marginPath = Path()
                     marginPath.move(to: CGPoint(x: 44, y: 0))
                     marginPath.addLine(to: CGPoint(x: 44, y: size.height))
                     context.stroke(marginPath, with: .color(Color(red: 0.88, green: 0.32, blue: 0.32).opacity(0.35)), lineWidth: 1.5)
                 }
 
-                // Stitched rich leather header strip at the top
                 VStack(spacing: 0) {
                     ZStack(alignment: .bottom) {
                         LinearGradient(
@@ -155,7 +153,6 @@ struct SkeuomorphicPaperBackground: View {
                         )
                         .frame(height: 24)
 
-                        // Golden stitches
                         HStack(spacing: 6) {
                             ForEach(0..<max(1, Int(geo.size.width / 10)), id: \.self) { _ in
                                 Rectangle()
@@ -166,7 +163,6 @@ struct SkeuomorphicPaperBackground: View {
                         .padding(.bottom, 3)
                     }
 
-                    // Drop shadow underneath leather trim
                     LinearGradient(
                         colors: [Color.black.opacity(0.3), Color.clear],
                         startPoint: .top, endPoint: .bottom
@@ -335,6 +331,13 @@ struct BunnyToolbar: View {
                 tool("Replace", icon: "arrow.left.arrow.right") { session.find(replacing: true) }
 
                 tool("Font", icon: "textformat") { showFonts() }
+                separator
+
+                tool("Handwriting & Touch", icon: isHandwritingMode ? "pencil.and.scribble" : "hand.draw") {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        isHandwritingMode.toggle()
+                    }
+                }
                 separator
 
                 tool("Settings", icon: "gearshape.fill") { showSettings = true }

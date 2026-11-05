@@ -30,7 +30,6 @@ private enum WidgetDataLoader {
         var theme = "gradient"
         var recentFiles: [RecentFileItem] = []
 
-        // 1. Check /Users/Shared
         if let data = try? Data(contentsOf: URL(fileURLWithPath: sharedFilePath)),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             if let t = json["theme"] as? String, !t.isEmpty {
@@ -45,7 +44,6 @@ private enum WidgetDataLoader {
             return (theme, recentFiles)
         }
 
-        // 2. Check App Group UserDefaults
         if let groupDefaults = UserDefaults(suiteName: sharedSuite) {
             if let t = groupDefaults.string(forKey: "appTheme"), !t.isEmpty {
                 theme = t
@@ -59,7 +57,6 @@ private enum WidgetDataLoader {
             }
         }
 
-        // 3. Standard UserDefaults fallback
         if let t = UserDefaults.standard.string(forKey: "appTheme"), !t.isEmpty {
             theme = t
         }
@@ -106,7 +103,6 @@ struct QuickNoteWidgetView: View {
         }
     }
 
-    // MARK: - Small View
     private var smallView: some View {
         Button(intent: OpenQuickNoteIntent()) {
             VStack(alignment: .leading, spacing: 10) {
@@ -121,7 +117,7 @@ struct QuickNoteWidgetView: View {
                     Spacer()
 
                     if entry.isSkeuomorphic {
-                        // Classic stitched/embossed badge
+
                         ZStack {
                             Circle()
                                 .fill(
@@ -138,7 +134,7 @@ struct QuickNoteWidgetView: View {
                                 .foregroundStyle(Color(red: 0.25, green: 0.15, blue: 0.05))
                         }
                     } else {
-                        // Modern gold pill
+
                         ZStack {
                             Circle()
                                 .fill(Color(red: 1, green: 0.77, blue: 0.23).opacity(0.25))
@@ -168,10 +164,9 @@ struct QuickNoteWidgetView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Medium View
     private var mediumView: some View {
         HStack(spacing: 12) {
-            // Left column: New Quick Note
+
             Button(intent: OpenQuickNoteIntent()) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
@@ -210,7 +205,6 @@ struct QuickNoteWidgetView: View {
             }
             .buttonStyle(.plain)
 
-            // Divider
             if entry.isSkeuomorphic {
                 Rectangle()
                     .fill(
@@ -228,7 +222,6 @@ struct QuickNoteWidgetView: View {
                     .padding(.vertical, 10)
             }
 
-            // Right column: Recent Files
             recentFilesColumn
                 .padding(.vertical, 10)
                 .padding(.trailing, 12)
@@ -237,7 +230,6 @@ struct QuickNoteWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - Recent Files Column
     private var recentFilesColumn: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
@@ -250,7 +242,7 @@ struct QuickNoteWidgetView: View {
             .foregroundStyle(entry.isSkeuomorphic ? Color(red: 0.95, green: 0.82, blue: 0.45) : Color(red: 1, green: 0.77, blue: 0.23))
 
             if entry.recentFiles.isEmpty {
-                // Empty state
+
                 VStack(alignment: .center, spacing: 4) {
                     Spacer()
                     Image(systemName: "doc.badge.plus")
@@ -267,7 +259,7 @@ struct QuickNoteWidgetView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                // Files list
+
                 VStack(spacing: 4) {
                     ForEach(Array(entry.recentFiles.prefix(3)), id: \.id) { file in
                         Button(intent: OpenQuickNoteIntent(filePath: file.path)) {
@@ -316,7 +308,7 @@ struct QuickNoteWidget: Widget {
             QuickNoteWidgetView(entry: entry)
                 .containerBackground(for: .widget) {
                     if entry.isSkeuomorphic {
-                        // Snow Leopard / OS X classic dark linen
+
                         ZStack {
                             LinearGradient(
                                 colors: [
@@ -326,12 +318,12 @@ struct QuickNoteWidget: Widget {
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
-                            // Subtle texture highlight
+
                             Rectangle()
                                 .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
                         }
                     } else {
-                        // Modern BunnyPad violet/plum gradient
+
                         LinearGradient(
                             colors: [
                                 Color(red: 0.12, green: 0.14, blue: 0.22),

@@ -1,16 +1,68 @@
-#if os(iOS)
-import SwiftUI
+#if os(macOS)
+import AppKit
 import PencilKit
+import SwiftUI
+import Vision
+
+typealias PlatformImage = NSImage
+#elseif os(iOS)
+import PencilKit
+import SwiftUI
 import UIKit
 import Vision
 
-// MARK: - Handwriting Recognizer
+typealias PlatformImage = UIImage
+#endif
+
+@Observable
+final class TouchDeviceManager {
+    @MainActor static let shared = TouchDeviceManager()
+
+    var isTouchScreenAvailable: Bool = false
+    var touchScreenCount: Int = 0
+
+    @MainActor
+    private init() {
+        updateCapabilities()
+        #if os(macOS)
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            Task { @MainActor in
+                TouchDeviceManager.shared.updateCapabilities()
+            }
+        }
+        #endif
+    }
+
+    @MainActor
+    func updateCapabilities() {
+        #if os(macOS)
+        if #available(macOS 27.0, *) {
+            let touchScreens = NSScreen.screens.filter { $0.touchCapabilities.contains(.multiTouch) }
+            self.isTouchScreenAvailable = !touchScreens.isEmpty
+            self.touchScreenCount = touchScreens.count
+        } else {
+
+            self.isTouchScreenAvailable = UserDefaults.standard.bool(forKey: "touchMacModeEnabled")
+            self.touchScreenCount = self.isTouchScreenAvailable ? 1 : 0
+        }
+        #elseif os(iOS)
+        self.isTouchScreenAvailable = true
+        self.touchScreenCount = 1
+        #endif
+    }
+}
+
 @MainActor
 final class HandwritingRecognizer {
     static func recognizeText(from drawing: PKDrawing) async -> String {
         guard !drawing.bounds.isEmpty else { return "" }
-        
-        // 1. On iOS 27.0+, PKStrokeRecognizer provides stroke-level on-device recognition
+
+        #if os(iOS)
+
         if #available(iOS 27.0, *) {
             let strokeRecognizer = PKStrokeRecognizer()
             await strokeRecognizer.updateDrawing(drawing)
@@ -19,48 +71,60 @@ final class HandwritingRecognizer {
                 return recognized.trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
-        
-        // 2. High-accuracy Vision OCR engine
-        let paddedBounds = drawing.bounds.insetBy(dx: -24, dy: -24)
-        let renderBounds = CGRect(
-            x: max(0, paddedBounds.origin.x),
-            y: max(0, paddedBounds.origin.y),
-            width: max(100, paddedBounds.width),
-            height: max(60, paddedBounds.height)
-        )
-        
-        // Render drawing at 3x scale with white background for optimal OCR contrast
+        #endif
+
+        let padding: CGFloat = 24
+        let cropRect = drawing.bounds.insetBy(dx: -padding, dy: -padding)
+        guard cropRect.width > 0, cropRect.height > 0 else { return "" }
+        let drawingImage = drawing.image(from: cropRect, scale: 3.0)
+
+        #if os(iOS)
+
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3.0
-        let renderer = UIGraphicsImageRenderer(bounds: renderBounds, format: format)
-        let renderedImage = renderer.image { context in
+        let renderer = UIGraphicsImageRenderer(size: drawingImage.size, format: format)
+        let renderedImage = renderer.image { _ in
             UIColor.white.setFill()
-            context.fill(renderBounds)
-            drawing.image(from: renderBounds, scale: 3.0).draw(in: renderBounds)
+            UIRectFill(CGRect(origin: .zero, size: drawingImage.size))
+            drawingImage.draw(at: .zero)
         }
-        
         guard let cgImage = renderedImage.cgImage else { return "" }
-        
-        return await withCheckedContinuation { continuation in
-            let request = VNRecognizeTextRequest { req, error in
-                guard error == nil,
-                      let observations = req.results as? [VNRecognizedTextObservation],
+        #elseif os(macOS)
+        let renderedImage = NSImage(size: drawingImage.size)
+        renderedImage.lockFocus()
+        NSColor.white.setFill()
+        NSRect(origin: .zero, size: drawingImage.size).fill()
+        drawingImage.draw(at: .zero, from: .zero, operation: .sourceOver, fraction: 1.0)
+        renderedImage.unlockFocus()
+        guard let cgImage = renderedImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return "" }
+        #endif
+
+        return await Task.detached(priority: .userInitiated) {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            if #available(iOS 16.0, macOS 13.0, *) {
+                request.automaticallyDetectsLanguage = true
+            }
+            request.recognitionLanguages = ["en-US", "en-GB", "es-ES", "fr-FR", "de-DE", "it-IT", "ja-JP", "zh-Hans"]
+
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            do {
+                try handler.perform([request])
+                guard let observations = request.results,
                       !observations.isEmpty else {
-                    continuation.resume(returning: "")
-                    return
+                    return ""
                 }
-                
-                // Sort observations by line top-to-bottom, then left-to-right
-                // Note: Vision bounding boxes use normalized coordinates with (0,0) at bottom-left
+
                 let sorted = observations.sorted { a, b in
                     let yA = a.boundingBox.origin.y
                     let yB = b.boundingBox.origin.y
                     if abs(yA - yB) > 0.035 {
-                        return yA > yB // Higher Y in Vision is higher on page
+                        return yA > yB
                     }
                     return a.boundingBox.origin.x < b.boundingBox.origin.x
                 }
-                
+
                 var lines: [String] = []
                 for obs in sorted {
                     if let candidate = obs.topCandidates(1).first?.string {
@@ -70,57 +134,56 @@ final class HandwritingRecognizer {
                         }
                     }
                 }
-                
-                continuation.resume(returning: lines.joined(separator: "\n"))
+
+                return lines.joined(separator: "\n")
+            } catch {
+                return ""
             }
-            
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
-            if #available(iOS 16.0, *) {
-                request.automaticallyDetectsLanguage = true
-            }
-            request.recognitionLanguages = ["en-US", "en-GB", "es-ES", "fr-FR", "de-DE", "it-IT", "ja-JP", "zh-Hans"]
-            
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            DispatchQueue.global(qos: .userInitiated).async {
-                do {
-                    try handler.perform([request])
-                } catch {
-                    continuation.resume(returning: "")
-                }
-            }
-        }
+        }.value
     }
-    
-    static func renderImage(from drawing: PKDrawing, transparent: Bool = false) -> UIImage? {
+
+    static func renderImage(from drawing: PKDrawing, transparent: Bool = false) -> PlatformImage? {
         guard !drawing.bounds.isEmpty else { return nil }
-        let bounds = drawing.bounds.insetBy(dx: -16, dy: -16)
+        let padding: CGFloat = 16
+        let bounds = drawing.bounds.insetBy(dx: -padding, dy: -padding)
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
+        let drawingImage = drawing.image(from: bounds, scale: 2.0)
         if transparent {
-            return drawing.image(from: bounds, scale: 2.0)
+            return drawingImage
         } else {
+            #if os(iOS)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 2.0
-            let renderer = UIGraphicsImageRenderer(bounds: bounds, format: format)
-            return renderer.image { context in
+            let renderer = UIGraphicsImageRenderer(size: drawingImage.size, format: format)
+            return renderer.image { _ in
                 UIColor.systemBackground.setFill()
-                context.fill(bounds)
-                drawing.image(from: bounds, scale: 2.0).draw(in: bounds)
+                UIRectFill(CGRect(origin: .zero, size: drawingImage.size))
+                drawingImage.draw(at: .zero)
             }
+            #elseif os(macOS)
+            let rendered = NSImage(size: drawingImage.size)
+            rendered.lockFocus()
+            NSColor.windowBackgroundColor.setFill()
+            NSRect(origin: .zero, size: drawingImage.size).fill()
+            drawingImage.draw(at: .zero, from: .zero, operation: .sourceOver, fraction: 1.0)
+            rendered.unlockFocus()
+            return rendered
+            #endif
         }
     }
 }
 
-// MARK: - PencilKit Canvas Representable
+#if os(iOS)
 struct HandwritingCanvasRepresentable: UIViewRepresentable {
     @Binding var drawing: PKDrawing
     let allowsFingerDrawing: Bool
     var onDrawingChanged: ((PKDrawing) -> Void)?
     var onPencilDoubleTap: (() -> Void)?
-    
+
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    
+
     func makeUIView(context: Context) -> PKCanvasView {
         let canvasView = PKCanvasView()
         canvasView.drawing = drawing
@@ -129,48 +192,57 @@ struct HandwritingCanvasRepresentable: UIViewRepresentable {
         canvasView.isOpaque = false
         canvasView.drawingPolicy = allowsFingerDrawing ? .anyInput : .pencilOnly
         canvasView.alwaysBounceVertical = true
-        
+
         let toolPicker = PKToolPicker()
         toolPicker.setVisible(true, forFirstResponder: canvasView)
         toolPicker.addObserver(canvasView)
         toolPicker.addObserver(context.coordinator)
         context.coordinator.toolPicker = toolPicker
         context.coordinator.canvasView = canvasView
-        
+
         let pencilInteraction = UIPencilInteraction()
         pencilInteraction.delegate = context.coordinator
         canvasView.addInteraction(pencilInteraction)
-        
+
         DispatchQueue.main.async {
             canvasView.becomeFirstResponder()
         }
-        
+
         return canvasView
     }
-    
+
     func updateUIView(_ canvasView: PKCanvasView, context: Context) {
         context.coordinator.parent = self
-        
+
         let desiredPolicy: PKCanvasViewDrawingPolicy = allowsFingerDrawing ? .anyInput : .pencilOnly
         if canvasView.drawingPolicy != desiredPolicy {
             canvasView.drawingPolicy = desiredPolicy
         }
-        
+
         if !context.coordinator.isInternalUpdate && canvasView.drawing != drawing {
             canvasView.drawing = drawing
         }
     }
-    
+
+    static func dismantleUIView(_ canvasView: PKCanvasView, coordinator: Coordinator) {
+        coordinator.toolPicker?.setVisible(false, forFirstResponder: canvasView)
+        coordinator.toolPicker?.removeObserver(canvasView)
+        if let toolPicker = coordinator.toolPicker {
+            toolPicker.removeObserver(coordinator)
+        }
+        canvasView.resignFirstResponder()
+    }
+
     final class Coordinator: NSObject, PKCanvasViewDelegate, PKToolPickerObserver, UIPencilInteractionDelegate {
         var parent: HandwritingCanvasRepresentable
         weak var canvasView: PKCanvasView?
         var toolPicker: PKToolPicker?
         var isInternalUpdate = false
-        
+
         init(_ parent: HandwritingCanvasRepresentable) {
             self.parent = parent
         }
-        
+
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             isInternalUpdate = true
             let newDrawing = canvasView.drawing
@@ -178,63 +250,282 @@ struct HandwritingCanvasRepresentable: UIViewRepresentable {
             parent.onDrawingChanged?(newDrawing)
             isInternalUpdate = false
         }
-        
+
         func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
-            Task { @MainActor in
-                self.parent.onPencilDoubleTap?()
+            if #unavailable(iOS 17.5) {
+                Task { @MainActor in
+                    self.parent.onPencilDoubleTap?()
+                }
             }
         }
-        
+
         @available(iOS 17.5, *)
         func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
             Task { @MainActor in
                 self.parent.onPencilDoubleTap?()
             }
         }
+
+        @available(iOS 17.5, *)
+        func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+            Task { @MainActor in
+                self.parent.onPencilDoubleTap?()
+            }
+        }
+    }
+}
+#endif
+
+#if os(macOS)
+final class MacTouchCanvasView: NSView {
+    var allowsFingerDrawing: Bool = true
+    var onDrawingChanged: ((PKDrawing) -> Void)?
+    private(set) var currentDrawing: PKDrawing = PKDrawing()
+
+    struct DrawnStroke {
+        var points: [NSPoint]
+        var color: NSColor
+        var width: CGFloat
+    }
+
+    private var strokes: [DrawnStroke] = []
+    private var activeDirectStrokePoints: [NSPoint] = []
+    private var activeMouseStrokePoints: [NSPoint] = []
+
+    override var isFlipped: Bool { true }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setup()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setup()
+    }
+
+    private func setup() {
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+
+        allowedTouchTypes = [.direct, .indirect]
+        wantsRestingTouches = true
+    }
+
+    func loadDrawing(_ drawing: PKDrawing) {
+        currentDrawing = drawing
+        if drawing.strokes.isEmpty {
+            strokes.removeAll()
+            needsDisplay = true
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+
+        for stroke in strokes {
+            drawPoints(stroke.points, color: stroke.color, width: stroke.width)
+        }
+
+        if !activeDirectStrokePoints.isEmpty {
+            drawPoints(activeDirectStrokePoints, color: .white, width: 3.5)
+        }
+        if !activeMouseStrokePoints.isEmpty {
+            drawPoints(activeMouseStrokePoints, color: .white, width: 3.5)
+        }
+    }
+
+    private func drawPoints(_ points: [NSPoint], color: NSColor, width: CGFloat) {
+        guard points.count > 1 else {
+            if let single = points.first {
+                color.setFill()
+                let dotRect = NSRect(x: single.x - width / 2, y: single.y - width / 2, width: width, height: width)
+                NSBezierPath(ovalIn: dotRect).fill()
+            }
+            return
+        }
+
+        color.setStroke()
+        let path = NSBezierPath()
+        path.lineWidth = width
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        path.move(to: points[0])
+        for pt in points.dropFirst() {
+            path.line(to: pt)
+        }
+        path.stroke()
+    }
+
+    override func touchesBegan(with event: NSEvent) {
+        let directTouches = event.touches(matching: .touching, in: self).filter { $0.type == .direct }
+        guard let touch = directTouches.first else {
+            super.touchesBegan(with: event)
+            return
+        }
+
+        if !allowsFingerDrawing || touch.isResting {
+            return
+        }
+
+        let pt = touch.location(in: self)
+        activeDirectStrokePoints = [pt]
+        needsDisplay = true
+    }
+
+    override func touchesMoved(with event: NSEvent) {
+        let directTouches = event.touches(matching: .touching, in: self).filter { $0.type == .direct }
+        guard let touch = directTouches.first else {
+            super.touchesMoved(with: event)
+            return
+        }
+
+        if !allowsFingerDrawing || touch.isResting {
+            return
+        }
+
+        let pt = touch.location(in: self)
+        activeDirectStrokePoints.append(pt)
+        needsDisplay = true
+    }
+
+    override func touchesEnded(with event: NSEvent) {
+        if !activeDirectStrokePoints.isEmpty {
+            finishStroke(points: activeDirectStrokePoints)
+            activeDirectStrokePoints.removeAll()
+            needsDisplay = true
+        }
+        super.touchesEnded(with: event)
+    }
+
+    override func touchesCancelled(with event: NSEvent) {
+        activeDirectStrokePoints.removeAll()
+        needsDisplay = true
+        super.touchesCancelled(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        activeMouseStrokePoints = [pt]
+        needsDisplay = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        activeMouseStrokePoints.append(pt)
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if !activeMouseStrokePoints.isEmpty {
+            finishStroke(points: activeMouseStrokePoints)
+            activeMouseStrokePoints.removeAll()
+            needsDisplay = true
+        }
+    }
+
+    private func finishStroke(points: [NSPoint]) {
+        guard !points.isEmpty else { return }
+        strokes.append(DrawnStroke(points: points, color: .white, width: 3.5))
+
+        var pkStrokePoints: [PKStrokePoint] = []
+        for (i, pt) in points.enumerated() {
+            let p = PKStrokePoint(
+                location: CGPoint(x: pt.x, y: pt.y),
+                timeOffset: TimeInterval(i) * 0.016,
+                size: CGSize(width: 3.5, height: 3.5),
+                opacity: 1.0,
+                force: 1.0,
+                azimuth: 0,
+                altitude: .pi / 2
+            )
+            pkStrokePoints.append(p)
+        }
+        let strokePath = PKStrokePath(controlPoints: pkStrokePoints, creationDate: Date())
+        let ink = PKInk(.pen, color: .white)
+        let newStroke = PKStroke(ink: ink, path: strokePath)
+        var allStrokes = currentDrawing.strokes
+        allStrokes.append(newStroke)
+        currentDrawing = PKDrawing(strokes: allStrokes)
+        onDrawingChanged?(currentDrawing)
     }
 }
 
-// MARK: - Full Handwriting Pad View
+struct HandwritingCanvasRepresentable: NSViewRepresentable {
+    @Binding var drawing: PKDrawing
+    let allowsFingerDrawing: Bool
+    var onDrawingChanged: ((PKDrawing) -> Void)?
+    var onPencilDoubleTap: (() -> Void)?
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeNSView(context: Context) -> MacTouchCanvasView {
+        let view = MacTouchCanvasView()
+        view.allowsFingerDrawing = allowsFingerDrawing
+        view.onDrawingChanged = { newDrawing in
+            context.coordinator.parent.drawing = newDrawing
+            context.coordinator.parent.onDrawingChanged?(newDrawing)
+        }
+        view.loadDrawing(drawing)
+        return view
+    }
+
+    func updateNSView(_ nsView: MacTouchCanvasView, context: Context) {
+        context.coordinator.parent = self
+        nsView.allowsFingerDrawing = allowsFingerDrawing
+        if nsView.currentDrawing != drawing {
+            nsView.loadDrawing(drawing)
+        }
+    }
+
+    final class Coordinator {
+        var parent: HandwritingCanvasRepresentable
+        init(_ parent: HandwritingCanvasRepresentable) {
+            self.parent = parent
+        }
+    }
+}
+#endif
+
 struct HandwritingPadView: View {
     @Binding var isPresented: Bool
     @Binding var drawing: PKDrawing
     let document: NoteDocument
     let session: EditorSession
     var theme: String = "gradient"
-    
+
     @AppStorage("pencilOnlyDrawing") private var pencilOnlyDrawing = false
     @AppStorage("autoTranscribeHandwriting") private var autoTranscribeHandwriting = false
-    
+
     @State private var isTranscribing = false
     @State private var transcribedPreview: String?
     @State private var showTranscribeResult = false
     @State private var toastMessage: String?
-    
+
     var body: some View {
         ZStack {
-            // Lined handwriting guide background
+
             handwritingBackground
                 .ignoresSafeArea()
-            
-            // Interactive PencilKit Canvas
+
             HandwritingCanvasRepresentable(
                 drawing: $drawing,
                 allowsFingerDrawing: !pencilOnlyDrawing,
                 onDrawingChanged: { _ in },
                 onPencilDoubleTap: {
-                    showToast("Apple Pencil Double-Tap")
+                    showToast("Stylus Double-Tap")
                 }
             )
             .ignoresSafeArea(edges: .bottom)
-            
-            // Floating control pill
+
             VStack {
                 floatingControls
                     .padding(.top, 8)
                 Spacer()
             }
-            
-            // Toast notification overlay
+
             if let toast = toastMessage {
                 VStack {
                     Spacer()
@@ -250,8 +541,7 @@ struct HandwritingPadView: View {
                 }
                 .animation(.spring(response: 0.35, dampingFraction: 0.8), value: toastMessage)
             }
-            
-            // Transcribing activity indicator
+
             if isTranscribing {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea()
@@ -290,8 +580,7 @@ struct HandwritingPadView: View {
             }
             Button("Copy to Clipboard") {
                 if let text = transcribedPreview {
-                    UIPasteboard.general.string = text
-                    showToast("Copied text to clipboard")
+                    copyTextToClipboard(text)
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -301,18 +590,20 @@ struct HandwritingPadView: View {
             }
         }
     }
-    
-    // MARK: - Handwriting Guide Background
+
     @ViewBuilder
     private var handwritingBackground: some View {
         if theme == "skeuomorphic" {
-            // Authentic iOS 6 yellow legal pad with blue ruling
+            #if os(iOS)
             IOS6PaperBackground()
+            #else
+            SkeuomorphicPaperBackground()
+            #endif
         } else {
-            // Modern subtle lined note paper
+
             ZStack {
                 BunnyTheme.backgroundGradient(for: theme)
-                GeometryReader { proxy in
+                GeometryReader { _ in
                     Canvas { context, size in
                         let lineHeight: CGFloat = 32.0
                         var y: CGFloat = 40.0
@@ -332,11 +623,10 @@ struct HandwritingPadView: View {
             }
         }
     }
-    
-    // MARK: - Floating Controls Pill
+
     private var floatingControls: some View {
         HStack(spacing: 8) {
-            // Exit handwriting mode
+
             Button {
                 if autoTranscribeHandwriting && !drawing.bounds.isEmpty {
                     Task {
@@ -355,10 +645,9 @@ struct HandwritingPadView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
             }
-            
+
             Divider().frame(height: 18)
-            
-            // Transcribe to text
+
             Button {
                 transcribeAction()
             } label: {
@@ -372,22 +661,20 @@ struct HandwritingPadView: View {
                 .padding(.vertical, 6)
             }
             .disabled(drawing.bounds.isEmpty)
-            
+
             Divider().frame(height: 18)
-            
-            // Pencil only vs finger drawing toggle
+
             Button {
                 pencilOnlyDrawing.toggle()
-                showToast(pencilOnlyDrawing ? "Apple Pencil Only (Palm Rejection Active)" : "Apple Pencil & Finger Drawing")
+                showToast(pencilOnlyDrawing ? "Direct Touch / Stylus Only (Palm Rejection Active)" : "All Touch & Finger Drawing")
             } label: {
                 Image(systemName: pencilOnlyDrawing ? "applepencil" : "hand.draw.fill")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(pencilOnlyDrawing ? BunnyTheme.gold : .white)
                     .frame(width: 30, height: 28)
             }
-            .help("Toggle Apple Pencil only mode")
-            
-            // Copy drawing as image
+            .help("Toggle Palm Rejection mode")
+
             Button {
                 copyDrawingImage()
             } label: {
@@ -396,8 +683,7 @@ struct HandwritingPadView: View {
                     .frame(width: 30, height: 28)
             }
             .disabled(drawing.bounds.isEmpty)
-            
-            // Clear canvas
+
             Button {
                 withAnimation {
                     drawing = PKDrawing()
@@ -429,8 +715,7 @@ struct HandwritingPadView: View {
         )
         .foregroundStyle(BunnyTheme.textColor(for: theme))
     }
-    
-    // MARK: - Actions
+
     private func transcribeAction() {
         guard !drawing.bounds.isEmpty else {
             showToast("Write something on the canvas first!")
@@ -448,13 +733,13 @@ struct HandwritingPadView: View {
             }
         }
     }
-    
+
     private enum InsertMode {
         case append
         case cursor
         case replace
     }
-    
+
     private func insertText(_ text: String, mode: InsertMode) {
         switch mode {
         case .append:
@@ -466,9 +751,14 @@ struct HandwritingPadView: View {
             }
             current += text
             document.content.text = current
+            #if os(iOS)
             session.textView?.text = current
+            #elseif os(macOS)
+            session.textView?.string = current
+            #endif
             showToast("Appended to Note")
         case .cursor:
+            #if os(iOS)
             if let textView = session.textView {
                 if let range = textView.selectedTextRange {
                     textView.replace(range, withText: text)
@@ -479,27 +769,54 @@ struct HandwritingPadView: View {
             } else {
                 insertText(text, mode: .append)
             }
+            #elseif os(macOS)
+            if let textView = session.textView {
+                textView.insertText(text, replacementRange: textView.selectedRange())
+                document.content.text = textView.string
+            } else {
+                insertText(text, mode: .append)
+            }
+            #endif
             showToast("Inserted at Cursor")
         case .replace:
             document.content.text = text
+            #if os(iOS)
             session.textView?.text = text
+            #elseif os(macOS)
+            session.textView?.string = text
+            #endif
             showToast("Note Replaced with Handwriting")
         }
     }
-    
+
     private func transcribeAndInsert(mode: InsertMode) async {
         let recognized = await HandwritingRecognizer.recognizeText(from: drawing)
         if !recognized.isEmpty {
             insertText(recognized, mode: mode)
         }
     }
-    
+
     private func copyDrawingImage() {
         guard let img = HandwritingRecognizer.renderImage(from: drawing, transparent: false) else { return }
+        #if os(iOS)
         UIPasteboard.general.image = img
+        #elseif os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([img])
+        #endif
         showToast("Drawing Copied to Clipboard")
     }
-    
+
+    private func copyTextToClipboard(_ text: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = text
+        #elseif os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+        showToast("Copied text to clipboard")
+    }
+
     private func showToast(_ msg: String) {
         toastMessage = msg
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
@@ -509,4 +826,3 @@ struct HandwritingPadView: View {
         }
     }
 }
-#endif

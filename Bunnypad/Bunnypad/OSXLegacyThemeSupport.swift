@@ -2,11 +2,11 @@
 import AppKit
 import SwiftUI
 
-// MARK: - OS X Aqua Preferences Tab
 enum OSXPreferencesTab: String, CaseIterable, Identifiable {
     case general = "General"
     case editor = "Editor"
     case theme = "Theme"
+    case about = "About"
 
     var id: String { rawValue }
 
@@ -15,15 +15,15 @@ enum OSXPreferencesTab: String, CaseIterable, Identifiable {
         case .general: return "gearshape.fill"
         case .editor: return "textformat"
         case .theme: return "paintpalette.fill"
+        case .about: return "info.circle.fill"
         }
     }
 }
 
-// MARK: - OS X Aqua Window Background
 struct OSXAquaWindowBackground: View {
     var body: some View {
         ZStack {
-            // Classic Mac OS X Platinum / Snow Leopard gradient
+
             LinearGradient(
                 colors: [
                     Color(red: 0.94, green: 0.94, blue: 0.95),
@@ -34,7 +34,6 @@ struct OSXAquaWindowBackground: View {
             )
             .ignoresSafeArea()
 
-            // Subtle 2px Aqua pinstripe texture
             Canvas { context, size in
                 var y: CGFloat = 0
                 while y < size.height {
@@ -50,14 +49,13 @@ struct OSXAquaWindowBackground: View {
     }
 }
 
-// MARK: - Classic OS X Cocoa Group Box (NSBox)
 struct OSXGroupBox<Content: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Group title with etched shadow
+
             Text(title)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(Color(red: 0.18, green: 0.18, blue: 0.20))
@@ -81,18 +79,18 @@ struct OSXGroupBox<Content: View>: View {
     }
 }
 
-// MARK: - Classic OS X Snow Leopard Aqua Push Button
 struct OSXAquaButton: View {
     let title: LocalizedStringKey
     var icon: String? = nil
     var isDefault: Bool = false
+    var blueOnHover: Bool = true
     let action: () -> Void
 
     @FocusState private var isFocused: Bool
     @State private var isHovered: Bool = false
 
     private var isBlue: Bool {
-        isDefault || isFocused
+        isDefault || isFocused || (blueOnHover && isHovered)
     }
 
     var body: some View {
@@ -103,8 +101,11 @@ struct OSXAquaButton: View {
                         .font(.system(size: 11, weight: .semibold))
                 }
                 Text(title)
-                    .font(.system(size: 12, weight: isBlue ? .bold : .regular))
+                    .font(.system(size: 12, weight: .regular))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
+            .lineLimit(1)
             .foregroundStyle(isBlue ? Color.white : Color(red: 0.12, green: 0.12, blue: 0.14))
             .shadow(
                 color: isBlue
@@ -123,7 +124,164 @@ struct OSXAquaButton: View {
         .focusable()
         .focusEffectDisabled()
         .tint(Color(red: 0.20, green: 0.55, blue: 0.95))
-        .onHover { isHovered = $0 }
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.12)) {
+                isHovered = hovering
+            }
+        }
+    }
+}
+
+struct FontButtonFramePreferenceKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        value = nextValue()
+    }
+}
+
+struct OSXLegacyAquaFontSelector: View {
+    let selectedFontName: String
+    let fonts: [EditorFontOption]
+    @Binding var isOpen: Bool
+
+    private var selectedOption: EditorFontOption? {
+        fonts.first(where: { $0.id == selectedFontName }) ?? fonts.first
+    }
+
+    var body: some View {
+        Button {
+            isOpen.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                Text(selectedOption?.displayName ?? selectedFontName)
+                    .font(Font(EditorFontHelper.font(name: selectedFontName, size: 12, isSkeuomorphic: true)))
+                    .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color(red: 0.35, green: 0.35, blue: 0.40))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .frame(minHeight: 22)
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4.5)
+                        .fill(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white, location: 0.0),
+                                    .init(color: Color(white: 0.94), location: 0.49),
+                                    .init(color: Color(white: 0.86), location: 0.50),
+                                    .init(color: Color(white: 0.90), location: 0.90),
+                                    .init(color: Color(white: 0.95), location: 1.0)
+                                ],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                        )
+                    RoundedRectangle(cornerRadius: 4.5)
+                        .strokeBorder(Color(white: 0.52), lineWidth: 1)
+                }
+            )
+            .shadow(color: Color.black.opacity(0.12), radius: 1, x: 0, y: 1)
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .background(
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: FontButtonFramePreferenceKey.self,
+                    value: proxy.frame(in: .named("SettingsRoot"))
+                )
+            }
+        )
+    }
+}
+
+struct OSXLegacyAquaFontDropdown: View {
+    @Binding var selectedFontName: String
+    let fonts: [EditorFontOption]
+    @Binding var isOpen: Bool
+
+    @State private var hoveredFontId: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(fonts) { fontOpt in
+                        let isSelected = fontOpt.id == selectedFontName
+                        let isHovered = (hoveredFontId ?? selectedFontName) == fontOpt.id
+
+                        Button {
+                            selectedFontName = fontOpt.id
+                            isOpen = false
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(isSelected ? "✓" : " ")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .frame(width: 16, alignment: .center)
+                                    .foregroundStyle(
+                                        isHovered
+                                            ? Color.white
+                                            : Color(red: 0.15, green: 0.15, blue: 0.18)
+                                    )
+
+                                Text(fontOpt.displayName)
+                                    .font(Font(EditorFontHelper.font(name: fontOpt.id, size: 12, isSkeuomorphic: true)))
+                                    .foregroundStyle(
+                                        isHovered
+                                            ? Color.white
+                                            : Color(red: 0.15, green: 0.15, blue: 0.18)
+                                    )
+                                    .lineLimit(1)
+
+                                Spacer(minLength: 8)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                Group {
+                                    if isHovered {
+                                        LinearGradient(
+                                            colors: [
+                                                Color(red: 0.22, green: 0.48, blue: 0.88),
+                                                Color(red: 0.12, green: 0.35, blue: 0.78)
+                                            ],
+                                            startPoint: .top, endPoint: .bottom
+                                        )
+                                    } else {
+                                        Color(white: 0.96)
+                                    }
+                                }
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { hovering in
+                            if hovering {
+                                hoveredFontId = fontOpt.id
+                            }
+                        }
+                    }
+                }
+                .padding(.vertical, 3)
+            }
+            .background(Color(white: 0.96))
+            .frame(maxHeight: 260)
+        }
+        .frame(width: 240)
+        .background(Color(white: 0.96))
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(
+            RoundedRectangle(cornerRadius: 3)
+                .strokeBorder(Color.black.opacity(0.85), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.38), radius: 6, x: 0, y: 3)
     }
 }
 
@@ -135,8 +293,7 @@ struct OSXAquaButtonStyle: ButtonStyle {
             .background(
                 ZStack {
                     if isBlue {
-                        // Snow Leopard Aqua Blue Glowing Button
-                        // 1. Two-tone Jelly Glass split gradient
+
                         RoundedRectangle(cornerRadius: 4.5)
                             .fill(
                                 configuration.isPressed
@@ -161,7 +318,6 @@ struct OSXAquaButtonStyle: ButtonStyle {
                                     )
                             )
 
-                        // 2. Specular highlight line / shine at top
                         VStack(spacing: 0) {
                             LinearGradient(
                                 colors: [
@@ -175,7 +331,6 @@ struct OSXAquaButtonStyle: ButtonStyle {
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 4.5))
 
-                        // 3. Crisp Inner border
                         RoundedRectangle(cornerRadius: 4.5)
                             .strokeBorder(
                                 LinearGradient(
@@ -188,12 +343,10 @@ struct OSXAquaButtonStyle: ButtonStyle {
                                 lineWidth: 1
                             )
 
-                        // 4. Dark Outer Border
                         RoundedRectangle(cornerRadius: 4.5)
                             .strokeBorder(Color(red: 0.05, green: 0.22, blue: 0.58), lineWidth: 1)
                     } else {
-                        // Snow Leopard Standard Platinum Aqua Button
-                        // 1. Two-tone Platinum split gradient
+
                         RoundedRectangle(cornerRadius: 4.5)
                             .fill(
                                 configuration.isPressed
@@ -218,7 +371,6 @@ struct OSXAquaButtonStyle: ButtonStyle {
                                     )
                             )
 
-                        // 2. Specular highlight line / shine at top
                         VStack(spacing: 0) {
                             LinearGradient(
                                 colors: [
@@ -232,7 +384,6 @@ struct OSXAquaButtonStyle: ButtonStyle {
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 4.5))
 
-                        // 3. Crisp Inner top highlight
                         VStack(spacing: 0) {
                             Rectangle()
                                 .fill(Color.white.opacity(0.85))
@@ -241,34 +392,20 @@ struct OSXAquaButtonStyle: ButtonStyle {
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 4.5))
 
-                        // 4. Dark Outer Border
                         RoundedRectangle(cornerRadius: 4.5)
                             .strokeBorder(Color(white: 0.42), lineWidth: 1)
                     }
                 }
             )
             .shadow(
-                color: isBlue
-                    ? Color(red: 0.18, green: 0.52, blue: 0.95).opacity(0.80)
-                    : Color.black.opacity(0.12),
-                radius: isBlue ? 4 : 1,
+                color: Color.black.opacity(0.12),
+                radius: 1,
                 x: 0,
-                y: isBlue ? 0 : 1
-            )
-            .overlay(
-                // Snow Leopard authentic Aqua focus ring (Pure Sky Blue, strictly NO pink)
-                Group {
-                    if isBlue {
-                        RoundedRectangle(cornerRadius: 5.5)
-                            .strokeBorder(Color(red: 0.32, green: 0.68, blue: 1.0).opacity(0.80), lineWidth: 1.5)
-                            .padding(-2)
-                    }
-                }
+                y: 1
             )
     }
 }
 
-// MARK: - Classic OS X Aqua Checkbox
 struct OSXAquaCheckbox: View {
     let title: LocalizedStringKey
     @Binding var isOn: Bool
@@ -324,7 +461,6 @@ struct OSXAquaCheckbox: View {
     }
 }
 
-// MARK: - Classic OS X Aqua Slider
 struct OSXAquaSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -339,7 +475,7 @@ struct OSXAquaSlider: View {
             let knobX = min(max(CGFloat(fraction) * usableWidth, 0), usableWidth)
 
             ZStack(alignment: .leading) {
-                // Inset metal groove track
+
                 Capsule()
                     .fill(
                         LinearGradient(
@@ -355,7 +491,6 @@ struct OSXAquaSlider: View {
                         Capsule().strokeBorder(Color.black.opacity(0.35), lineWidth: 0.5)
                     )
 
-                // Classic Mac OS X circular Aqua silver pointer knob
                 ZStack {
                     Circle()
                         .fill(
@@ -397,7 +532,6 @@ struct OSXAquaSlider: View {
     }
 }
 
-// MARK: - Classic OS X Preferences Top Toolbar
 struct OSXPreferencesToolbar: View {
     @Binding var selectedTab: OSXPreferencesTab
     var onDismiss: (() -> Void)? = nil
@@ -405,7 +539,7 @@ struct OSXPreferencesToolbar: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                // Brushed aluminum bar gradient
+
                 LinearGradient(
                     colors: [
                         Color(red: 0.92, green: 0.92, blue: 0.93),
@@ -414,7 +548,6 @@ struct OSXPreferencesToolbar: View {
                     startPoint: .top, endPoint: .bottom
                 )
 
-                // Center: Iconic Preferences Tabs
                 HStack(spacing: 18) {
                     ForEach(OSXPreferencesTab.allCases) { tab in
                         Button {
@@ -456,7 +589,6 @@ struct OSXPreferencesToolbar: View {
                     }
                 }
 
-                // If in a sheet modal, Done button on trailing side
                 if let onDismiss {
                     HStack {
                         Spacer()
@@ -467,7 +599,6 @@ struct OSXPreferencesToolbar: View {
             }
             .frame(height: 60)
 
-            // Bottom border with etched highlight line
             Rectangle()
                 .fill(Color.black.opacity(0.35))
                 .frame(height: 1)

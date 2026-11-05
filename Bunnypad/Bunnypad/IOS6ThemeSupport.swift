@@ -2,18 +2,16 @@
 import SwiftUI
 import UIKit
 
-// MARK: - iOS 6 Linen Texture Background
 struct IOS6LinenBackground: View {
     var body: some View {
         ZStack {
-            // Base slate-charcoal color
+
             Color(red: 0.18, green: 0.19, blue: 0.22)
                 .ignoresSafeArea()
 
-            // Procedural linen weave
             Canvas { context, size in
                 let spacing: CGFloat = 3.0
-                // Vertical weave threads
+
                 var x: CGFloat = 0
                 var i = 0
                 while x < size.width {
@@ -26,7 +24,6 @@ struct IOS6LinenBackground: View {
                     i += 1
                 }
 
-                // Horizontal weave threads
                 var y: CGFloat = 0
                 var j = 0
                 while y < size.height {
@@ -42,7 +39,6 @@ struct IOS6LinenBackground: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            // Vignette shadow around edges
             RadialGradient(
                 colors: [Color.clear, Color.black.opacity(0.55)],
                 center: .center,
@@ -55,14 +51,13 @@ struct IOS6LinenBackground: View {
     }
 }
 
-// MARK: - iOS 6 Torn Paper Background (Legal Pad)
 struct IOS6PaperBackground: View {
     var showTornEdge: Bool = true
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                // Warm Canary Yellow Paper
+
                 LinearGradient(
                     colors: [
                         Color(red: 0.99, green: 0.97, blue: 0.72),
@@ -73,7 +68,6 @@ struct IOS6PaperBackground: View {
                 )
                 .ignoresSafeArea()
 
-                // Ruled blue lines & Red margin
                 Canvas { context, size in
                     let lineSpacing: CGFloat = 28.0
                     var y: CGFloat = 36.0
@@ -85,7 +79,6 @@ struct IOS6PaperBackground: View {
                         y += lineSpacing
                     }
 
-                    // Double red margin rule at left
                     var redMargin1 = Path()
                     redMargin1.move(to: CGPoint(x: 44, y: 0))
                     redMargin1.addLine(to: CGPoint(x: 44, y: size.height))
@@ -98,7 +91,6 @@ struct IOS6PaperBackground: View {
                 }
                 .ignoresSafeArea()
 
-                // Torn paper perforation strip at the top
                 if showTornEdge {
                     VStack(spacing: 0) {
                         TornPaperEdgeShape()
@@ -114,7 +106,6 @@ struct IOS6PaperBackground: View {
     }
 }
 
-// MARK: - Torn Paper Perforation Shape
 struct TornPaperEdgeShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -140,7 +131,6 @@ struct TornPaperEdgeShape: Shape {
     }
 }
 
-// MARK: - iOS 6 Stitched Leather Toolbar Bar
 struct IOS6LeatherToolbarView: View {
     let session: EditorSession
     @Environment(\.undoManager) private var undoManager
@@ -180,12 +170,11 @@ struct IOS6LeatherToolbarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Leather Bar Header (Classic 44pt iOS bar)
+
             ZStack(alignment: .bottom) {
-                // Deep rich brown leather gradient
+
                 leatherGradient
 
-                // Top highlight line (1px specular)
                 VStack {
                     Rectangle()
                         .fill(Color.white.opacity(0.20))
@@ -194,7 +183,6 @@ struct IOS6LeatherToolbarView: View {
                 }
                 .allowsHitTesting(false)
 
-                // Single compact row with pinned back button and smooth scrollable tools
                 HStack(spacing: 0) {
                     if let onBack {
                         IOS6BackButton(title: "Notes") {
@@ -209,20 +197,18 @@ struct IOS6LeatherToolbarView: View {
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
-                            // Document actions: Save, Print
+
                             ios6Tool("Save", icon: "square.and.arrow.down.fill") { onSave?() }
                             ios6Tool("Print", icon: "printer.fill") { session.printDocument() }
 
                             ios6Separator
 
-                            // Edit actions: Cut, Copy, Paste
                             ios6Tool("Cut", icon: "scissors") { session.textView?.cut(nil) }
                             ios6Tool("Copy", icon: "doc.on.doc.fill") { session.textView?.copy(nil) }
                             ios6Tool("Paste", icon: "clipboard.fill") { session.textView?.paste(nil) }
 
                             ios6Separator
 
-                            // History actions: Undo, Redo
                             ios6Tool("Undo", icon: "arrow.uturn.backward") { undoManager?.undo() }
                                 .disabled(undoManager?.canUndo != true)
                             ios6Tool("Redo", icon: "arrow.uturn.forward") { undoManager?.redo() }
@@ -230,7 +216,6 @@ struct IOS6LeatherToolbarView: View {
 
                             ios6Separator
 
-                            // Utility actions: Find, Replace, Go to Line, Insert Date
                             ios6Tool("Find", icon: "magnifyingglass") { session.find(replacing: false) }
                             ios6Tool("Replace", icon: "arrow.left.arrow.right") { session.find(replacing: true) }
                             ios6Tool("Go to Line", icon: "arrow.up.forward.app") { session.showGoToLine = true }
@@ -238,7 +223,6 @@ struct IOS6LeatherToolbarView: View {
 
                             ios6Separator
 
-                            // Apple Pencil / Handwriting mode
                             ios6Tool("Handwriting", icon: isHandwritingMode ? "pencil.and.scribble" : "pencil.tip") {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                     isHandwritingMode.toggle()
@@ -247,7 +231,6 @@ struct IOS6LeatherToolbarView: View {
 
                             ios6Separator
 
-                            // Preferences actions: Settings, About
                             ios6Tool("Settings", icon: "gearshape.fill") { showSettings = true }
                             ios6Tool("About", icon: "info.circle.fill") { showAbout = true }
                         }
@@ -260,7 +243,6 @@ struct IOS6LeatherToolbarView: View {
                 }
                 .frame(height: 44)
 
-                // Stitched thread line along bottom edge drawn with Canvas (does not bloat view width)
                 Canvas { context, size in
                     let stitchWidth: CGFloat = 4.0
                     let stitchSpacing: CGFloat = 4.0
@@ -285,7 +267,6 @@ struct IOS6LeatherToolbarView: View {
             .frame(height: 44)
             .background(leatherGradient.ignoresSafeArea(edges: .top))
 
-            // Drop shadow casting onto the paper
             LinearGradient(
                 colors: [Color.black.opacity(0.35), Color.clear],
                 startPoint: .top, endPoint: .bottom
@@ -315,17 +296,16 @@ struct IOS6LeatherToolbarView: View {
     }
 }
 
-// MARK: - iOS 6 Leather Button Style
 struct IOS6LeatherButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Color(red: 0.96, green: 0.92, blue: 0.82).opacity(isEnabled ? 1 : 0.4))
-            .shadow(color: Color.black.opacity(0.8), radius: 0, x: 0, y: -1) // Embossed inset icon shadow
+            .shadow(color: Color.black.opacity(0.8), radius: 0, x: 0, y: -1)
             .background(
                 ZStack {
-                    // Beveled gradient
+
                     RoundedRectangle(cornerRadius: 4.5)
                         .fill(
                             configuration.isPressed
@@ -339,7 +319,6 @@ struct IOS6LeatherButtonStyle: ButtonStyle {
                                 )
                         )
 
-                    // Specular gloss on top half
                     VStack {
                         RoundedRectangle(cornerRadius: 4.5)
                             .fill(
@@ -353,11 +332,9 @@ struct IOS6LeatherButtonStyle: ButtonStyle {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 4.5))
 
-                    // 1px Border
                     RoundedRectangle(cornerRadius: 4.5)
                         .strokeBorder(Color.black.opacity(0.75), lineWidth: 1)
 
-                    // 1px Bottom Highlight (Classic iOS 6 3D edge)
                     VStack {
                         Spacer()
                         RoundedRectangle(cornerRadius: 4.5)
@@ -371,7 +348,6 @@ struct IOS6LeatherButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - iOS 6 Pointed Back Button
 struct IOS6BackButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -399,7 +375,6 @@ struct IOS6BackButton: View {
                             )
                         )
 
-                    // Top gloss
                     VStack {
                         IOS6BackChevronShape()
                             .fill(
@@ -454,22 +429,20 @@ struct IOS6BackChevronShape: Shape {
     }
 }
 
-// MARK: - iOS 6 Grouped Section Header (Letterpress Text)
 struct IOS6SectionHeader: View {
     let title: LocalizedStringKey
 
     var body: some View {
         Text(title)
             .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(Color(red: 0.30, green: 0.35, blue: 0.44)) // Classic iOS 6 slate blue-gray
-            .shadow(color: Color.white.opacity(0.85), radius: 0, x: 0, y: 1) // 1px white bottom shadow gives engraved effect
+            .foregroundStyle(Color(red: 0.30, green: 0.35, blue: 0.44))
+            .shadow(color: Color.white.opacity(0.85), radius: 0, x: 0, y: 1)
             .textCase(.uppercase)
             .padding(.horizontal, 4)
             .padding(.bottom, 4)
     }
 }
 
-// MARK: - iOS 6 Grouped Table Card Container
 struct IOS6GroupedCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -501,7 +474,75 @@ struct IOS6GroupedCard<Content: View>: View {
     }
 }
 
-// MARK: - iOS 6 Skeuomorphic Switch
+struct IOS6WheelRollerCard<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(white: 0.88),
+                            Color(white: 0.96),
+                            Color(white: 0.98),
+                            Color(white: 0.96),
+                            Color(white: 0.88)
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
+
+            content()
+
+            VStack {
+                LinearGradient(
+                    colors: [Color.black.opacity(0.35), Color.black.opacity(0.0)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 36)
+
+                Spacer()
+
+                LinearGradient(
+                    colors: [Color.black.opacity(0.0), Color.black.opacity(0.35)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 36)
+            }
+            .allowsHitTesting(false)
+
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.20, green: 0.40, blue: 0.80).opacity(0.12),
+                            Color(red: 0.20, green: 0.40, blue: 0.80).opacity(0.04)
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
+                .frame(height: 38)
+                .overlay(
+                    VStack {
+                        Divider().background(Color(red: 0.25, green: 0.45, blue: 0.80).opacity(0.4))
+                        Spacer()
+                        Divider().background(Color(red: 0.25, green: 0.45, blue: 0.80).opacity(0.4))
+                    }
+                )
+                .allowsHitTesting(false)
+        }
+        .frame(height: 140)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(Color(red: 0.78, green: 0.78, blue: 0.80), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.12), radius: 2, x: 0, y: 1)
+        .shadow(color: Color.white.opacity(0.7), radius: 0, x: 0, y: 1)
+    }
+}
+
 struct IOS6Switch: View {
     @Binding var isOn: Bool
 
@@ -516,7 +557,7 @@ struct IOS6Switch: View {
             }
         } label: {
             ZStack(alignment: .leading) {
-                // Background Track
+
                 Capsule()
                     .fill(
                         isOn
@@ -541,14 +582,13 @@ struct IOS6Switch: View {
                             .strokeBorder(Color(white: 0.58), lineWidth: 1)
                     )
                     .overlay(
-                        // Inner inset track shadow
+
                         Capsule()
                             .strokeBorder(Color.black.opacity(0.22), lineWidth: 1.5)
                             .offset(y: 1)
                             .mask(Capsule().frame(width: trackWidth, height: trackHeight))
                     )
 
-                // Track Labels
                 ZStack {
                     if isOn {
                         HStack {
@@ -572,7 +612,6 @@ struct IOS6Switch: View {
                 }
                 .frame(width: trackWidth, height: trackHeight)
 
-                // Sliding Silver Knob
                 ZStack {
                     Circle()
                         .fill(
@@ -586,7 +625,6 @@ struct IOS6Switch: View {
                             )
                         )
 
-                    // Vertical grip notches
                     HStack(spacing: 2) {
                         Rectangle().fill(Color.gray.opacity(0.65)).frame(width: 1, height: 11)
                         Rectangle().fill(Color.gray.opacity(0.65)).frame(width: 1, height: 11)
@@ -613,7 +651,6 @@ struct IOS6Switch: View {
     }
 }
 
-// MARK: - iOS 6 Skeuomorphic Slider
 struct IOS6Slider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -636,7 +673,7 @@ struct IOS6Slider: View {
             let thumbX = progress * usableWidth
 
             ZStack(alignment: .leading) {
-                // Background Unfilled Track (Debossed Silver Inset Groove)
+
                 Capsule()
                     .fill(
                         LinearGradient(
@@ -659,7 +696,6 @@ struct IOS6Slider: View {
                             .mask(Capsule().frame(height: trackHeight))
                     )
 
-                // Active Filled Track (iOS 6 Glossy Blue)
                 Capsule()
                     .fill(
                         LinearGradient(
@@ -676,7 +712,6 @@ struct IOS6Slider: View {
                             .strokeBorder(Color(red: 0.04, green: 0.30, blue: 0.65), lineWidth: 1)
                     )
 
-                // iOS 6 Glossy Silver Thumb / Knob
                 ZStack {
                     Circle()
                         .fill(
@@ -691,7 +726,6 @@ struct IOS6Slider: View {
                         )
                         .frame(width: thumbSize, height: thumbSize)
 
-                    // Subtle inner metallic bevel
                     Circle()
                         .strokeBorder(
                             LinearGradient(
@@ -725,14 +759,13 @@ struct IOS6Slider: View {
     }
 }
 
-// MARK: - iOS 6 Modal Top Navigation Bar
 struct IOS6ModalNavBar: View {
     let title: LocalizedStringKey
     let doneAction: () -> Void
 
     var body: some View {
         ZStack {
-            // Dark glossy nav bar gradient
+
             LinearGradient(
                 colors: [
                     Color(red: 0.32, green: 0.22, blue: 0.16),
@@ -742,20 +775,17 @@ struct IOS6ModalNavBar: View {
                 startPoint: .top, endPoint: .bottom
             )
 
-            // Top 1px highlight line and bottom dark border
             VStack {
                 Rectangle().fill(Color.white.opacity(0.22)).frame(height: 1)
                 Spacer()
                 Rectangle().fill(Color.black.opacity(0.85)).frame(height: 1)
             }
 
-            // Centered Title
             Text(title)
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(.white)
                 .shadow(color: Color.black.opacity(0.85), radius: 0, x: 0, y: -1)
 
-            // Done Button on Right
             HStack {
                 Spacer()
                 IOS6DoneButton(title: "Done", action: doneAction)
@@ -767,7 +797,6 @@ struct IOS6ModalNavBar: View {
     }
 }
 
-// MARK: - iOS 6 Segmented Control Option
 struct IOS6SegmentedOption {
     var title: LocalizedStringKey? = nil
     var icon: String? = nil
@@ -780,7 +809,6 @@ struct IOS6SegmentedOption {
     }
 }
 
-// MARK: - iOS 6 Segmented Control
 struct IOS6SegmentedControl: View {
     @Binding var selected: String
     let options: [IOS6SegmentedOption]
@@ -804,7 +832,7 @@ struct IOS6SegmentedControl: View {
                 } label: {
                     ZStack {
                         if isSelected {
-                            // Inset dark glossy selected state
+
                             LinearGradient(
                                 colors: [
                                     Color(red: 0.16, green: 0.22, blue: 0.32),
@@ -813,12 +841,12 @@ struct IOS6SegmentedControl: View {
                                 startPoint: .top, endPoint: .bottom
                             )
                             .overlay(
-                                // Inset shadow
+
                                 RoundedRectangle(cornerRadius: 0)
                                     .strokeBorder(Color.black.opacity(0.4), lineWidth: 1)
                             )
                         } else {
-                            // Glossy silver unselected state
+
                             LinearGradient(
                                 colors: [
                                     Color(white: 0.95),
@@ -827,7 +855,7 @@ struct IOS6SegmentedControl: View {
                                 ],
                                 startPoint: .top, endPoint: .bottom
                             )
-                            // Top gloss reflection
+
                             VStack {
                                 LinearGradient(
                                     colors: [Color.white.opacity(0.6), Color.white.opacity(0.1)],
@@ -890,7 +918,6 @@ struct IOS6SegmentedControl: View {
     }
 }
 
-// MARK: - iOS 6 Glossy Action Button (For Home View New Note & Open File)
 struct IOS6GlossyActionTile: View {
     let title: LocalizedStringKey
     let icon: String
@@ -932,7 +959,7 @@ struct IOS6GlossyActionTile: View {
             .background(
                 ZStack {
                     if isPrimary {
-                        // Glossy gold/yellow legal pad tone
+
                         LinearGradient(
                             colors: [
                                 Color(red: 1.0, green: 0.88, blue: 0.45),
@@ -942,7 +969,7 @@ struct IOS6GlossyActionTile: View {
                             startPoint: .top, endPoint: .bottom
                         )
                     } else {
-                        // Glossy dark slate / leather tone
+
                         LinearGradient(
                             colors: [
                                 Color(red: 0.32, green: 0.22, blue: 0.16),
@@ -953,7 +980,6 @@ struct IOS6GlossyActionTile: View {
                         )
                     }
 
-                    // Curved top specular gloss
                     VStack {
                         LinearGradient(
                             colors: [Color.white.opacity(isPrimary ? 0.5 : 0.25), Color.white.opacity(0.05)],
@@ -964,7 +990,6 @@ struct IOS6GlossyActionTile: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 14))
 
-                    // Border
                     RoundedRectangle(cornerRadius: 14)
                         .strokeBorder(
                             isPrimary
@@ -973,7 +998,6 @@ struct IOS6GlossyActionTile: View {
                             lineWidth: 1
                         )
 
-                    // Bottom 1px light reflection
                     VStack {
                         Spacer()
                         RoundedRectangle(cornerRadius: 14)
@@ -990,7 +1014,6 @@ struct IOS6GlossyActionTile: View {
     }
 }
 
-// MARK: - iOS 6 Glass Gloss App Icon
 struct IOS6GlossyAppIcon: View {
     let size: CGFloat
 
@@ -1019,7 +1042,6 @@ struct IOS6IconGlossShape: Shape {
     }
 }
 
-// MARK: - iOS 6 Glossy Navigation Bar "Done" Button
 struct IOS6DoneButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -1034,7 +1056,7 @@ struct IOS6DoneButton: View {
                 .frame(height: 30)
                 .background(
                     ZStack {
-                        // Glossy blue navigation button gradient
+
                         LinearGradient(
                             colors: [
                                 Color(red: 0.25, green: 0.50, blue: 0.88),
@@ -1044,7 +1066,6 @@ struct IOS6DoneButton: View {
                             startPoint: .top, endPoint: .bottom
                         )
 
-                        // Top specular gloss
                         VStack {
                             LinearGradient(
                                 colors: [Color.white.opacity(0.5), Color.white.opacity(0.08)],
