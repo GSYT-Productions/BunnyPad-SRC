@@ -203,6 +203,28 @@ private slots:
    bp::scanBinary(b);
   }
  }
+ void scannerAggregateBudget(){
+  // A compact PE can reuse a thunk table in thousands of import descriptors.
+  QByteArray b(100000,0);b.replace(0,2,"MZ");
+  auto n=[&](int off,quint32 v,int size){for(int i=0;i<size;++i)b[off+i]=char(v>>(i*8));};
+  n(0x3c,0x80,4);n(0x80,0x4550,4);n(0x86,1,2);n(0x94,224,2);
+  n(0x98,0x10b,2);n(0x98+60,b.size(),4);n(0x98+104,512,4);n(0x98+108,40020,4);
+  for(int i=0;i<2000;++i){n(512+i*20,50000,4);n(512+i*20+12,60000,4);n(512+i*20+16,50000,4);}
+  for(int i=0;i<1000;++i)n(50000+i*4,61000,4);
+  b.replace(60000,11,QByteArray("ws2_32.dll",11));
+  b.replace(61002,15,QByteArray("CreateProcessA",15));
+  QElapsedTimer clock;clock.start();bp::Scan scan=bp::scanBinary(b);
+  QVERIFY(!scan.valid);QVERIFY(scan.flags.size()<10);QVERIFY(clock.elapsed()<2000);
+  QVERIFY(scan.flags.join(" ").contains("incomplete"));
+ }
+ void scannerElfOverflow(){
+  QByteArray b(512,0);b.replace(0,4,QByteArray("\x7f""ELF",4));b[4]=2;b[5]=1;
+  auto n=[&](int off,quint64 v,int size){for(int i=0;i<size;++i)b[off+i]=char(v>>(i*8));};
+  n(40,64,8);n(58,64,2);n(60,3,2);
+  n(128+4,11,4);n(128+24,Q_UINT64_C(0xfffffffffffffff0),8);n(128+32,48,8);
+  n(128+40,2,4);n(128+56,24,8);n(192+24,320,8);n(192+32,64,8);
+  QVERIFY(!bp::scanBinary(b).valid);
+ }
  void scannerInvalid(){QVERIFY(!bp::scanBinary("MZbad").valid);QVERIFY(!bp::scanBinary("unknown").valid);for(int i=0;i<128;++i)bp::scanBinary(QByteArray(i,'\xff'));}
  void scannerPe(){
   QByteArray b(1024,0);b.replace(0,2,"MZ");
