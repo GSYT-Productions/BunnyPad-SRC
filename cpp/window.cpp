@@ -5,6 +5,16 @@
 #include <QTextBlock>
 #include <QRegularExpression>
 #include <functional>
+// The worker owns an immutable, implicitly shared QString snapshot only.
+// No QTextDocument or widget is accessed from its thread.
+class SaveWorker:public QThread {
+public:
+ bp::Document document;
+ QString error;
+ bool ok;
+ explicit SaveWorker(const bp::Document &d):document(d),ok(false){}
+ void run(){ok=bp::save(document,&error);}
+};
 static QString edition(){
 #if defined(BUNNYPAD_LEGACY_EDITION) || QT_VERSION < QT_VERSION_CHECK(5, 7, 0)
  return "Legacy Edition";
@@ -20,7 +30,7 @@ QAction *Window::action(QMenu *m,const QString &k,const QKeySequence &s,const st
  if(!icon.isEmpty())a->setIcon(QIcon(":/icons/"+icon+".png"));
  connect(a,&QAction::triggered,this,[fn](bool){fn();});return a;
 }
-Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false){
+Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),saveWorker(0),editGeneration(0),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
  QString error;QString locale=prefs.value("locale","system").toString();if(locale=="system")locale=QLocale::system().name();
  if(!strings.load(":/res",locale,&error))qWarning("%s",qPrintable(error));
  setWindowIcon(QIcon(":/branding/bunnypad.png"));resize(900,650);
@@ -33,6 +43,7 @@ Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palet
  button("previous",[this](){find(true);});button("next",[this](){find();});button("replace",[this](){replaceOne();});button("replace_all",[this](){replaceAll();});button("close",[this](){findBar->hide();edit->setFocus();});
  f->addWidget(findState);findBar->hide();v->addWidget(findBar);v->addWidget(edit);setCentralWidget(center);
  connect(query,&QLineEdit::returnPressed,this,[this](){find();});
+ connect(edit->document(),&QTextDocument::contentsChanged,this,[this](){++editGeneration;});
  connect(edit,&QPlainTextEdit::cursorPositionChanged,this,&Window::updateStatus);
  connect(edit->document(),&QTextDocument::modificationChanged,this,[this](bool){updateStatus();});
  QFont font;font.fromString(prefs.value("font",QFont("Monospace",11).toString()).toString());edit->setFont(font);
@@ -47,14 +58,14 @@ Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palet
  recoveryTimer.start(qBound(5,prefs.value("recovery_seconds",15).toInt(),300)*1000);
  updateStatus();loadPlugins();
 }
-Window::~Window(){delete sessionLock;}
+Window::~Window(){if(saveWorker){saveWorker->wait();delete saveWorker;}delete sessionLock;}
 void Window::menus(){
  tools=addToolBar(trKey("toolbar"));tools->setObjectName("");connect(tools,&QToolBar::topLevelChanged,this,[this](bool floating){tools->setObjectName(floating?"FloatingWindow":"");tools->style()->unpolish(tools);tools->style()->polish(tools);tools->update();});tools->setIconSize(QSize(20,20));
  QMenu *file=menuBar()->addMenu(trKey("file"));
  tools->addAction(action(file,"new",QKeySequence::New,[this](){newDocument();},"new"));
  tools->addAction(action(file,"open",QKeySequence::Open,[this](){QString p=QFileDialog::getOpenFileName(this,trKey("open"),prefs.value("directory").toString());if(!p.isEmpty())open(p);},"open"));
- tools->addAction(action(file,"save",QKeySequence::Save,[this](){save();},"save"));
- action(file,"save_as",QKeySequence::SaveAs,[this](){save(true);},"saveas");
+ tools->addAction(action(file,"save",QKeySequence::Save,[this](){save(false,true);},"save"));
+ action(file,"save_as",QKeySequence::SaveAs,[this](){save(true,true);},"saveas");
  recentMenu=file->addMenu(trKey("recent"));recent();
  file->addSeparator();action(file,"pdf",QKeySequence(),[this](){printDocument(true);},"pdf");
  tools->addAction(action(file,"print",QKeySequence::Print,[this](){printDocument(false);},"printer"));
@@ -93,18 +104,52 @@ void Window::recent(){
 }
 void Window::remember(const QString &p){QStringList a=prefs.value("recent").toStringList();a.removeAll(p);a.prepend(p);while(a.size()>10)a.removeLast();prefs.setValue("recent",a);prefs.setValue("directory",QFileInfo(p).absolutePath());recent();}
 bool Window::maybeSave(){
+ if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
  if(!edit->document()->isModified())return true;
  QMessageBox::StandardButton b=QMessageBox::question(this,"BunnyPad",trKey("unsaved"),QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Cancel);
  return b==QMessageBox::Discard||(b==QMessageBox::Save&&save());
 }
-bool Window::save(bool as){
- bp::Document d=doc;d.text=edit->toPlainText();
- if(as||d.path.isEmpty()){d.path=QFileDialog::getSaveFileName(this,trKey("save"),d.path.isEmpty()?prefs.value("directory").toString():d.path);if(d.path.isEmpty())return false;}
- QString error;if(!bp::save(d,&error)){QMessageBox::critical(this,trKey("save"),error);return false;}
- doc=d;doc.text.clear();edit->document()->setModified(false);remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
- if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();return true;
+bool Window::save(bool as,bool background){
+ if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
+ if(as||doc.path.isEmpty()){
+  QString path=QFileDialog::getSaveFileName(this,trKey("save"),doc.path.isEmpty()?prefs.value("directory").toString():doc.path);
+  if(path.isEmpty())return false;
+  bp::Document pending=doc;pending.path=path;
+  // Do not change the active path until the replacement succeeds.
+  QElapsedTimer timer;timer.start();pending.text=edit->toPlainText();
+  return startSave(pending,background,timer);
+ }
+ QElapsedTimer timer;timer.start();bp::Document pending=doc;pending.text=edit->toPlainText();
+ return startSave(pending,background,timer);
+}
+bool Window::startSave(const bp::Document &pending,bool background,const QElapsedTimer &timer){
+ const quint64 generation=editGeneration;
+ auto complete=[this,pending,generation,timer](bool ok,const QString &error){
+  lastSaveOk=ok;
+  if(!ok){lastSaveTotalMs=timer.nsecsElapsed()/1e6;QMessageBox::critical(this,trKey("save"),error);return;}
+  doc=pending;doc.text.clear();
+  if(editGeneration==generation){
+   edit->document()->setModified(false);
+   if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);
+  }
+  remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
+  updateStatus();lastSaveTotalMs=timer.nsecsElapsed()/1e6;
+ };
+ if(!background){
+  QString error;bool ok=bp::save(pending,&error);complete(ok,error);
+  lastSaveUiMs=timer.nsecsElapsed()/1e6;return ok;
+ }
+ SaveWorker *worker=new SaveWorker(pending);saveWorker=worker;
+ menuBar()->setEnabled(false);tools->setEnabled(false);
+ connect(worker,&QThread::finished,this,[this,worker,complete](){
+  // Keep the guard held through plugin hooks and error dialogs.
+  complete(worker->ok,worker->error);saveWorker=0;
+  menuBar()->setEnabled(true);tools->setEnabled(true);worker->deleteLater();
+ });
+ worker->start();lastSaveUiMs=timer.nsecsElapsed()/1e6;return true;
 }
 bool Window::open(const QString &p){
+ if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
  bp::Document d;QString error;if(!bp::read(p,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
  if(!maybeSave())return false;
  doc=d;doc.text.clear();edit->setPlainText(d.text);edit->document()->setModified(false);remember(doc.path);

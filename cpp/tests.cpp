@@ -57,6 +57,16 @@ private slots:
   QTemporaryDir dir;QString p=dir.path()+"/doc",e;QVERIFY(bp::atomicWrite(p,"old",&e));QVERIFY(bp::atomicWrite(p,"new",&e));QFile f(p);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));f.close();
   QVERIFY(!bp::atomicWrite(p+"/bad","oops",&e));QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));
  }
+ void savePermissions(){
+#ifdef Q_OS_UNIX
+  QTemporaryDir dir;bp::Document d;QString error;d.path=dir.path()+"/private";d.text="new text";
+  QVERIFY(bp::atomicWrite(d.path,"old",&error));
+  QVERIFY(QFile::setPermissions(d.path,QFile::ReadOwner|QFile::WriteOwner));
+  QVERIFY(bp::save(d,&error));
+  QFile::Permissions p=QFile::permissions(d.path);
+  QVERIFY(!(p&(QFile::ReadGroup|QFile::WriteGroup|QFile::ReadOther|QFile::WriteOther)));
+#endif
+ }
  void recovery(){QTemporaryDir dir;bp::Document d,r;d.text=QString::fromUtf8("hello 🐇\n\n");d.path="/nonexistent";QString e,p=dir.path()+"/session";QVERIFY(bp::saveSession(p,d,&e));QVERIFY(bp::loadSession(p,r,&e));QCOMPARE(r.text,d.text);QCOMPARE(r.path,d.path);}
  void recoveryBeforeChangingEncoding(){
   QTemporaryDir dir;bp::Document d,back;QString error,path=dir.path()+"/session";

@@ -32,6 +32,28 @@ private slots:
   w->edit->insertPlainText("x");w->snapshot();QVERIFY(w->doc.text.isEmpty());bp::Document recovered;QVERIFY(bp::loadSession(w->recoveryPath,recovered,&error));QCOMPARE(recovered.text,w->edit->toPlainText());QCOMPARE(recovered.path,path);
   QVERIFY(w->save());QVERIFY(!QFileInfo(w->recoveryPath).exists());QVERIFY(w->prefs.value("recent").toStringList().contains(path));
  }
+ void asynchronousSave(){
+  QTemporaryDir dir;w->doc.path=dir.path()+"/async";
+  w->edit->setPlainText(QString(1024*1024,'a')+QString::fromUtf8("🐇\n"));
+  QString snapshot=w->edit->toPlainText();
+  QVERIFY(w->save(false,true));QVERIFY(w->saveWorker);
+  QVERIFY(!w->save(false,true));QVERIFY(!w->maybeSave());
+  QVERIFY(!w->open(w->doc.path));
+  QCloseEvent closing;w->closeEvent(&closing);QVERIFY(!closing.isAccepted());
+  w->edit->insertPlainText("new edit");w->snapshot();
+  QTRY_VERIFY(!w->saveWorker);QVERIFY(w->lastSaveOk);
+  bp::Document disk;QString error;QVERIFY(bp::read(w->doc.path,disk,&error));QCOMPARE(disk.text,snapshot);
+  QVERIFY(w->edit->document()->isModified());QVERIFY(QFileInfo(w->recoveryPath).exists());
+  QVERIFY(w->menuBar()->isEnabled());QVERIFY(w->tools->isEnabled());
+  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->saveWorker);QVERIFY(w->lastSaveOk);
+  QVERIFY(!w->edit->document()->isModified());QVERIFY(!QFileInfo(w->recoveryPath).exists());
+ }
+ void asynchronousSaveError(){
+  QTemporaryDir dir;w->doc.path=dir.path()+"/missing/doc";w->edit->setPlainText("keep edits");w->edit->document()->setModified(true);
+  QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){foreach(QWidget *widget,QApplication::topLevelWidgets())if(QMessageBox *box=qobject_cast<QMessageBox*>(widget))box->accept();});dismiss.start(5);
+  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->saveWorker);
+  QVERIFY(!w->lastSaveOk);QVERIFY(w->edit->document()->isModified());QVERIFY(w->menuBar()->isEnabled());
+ }
  void themes(){
   QString path=userDir+"/assets/qss/stylesheet.qss",other=userDir+"/assets/qss/old-default-stylesheet.qss",error;
   QVERIFY(QFileInfo(path).exists());QVERIFY(QFileInfo(other).exists());QFile pristine(":/qss/stylesheet.qss");QVERIFY(pristine.open(QIODevice::ReadOnly));QByteArray original=pristine.readAll();
