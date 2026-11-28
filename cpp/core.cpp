@@ -6,6 +6,7 @@
 #ifdef Q_OS_UNIX
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #elif defined(Q_OS_WIN)
 #include <io.h>
 #include "windowsfiles.h"
@@ -87,10 +88,75 @@ bool encode(const Document &d,QByteArray &out,QString *e){
  if(!encodeTo(d,[&](const QByteArray &chunk){b.append(chunk);return true;},e))return false;
  out=b;return true;
 }
+static bool validPath(const QString &path){
+ if(path.isEmpty()||path.size()>32768||path.contains(QChar(0)))return false;
+#ifdef Q_OS_WIN
+ QString p=QDir::toNativeSeparators(path);
+ if(p.startsWith("\\\\.\\")||p.startsWith("\\\\?\\"))return false;
+ // Reject alternate data streams and DOS device names before any QFile open.
+ if(p.mid(2).contains(':'))return false;
+ foreach(QString part,p.split('\\')){
+  QString name=part.section('.',0,0).toUpper();
+  if(name=="CON"||name=="PRN"||name=="AUX"||name=="NUL"||
+     QRegularExpression("^(COM|LPT)[0-9]$").match(name).hasMatch())return false;
+ }
+#endif
+ return true;
+}
+QString pathIdentity(const QString &path){
+ if(!validPath(path))return QString();
+ QFileInfo info(path);QString p=info.canonicalFilePath();
+ if(p.isEmpty()){QString parent=QFileInfo(info.absolutePath()).canonicalFilePath();p=parent.isEmpty()?info.absoluteFilePath():parent+"/"+info.fileName();}
+ p=QDir::cleanPath(p);
+#ifdef Q_OS_WIN
+ p=p.toCaseFolded();
+#endif
+ return p;
+}
+bool samePath(const QString &a,const QString &b){
+ QString x=pathIdentity(a);return !x.isEmpty()&&x==pathIdentity(b);
+}
+bool writablePath(const QString &path,QString *e){
+ if(!validPath(path))return fail(e,"Invalid file path.");
+ QFileInfo info(path);
+ if(info.isSymLink()||(info.exists()&&!info.isFile()))return fail(e,"Refusing non-regular output. Use Save As.");
+ // Resolve ancestor links before presenting a path to the user. Writes reject
+ // unexpected alias ancestors rather than following a changed parent link.
+ QString parent=QFileInfo(info.absolutePath()).canonicalFilePath();
+ if(parent.isEmpty())return fail(e,"Output directory does not exist.");
+#ifdef Q_OS_WIN
+ const Qt::CaseSensitivity cs=Qt::CaseInsensitive;
+#else
+ const Qt::CaseSensitivity cs=Qt::CaseSensitive;
+#endif
+ if(parent.compare(QDir::cleanPath(info.absolutePath()),cs)!=0)return fail(e,"Output directory contains a symbolic link. Use its canonical path.");
+ return true;
+}
+static bool openRegular(QFile &f,const QString &path,QString *e){
+ if(!validPath(path))return fail(e,"Invalid file path.");
+ QFileInfo info(path);
+ if(info.isSymLink()||!info.isFile())return fail(e,"Refusing non-regular input.");
+ if(!writablePath(path,e))return false;
+#ifdef Q_OS_UNIX
+ int fd=::open(QFile::encodeName(path).constData(),O_RDONLY|O_NONBLOCK|O_NOFOLLOW);
+ if(fd<0)return fail(e,"Cannot open regular file.");
+ struct stat st;
+ if(::fstat(fd,&st)!=0||!S_ISREG(st.st_mode)){::close(fd);return fail(e,"Refusing non-regular input.");}
+ if(!f.open(fd,QIODevice::ReadOnly,QFileDevice::AutoCloseHandle)){::close(fd);return fail(e,f.errorString());}
+#else
+ f.setFileName(path);
+ if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
+#endif
+ return true;
+}
 bool read(const QString &path,Document &d,QString *e){
- QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
- Document x;if(!decode(f.read(MaxBytes+1),x,e))return false;
- x.path=QFileInfo(path).absoluteFilePath();d=x;return true;
+ QFile f;if(!openRegular(f,path,e))return false;
+ QByteArray bytes=f.read(MaxBytes+1);
+ if(f.error()!=QFile::NoError)return fail(e,f.errorString());
+ Document x;if(!decode(bytes,x,e))return false;
+ x.path=pathIdentity(path);
+ x.diskFingerprint=QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
+ d=x;return true;
 }
 static bool commitSynced(QSaveFile &f,const QString &path,QString *e){
  if(!f.flush())return fail(e,f.errorString());
@@ -100,6 +166,7 @@ static bool commitSynced(QSaveFile &f,const QString &path,QString *e){
 #elif defined(Q_OS_WIN)
  if(::_commit(f.handle())!=0)return fail(e,"Cannot sync temporary file.");
 #endif
+ if(!writablePath(path,e)){f.cancelWriting();return false;}
  if(!f.commit())return fail(e,f.errorString());
 #ifdef Q_OS_UNIX
  QByteArray dir=QFile::encodeName(QFileInfo(path).absolutePath());
@@ -115,23 +182,27 @@ static bool commitSynced(QSaveFile &f,const QString &path,QString *e){
 }
 bool atomicWrite(const QString &path,const QByteArray &b,QString *e){
  // QSaveFile uses a sibling temporary file and atomic replacement, without direct-write fallback.
- if(QFileInfo(path).isSymLink())return fail(e,"Refusing to replace a symbolic link. Use Save As.");
+ if(!writablePath(path,e))return false;
  QSaveFile f(path);f.setDirectWriteFallback(false);
  if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
  if(f.write(b)!=b.size())return fail(e,f.errorString());
  return commitSynced(f,path,e);
 }
-bool save(const Document &d,QString *e){
- if(QFileInfo(d.path).isSymLink())return fail(e,"Refusing to replace a symbolic link. Use Save As.");
+bool save(const Document &d,QString *e,QString *fingerprint){
+ if(!writablePath(d.path,e))return false;
+ QCryptographicHash hash(QCryptographicHash::Sha256);
  QSaveFile f(d.path);f.setDirectWriteFallback(false);
  if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
  if(!encodeTo(d,[&](const QByteArray &chunk){
-  if(f.write(chunk)!=chunk.size())return fail(e,f.errorString());return true;
+  if(f.write(chunk)!=chunk.size())return fail(e,f.errorString());
+  hash.addData(chunk);return true;
  },e))return false;
- return commitSynced(f,d.path,e);
+ if(!commitSynced(f,d.path,e))return false;
+ if(fingerprint)*fingerprint=QString::fromLatin1(hash.result().toHex());
+ return true;
 }
 static bool writeSessionBytes(const QString &path,const QByteArray &bytes,QString *e){
- if(QFileInfo(path).isSymLink())return fail(e,"Refusing recovery symbolic link.");
+ if(!writablePath(path,e))return false;
 #ifdef Q_OS_WIN
  QString native=QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
  QString temp=native+"."+QUuid::createUuid().toString().remove('{').remove('}')+".tmp";
@@ -164,6 +235,7 @@ bool saveSessions(const QString &path,const QList<SessionEntry> &entries,int act
  return writeSessionBytes(path,QJsonDocument(root).toJson(QJsonDocument::Compact),e);
 }
 static bool validSessionDocument(const Document &x,QString *e){
+ if(x.path.size()>32768||x.path.contains(QChar(0)))return fail(e,"Invalid recovery path.");
  if(x.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
  if(x.encoding!="utf-8"&&x.encoding!="utf-8-bom"&&x.encoding!="utf-16-le"&&x.encoding!="utf-16-be"&&x.encoding!="latin-1")
   return fail(e,"Invalid recovery encoding.");
@@ -172,18 +244,23 @@ static bool validSessionDocument(const Document &x,QString *e){
  return true;
 }
 bool loadSessions(const QString &path,QList<SessionEntry> &out,int &active,QString *e){
- QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
- QByteArray b=f.read(MaxBytes*16+1);if(b.size()>MaxBytes*16)return fail(e,"Recovery file too large.");
+ QFile f;if(!openRegular(f,path,e))return false;
+ QByteArray b=f.read(MaxBytes*16+1);
+ if(f.error()!=QFile::NoError)return fail(e,f.errorString());
+ return parseSessions(b,out,active,e);
+}
+bool parseSessions(const QByteArray &b,QList<SessionEntry> &out,int &active,QString *e){
+ if(b.size()>MaxBytes*16)return fail(e,"Recovery file too large.");
  QJsonParseError pe;QJsonObject o=QJsonDocument::fromJson(b,&pe).object();
  if(pe.error)return fail(e,"Invalid recovery file.");
  QList<SessionEntry> list;
- if(o["version"].toInt()==1){
+ if(o["version"]==QJsonValue(1)){
   if(!o["text"].isString()||!o["path"].isString())return fail(e,"Invalid recovery file.");
   SessionEntry x;x.dirty=true;x.document.text=o["text"].toString();x.document.path=o["path"].toString();x.document.encoding=o["encoding"].toString();x.document.ending=o["ending"].toString();
   if(!validSessionDocument(x.document,e))return false;
   list.append(x);out=list;active=0;return true;
  }
- if(o["version"].toInt()!=2||!o["documents"].isArray()||!o["active"].isDouble())return fail(e,"Invalid recovery file.");
+ if(o["version"]!=QJsonValue(2)||!o["documents"].isArray()||!o["active"].isDouble())return fail(e,"Invalid recovery file.");
  QJsonArray docs=o["documents"].toArray();
  if(docs.isEmpty()||docs.size()>MaxSessionDocuments)return fail(e,"Invalid recovery document count.");
  qint64 total=0;
@@ -197,7 +274,8 @@ bool loadSessions(const QString &path,QList<SessionEntry> &out,int &active,QStri
   if(!validSessionDocument(x.document,e))return false;
   list.append(x);
  }
- int a=o["active"].toInt();if(a<0||a>=list.size())a=0;
+ double selected=o["active"].toDouble();
+ int a=0;if(selected>=0&&selected<list.size()&&selected==int(selected))a=int(selected);
  out=list;active=a;return true;
 }
 bool loadSession(const QString &path,Document &d,QString *e){
@@ -280,13 +358,19 @@ bool pluginManifestValid(const QJsonObject &metadata){
  QJsonObject m=metadata["MetaData"].toObject();
  QString name=m["name"].toString();
  return metadata["IID"].toString()=="xyz.chararom.BunnyPadPlugin/1.0"
-  &&m["api"].toInt()==1&&!name.trimmed().isEmpty()&&name.size()<=128
+  &&m["api"]==QJsonValue(1)&&!name.trimmed().isEmpty()&&name.size()<=128
   &&!name.contains(QChar(0));
 }
 QString hashFile(const QString &path,QString *e){
- QFile f(path);if(!f.open(QIODevice::ReadOnly)){fail(e,f.errorString());return QString();}
- QCryptographicHash h(QCryptographicHash::Sha256);
- if(!h.addData(&f)){fail(e,"Cannot hash plugin.");return QString();}
+ QFile f;if(!openRegular(f,path,e))return QString();
+ QCryptographicHash h(QCryptographicHash::Sha256);qint64 total=0;
+ while(!f.atEnd()){
+  QByteArray bytes=f.read(65536);
+  if(f.error()!=QFile::NoError||bytes.isEmpty()||((total+=bytes.size())>128*1024*1024)){
+   fail(e,"Cannot hash oversized or unreadable file.");return QString();
+  }
+  h.addData(bytes);
+ }
  return QString::fromLatin1(h.result().toHex());
 }
 static QString pinKey(const QString &p){return "plugins/pins/"+QString::fromLatin1(QCryptographicHash::hash(QFileInfo(p).absoluteFilePath().toUtf8(),QCryptographicHash::Sha256).toHex());}

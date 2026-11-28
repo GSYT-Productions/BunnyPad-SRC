@@ -2,10 +2,48 @@
 // Copyright 2026 The BunnyPad Contributors
 #include "core.h"
 #include <QtTest>
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif
 class CoreTests:public QObject{
  Q_OBJECT
 private slots:
  void exitEggs(){QCOMPARE(bp::exitEggKey(QDate(2026,4,11)),QString("exit_april"));QCOMPARE(bp::exitEggKey(QDate(2026,9,15)),QString("exit_september"));QVERIFY(bp::exitEggKey(QDate(2026,11,28)).isEmpty());}
+ void hostileFilesystem(){
+  QTemporaryDir dir;QString error,path=dir.path()+"/doc";bp::Document d;
+  QVERIFY(bp::atomicWrite(path,"regular",&error));
+  QVERIFY(bp::read(path,d,&error));
+  QCOMPARE(d.diskFingerprint,bp::hashFile(path));
+  QVERIFY(bp::samePath(path,dir.path()+"/./doc"));
+#ifdef Q_OS_UNIX
+  QString link=dir.path()+"/link";QVERIFY(QFile::link(path,link));
+  QVERIFY(bp::samePath(link,path));
+  QVERIFY(!bp::read(link,d,&error));QVERIFY(!bp::save(bp::Document(),&error));
+  QVERIFY(!bp::atomicWrite(link,"bad",&error));
+  QString fifo=dir.path()+"/fifo";QVERIFY(::mkfifo(QFile::encodeName(fifo).constData(),0600)==0);
+  QElapsedTimer timer;timer.start();
+  QVERIFY(!bp::read(fifo,d,&error));QVERIFY(bp::hashFile(fifo,&error).isEmpty());
+  QVERIFY(!bp::atomicWrite(fifo,"bad",&error));QVERIFY(timer.elapsed()<1000);
+  QVERIFY(!bp::read("/dev/zero",d,&error));QVERIFY(!bp::atomicWrite("/dev/null","bad",&error));
+  QVERIFY(!bp::loadSession(fifo,d,&error));
+  QString alias=dir.path()+"/alias";QVERIFY(QFile::link(dir.path(),alias));
+  QVERIFY(!bp::atomicWrite(alias+"/doc","bad",&error));
+#endif
+  QVERIFY(!bp::read(dir.path(),d,&error));QVERIFY(!bp::atomicWrite(dir.path(),"bad",&error));
+  QVERIFY(!bp::read(path+QChar(0)+"suffix",d,&error));
+  d.path=path;d.text="saved";QString hash;
+  QVERIFY(bp::save(d,&error,&hash));QCOMPARE(hash,bp::hashFile(path));
+ }
+ void sessionParserAtomicity(){
+  QList<bp::SessionEntry> out;bp::SessionEntry initial;initial.document.text="unchanged";out<<initial;
+  int active=7;QString error;
+  const QByteArray bad[]={"[]","{}",R"({"version":2.1,"documents":[],"active":0})",
+   R"({"version":1,"path":"bad\u0000path","text":"t","encoding":"utf-8","ending":"\n"})"};
+  for(unsigned i=0;i<sizeof(bad)/sizeof(bad[0]);++i){
+   QVERIFY(!bp::parseSessions(bad[i],out,active,&error));QCOMPARE(out.size(),1);
+   QCOMPARE(out[0].document.text,QString("unchanged"));QCOMPARE(active,7);
+  }
+ }
  void encodings(){
   QList<QByteArray> a;a<<QByteArray("hello\r\nworld")<<QByteArray("\xef\xbb\xbfhello")<<QByteArray::fromHex("fffe680069000d000a00")<<QByteArray::fromHex("feff00680069000d000a")<<QByteArray::fromHex("636166e9");
   foreach(QByteArray b,a){bp::Document d;QString e;QByteArray out;QVERIFY2(bp::decode(b,d,&e),qPrintable(e));QVERIFY(bp::encode(d,out,&e));QCOMPARE(out,b);}
