@@ -1802,7 +1802,9 @@ class Notepad(QMainWindow):
 
     
     def check_for_updates(self):
-        # Keep a reference to the thread object to prevent it from being garbage collected
+        # Never destroy a running worker when Update is clicked again.
+        if self.update_thread is not None and self.update_thread.isRunning():
+            return
         self.update_thread = update_checker(REPO_OWNER, REPO_NAME, False)
         self.update_thread.update_check_completed.connect(self.on_update_check_completed)
         self.update_thread.start()
@@ -1930,6 +1932,9 @@ class Notepad(QMainWindow):
 
                 
     def cleanupTemp(self):
+        # A QThread must finish before its Python owner is destroyed.
+        if self.update_thread is not None:
+            self.update_thread.wait()
         for path in (DIRTY_FILE, STATE_FILE):
             try:
                 os.remove(path)
