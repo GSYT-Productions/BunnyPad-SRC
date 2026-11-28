@@ -26,3 +26,24 @@ public:
 };
 #define BunnyPadToolPlugin_iid "xyz.chararom.BunnyPadToolPlugin/1.0"
 Q_DECLARE_INTERFACE(BunnyPadToolPlugin,BunnyPadToolPlugin_iid)
+
+// Optional declarative highlighting. No plugin callbacks run while painting.
+struct BunnyPadHighlightRule {
+ QString pattern, role, endPattern;
+ int state;
+ BunnyPadHighlightRule(const QString &p=QString(),const QString &r=QString(),
+                       const QString &end=QString(),int s=0)
+  :pattern(p),role(r),endPattern(end),state(s){}
+};
+struct BunnyPadLanguage {
+ QString id,name,lineComment;
+ QStringList extensions;
+ QList<BunnyPadHighlightRule> rules;
+};
+class BunnyPadHighlightPlugin {
+public:
+ virtual ~BunnyPadHighlightPlugin(){}
+ virtual QList<BunnyPadLanguage> languages()const=0;
+};
+#define BunnyPadHighlightPlugin_iid "xyz.chararom.BunnyPadHighlightPlugin/1.0"
+Q_DECLARE_INTERFACE(BunnyPadHighlightPlugin,BunnyPadHighlightPlugin_iid)

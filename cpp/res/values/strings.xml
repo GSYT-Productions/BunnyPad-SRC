@@ -288,4 +288,8 @@ JEEEEEEEEEEEEEEEEEEEEEEEEEEEEEENKINS!</string>
 ✋︎☠︎❄︎☜︎☼︎☜︎💧︎❄︎✋︎☠︎☝︎
 📬︎📬︎📬︎
 🕈︎☟︎✌︎❄︎ 👎︎⚐︎ ✡︎⚐︎🕆︎ ❄︎🕈︎⚐︎ ❄︎☟︎✋︎☠︎😐︎</string>
+    <string name="syntax_language">Syntax language</string>
+    <string name="plain_text">Plain text</string>
+    <string name="selected">Selected</string>
+    <string name="syntax_limited">Highlighting paused for document size or rule cost</string>
 </resources>

@@ -27,6 +27,7 @@ endif()
 # Sources shared by the application, GUI tests and benchmark executable.
 set(BUNNYPAD_GUI_SOURCES
     editor.cpp
+    highlighter.cpp
     resources.qrc
     window.cpp
 )

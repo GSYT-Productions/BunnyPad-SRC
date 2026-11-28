@@ -18,12 +18,21 @@ void showText(QWidget *parent,const QString &title,const QString &text){
  QObject::connect(&buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);dialog.exec();
 }
 }
-class Bnucode:public QObject,public BunnyPadPlugin,public BunnyPadToolPlugin {
+class Bnucode:public QObject,public BunnyPadPlugin,public BunnyPadToolPlugin,public BunnyPadHighlightPlugin {
  Q_OBJECT
  Q_PLUGIN_METADATA(IID BunnyPadPlugin_iid FILE "bnucode.json")
- Q_INTERFACES(BunnyPadPlugin BunnyPadToolPlugin)
+ Q_INTERFACES(BunnyPadPlugin BunnyPadToolPlugin BunnyPadHighlightPlugin)
  bool running=false;
 public:
+ QList<BunnyPadLanguage> languages()const{
+  BunnyPadLanguage l;l.id="bnucode";l.name="bnucode";l.extensions<<"bnu"<<"bnucode";l.lineComment="~";
+  l.rules<<BunnyPadHighlightRule("^\\s*~.*","comment")
+   <<BunnyPadHighlightRule("\"(?:\\\\.|[^\"\\\\])*\"","string")
+   <<BunnyPadHighlightRule("\\b(?:BURROW|CARROT|THUMP|SNIFF|UNSNIFF|HOP|FROM|TO|LANDED|NIBBLE|BINKY|FLOP)\\b|\\b(?:FOUND|NOPE)\\?","keyword")
+   <<BunnyPadHighlightRule("\\b[0-9]+(?:\\.[0-9]+)?\\b","number")
+   <<BunnyPadHighlightRule("[+*/=<>!-]","operator");
+  return QList<BunnyPadLanguage>()<<l;
+ }
  int apiVersion()const{return 1;}
  QStringList actions()const{return QStringList()<<label("run");}
  QString transform(int,const QString &text){return text;}

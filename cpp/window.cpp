@@ -30,7 +30,7 @@ QAction *Window::action(QMenu *m,const QString &k,const QKeySequence &s,const st
  if(!icon.isEmpty())a->setIcon(QIcon(":/icons/"+icon+".png"));
  connect(a,&QAction::triggered,this,[fn](bool){fn();});return a;
 }
-Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),saveWorker(0),editGeneration(0),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
+Window::Window():highlighter(0),languagePicker(0),highlightLimited(false),edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),saveWorker(0),editGeneration(0),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
  QString error;QString locale=prefs.value("locale","system").toString();if(locale=="system")locale=QLocale::system().name();
  if(!strings.load(":/res",locale,&error))qWarning("%s",qPrintable(error));
  setWindowIcon(QIcon(":/branding/bunnypad.png"));resize(900,650);
@@ -48,6 +48,8 @@ Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palet
  connect(edit->document(),&QTextDocument::modificationChanged,this,[this](bool){updateStatus();});
  QFont font;font.fromString(prefs.value("font",QFont("Monospace",11).toString()).toString());edit->setFont(font);
  edit->setLineWrapMode(prefs.value("wrap",true).toBool()?QPlainTextEdit::WidgetWidth:QPlainTextEdit::NoWrap);
+ highlighter=new RuleHighlighter(edit->document(),edit);
+ connect(highlighter,&RuleHighlighter::limited,this,[this](){highlightLimited=true;QTimer::singleShot(0,this,[this](){updateStatus();});});
  menus();applyTheme();restoreGeometry(prefs.value("geometry").toByteArray());
  tools->setVisible(prefs.value("toolbar",true).toBool());statusBar()->setVisible(prefs.value("statusbar",true).toBool());
  QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(dir);
@@ -56,7 +58,7 @@ Window::Window():edit(new Editor(this)),sessionLock(0),systemPalette(qApp->palet
  else recover();
  connect(&recoveryTimer,&QTimer::timeout,this,&Window::snapshot);
  recoveryTimer.start(qBound(5,prefs.value("recovery_seconds",15).toInt(),300)*1000);
- updateStatus();loadPlugins();
+ updateStatus();loadPlugins();selectLanguage();
 }
 Window::~Window(){if(saveWorker){saveWorker->wait();delete saveWorker;}delete sessionLock;}
 void Window::menus(){
@@ -85,6 +87,12 @@ void Window::menus(){
  QMenu *ends=format->addMenu(trKey("line_ending"));QStringList labels;labels<<"LF"<<"CRLF"<<"CR";QStringList values;values<<"\n"<<"\r\n"<<"\r";
  for(int i=0;i<labels.size();++i){QString val=values.at(i);QAction *a=ends->addAction(labels.at(i));connect(a,&QAction::triggered,this,[this,val](){doc.ending=val;edit->document()->setModified(true);updateStatus();});}
  QMenu *view=menuBar()->addMenu(trKey("view"));
+ languagePicker=new QComboBox;languagePicker->setAccessibleName(trKey("syntax_language"));
+ languagePicker->addItem(trKey("plain_text"));statusBar()->addPermanentWidget(languagePicker);
+ connect(languagePicker,static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged),this,&Window::changeLanguage);
+ QAction *choose=action(view,"syntax_language",QKeySequence(),[this](){languagePicker->setFocus();languagePicker->showPopup();});
+ Q_UNUSED(choose);
+
  QAction *status=action(view,"statusbar",QKeySequence(),[this](){bool b=!statusBar()->isVisible();statusBar()->setVisible(b);prefs.setValue("statusbar",b);});status->setCheckable(true);status->setChecked(prefs.value("statusbar",true).toBool());
  QAction *bar=action(view,"toolbar",QKeySequence(),[this](){bool b=!tools->isVisible();tools->setVisible(b);prefs.setValue("toolbar",b);});bar->setCheckable(true);bar->setChecked(prefs.value("toolbar",true).toBool());
  action(view,"zoom_in",QKeySequence::ZoomIn,[this](){edit->zoomIn();prefs.setValue("font",edit->font().toString());});action(view,"zoom_out",QKeySequence::ZoomOut,[this](){edit->zoomOut();prefs.setValue("font",edit->font().toString());});
@@ -132,7 +140,7 @@ bool Window::startSave(const bp::Document &pending,bool background,const QElapse
    edit->document()->setModified(false);
    if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);
   }
-  remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
+  selectLanguage();remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
   updateStatus();lastSaveTotalMs=timer.nsecsElapsed()/1e6;
  };
  if(!background){
@@ -156,14 +164,14 @@ bool Window::open(const QString &p){
  if(!maybeSave())return false;
  doc=d;doc.text.clear();edit->setPlainText(d.text);edit->document()->setModified(false);remember(doc.path);
  foreach(BunnyPadPlugin *plug,plugins)plug->opened(doc.path);
- if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();return true;
+ if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);languagePath.clear();selectLanguage();updateStatus();return true;
 }
 void Window::openArgument(const QString &p){open(p);}
-void Window::newDocument(){if(!maybeSave())return;doc=bp::Document();edit->clear();edit->document()->setModified(false);if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();}
+void Window::newDocument(){if(!maybeSave())return;doc=bp::Document();languagePath.clear();selectLanguage();edit->clear();edit->document()->setModified(false);if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();}
 void Window::updateStatus(){
  setWindowTitle((doc.path.isEmpty()?trKey("untitled"):QFileInfo(doc.path).fileName())+(edit->document()->isModified()?" *":"")+" | BunnyPad");
  QTextCursor c=edit->textCursor();QString end=doc.ending=="\r\n"?"CRLF":doc.ending=="\r"?"CR":"LF";
- statusBar()->showMessage(QString("%1 %2   %3 %4   |   %5   %6").arg(trKey("line")).arg(c.blockNumber()+1).arg(trKey("column")).arg(c.positionInBlock()+1).arg(doc.encoding,end));
+ statusBar()->showMessage(QString("%1 %2   %3 %4   |   %5   %6").arg(trKey("line")).arg(c.blockNumber()+1).arg(trKey("column")).arg(c.positionInBlock()+1).arg(doc.encoding,end)+(edit->textCursor().hasSelection()?QString("   |   %1 %2").arg(trKey("selected")).arg(qAbs(c.position()-c.anchor())):QString())+(highlightLimited?("   |   "+trKey("syntax_limited")):QString()));
 }
 void Window::snapshot(){
  if(recoveryPath.isEmpty()||!edit->document()->isModified())return;
@@ -219,7 +227,7 @@ bool Window::applyQss(const QString &qss,QString *error){
  qApp->setStyleSheet(qss);foreach(QWidget *widget,qApp->allWidgets())widget->ensurePolished();
  qInstallMessageHandler(priorThemeHandler);priorThemeHandler=0;
  if(qssParseFailed){qApp->setStyleSheet(previous);if(error)*error="Qt could not parse this stylesheet.";return false;}
- currentQss=qss;return true;
+ currentQss=qss;if(highlighter)highlighter->refreshColors();return true;
 }
 void Window::applyTheme(){
  ensureUserAssets();QString qss,error;
@@ -407,6 +415,19 @@ bool Window::enablePlugin(const QString &path,bool interactive){
   if(interactive)QMessageBox::warning(this,trKey("plugins"),loader->errorString());loader->unload();delete loader;return false;
  }
  plugins.append(plugin);
+ BunnyPadHighlightPlugin *syntax=qobject_cast<BunnyPadHighlightPlugin*>(object);
+ if(syntax){
+  const QList<BunnyPadLanguage> offered=syntax->languages();
+  if(offered.size()<=32)foreach(const BunnyPadLanguage &language,offered){
+   bool duplicate=false;foreach(const BunnyPadLanguage &known,languages)if(known.id==language.id)duplicate=true;
+   if(duplicate||language.id.isEmpty()||language.id.size()>64||language.name.isEmpty()||language.name.size()>80||
+      language.extensions.size()>32||language.lineComment.size()>8)continue;
+   if(!highlighter->setLanguage(language))continue;
+   languages.append(language);languagePicker->addItem(language.name);
+  }
+  changeLanguage(languagePicker->currentIndex());languagePath.clear();selectLanguage();
+ }
+
  QStringList names=plugin->actions();
  for(int i=0;i<names.size();++i){QAction *a=pluginMenu->addAction(manifest["name"].toString()+": "+names[i]);connect(a,&QAction::triggered,this,[this,plugin,i](){
   BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(dynamic_cast<QObject*>(plugin));
@@ -449,4 +470,19 @@ void Window::pluginManager(){
  connect(&revoke,&QPushButton::clicked,&d,[this,&list](){if(!list.currentItem())return;bp::trust(prefs,list.currentItem()->data(Qt::UserRole).toString(),QString());list.currentItem()->setText(QFileInfo(list.currentItem()->data(Qt::UserRole).toString()).fileName()+" [untrusted]");});
  QDialogButtonBox buttons(QDialogButtonBox::Close);layout.addWidget(&buttons);
  connect(&buttons,&QDialogButtonBox::rejected,&d,&QDialog::reject);d.exec();prefs.setValue("plugins/enabled",enabled.isChecked());
+}
+
+
+void Window::changeLanguage(int index){
+ highlightLimited=false;
+ BunnyPadLanguage language;
+ if(index>0&&index<=languages.size())language=languages[index-1];
+ highlighter->setLanguage(language);updateStatus();
+}
+void Window::selectLanguage(){
+ if(languagePath==doc.path&&!doc.path.isEmpty())return;
+ languagePath=doc.path;QString extension=QFileInfo(doc.path).suffix();int selected=0;
+ for(int i=0;i<languages.size()&&!selected;++i)
+  foreach(QString ext,languages[i].extensions)if(ext.compare(extension,Qt::CaseInsensitive)==0&&!ext.isEmpty())selected=i+1;
+ languagePicker->setCurrentIndex(selected);changeLanguage(selected);
 }

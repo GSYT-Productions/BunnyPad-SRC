@@ -59,3 +59,40 @@ The original branding, reachable nested credits/snails and cake/momentum eggs, r
 Ordinary Save and Save As take a plain-text snapshot on the GUI thread and stream encoding, atomic writing and sync on a worker thread. Editing remains available. Menus and the toolbar are disabled during that save, and further saves, opening, creating a document and closing are refused until it completes. Changes typed during the save remain marked unsaved and retain their recovery snapshot. Errors return to the GUI thread. Saving from the unsaved-changes confirmation remains synchronous so closing or opening cannot continue before a successful durable save.
 
 The benchmark's save_ui measurement adds initial snapshot/dispatch time and completion-handler GUI work. The save measurement is elapsed time through durable replacement and the main-thread completion callback, including scheduling. save_peak_rss is process high-water RSS at save completion, whereas peak_rss includes subsequent find/replace and roundtrip verification. Neither RSS measure isolates allocations belonging only to saving. Native durability is not equivalent to Python's direct-write save.
+
+BunnyPadHighlightPlugin/1.0 is a separate optional interface; existing plugin
+vtables and IIDs are unchanged. languages() returns copied BunnyPadLanguage
+descriptors (stable unique id, display name, extensions without dots, optional
+lineComment, ordered rules). First loaded id wins. Each rule provides a regex,
+a role (keyword/string/comment/number/function/operator), and optionally an
+endPattern plus a positive unique state for multiline spans. Empty endPattern
+means a single-block token. Earlier rules win ties, and accepted spans consume
+their contents, so put comments and strings before keywords. State zero means
+normal text. A multiline delimiter ending a block can propagate across empty
+blocks. These are declarative descriptors, not paint-time plugin callbacks.
+
+The status language picker and View action offer plain text or approved plugin
+languages. Opening/recovering files and successful Save As select by extension;
+manual selection lasts until another path is opened. No plugin is installed or
+approved by selecting an extension. bnucode registers .bnu/.bnucode, its exact
+uppercase keywords, double-quoted escaped strings, numbers, operators and
+whole-line ~ comments through this hook.
+
+Colors come from hidden QWidget palette swatches named syntax_keyword,
+syntax_string, syntax_comment, syntax_number, syntax_function, syntax_operator.
+QSS can set them with e.g. QWidget#syntax_keyword { color: palette(link); }.
+Existing themes fall back to the editor palette (link, link-visited, text and
+disabled text), not fixed RGB colors. The host adds bold keywords and italic
+comments. Theme previews refresh highlighting without modifying document text.
+
+Limits are 32 languages per plugin, 64 rules per language, 512 UTF-16 units per
+pattern, 4096 per block, and 1 Mi UTF-16 units per document. Each block has a
+2048-operation and 4 ms cooperative budget. PCRE/PCRE2 patterns are prefixed with
+host-owned LIMIT_MATCH=1000 and LIMIT_RECURSION=64; plugin start verbs are rejected.
+An engine error or exceeded budget pauses further highlighting and adds a
+status note. Selecting a language again retries, or choose plain text. Existing
+colored blocks can remain when the budget trips, until a rehighlight. This is
+bounded best-effort responsiveness, not a hard real-time deadline. Regex
+compilation and a single engine operation cannot be interrupted by the timer.
+Native modules still have full user privileges; declarative rule limits do
+not sandbox plugin code.

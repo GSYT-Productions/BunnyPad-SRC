@@ -4,6 +4,7 @@
 #include "editor.h"
 #include "core.h"
 #include "plugin.h"
+#include "highlighter.h"
 #include <QtPrintSupport>
 #include <functional>
 class Window:public QMainWindow {
@@ -11,6 +12,13 @@ class Window:public QMainWindow {
  friend class BenchmarkHarness;
  friend class UiTests;
  QSettings prefs;
+ RuleHighlighter *highlighter;
+ QComboBox *languagePicker;
+ QList<BunnyPadLanguage> languages;
+ QString languagePath;
+ bool highlightLimited;
+ void selectLanguage();
+ void changeLanguage(int);
  bp::Strings strings;
  bp::Document doc;
  Editor *edit;

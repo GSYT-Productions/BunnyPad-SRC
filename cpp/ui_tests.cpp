@@ -15,6 +15,26 @@ private slots:
  void init(){QSettings s;s.clear();QFile::remove(userDir+"/recovery.json");w=new Window;}
  void cleanup(){w->recoveryTimer.stop();delete w;QDir(userDir).removeRecursively();}
  void cleanupTestCase(){QDir(userDir).removeRecursively();}
+
+ void highlighting(){
+  BunnyPadLanguage l;l.rules<<BunnyPadHighlightRule("/\\*","comment","\\*/",1)
+   <<BunnyPadHighlightRule("\\bTHUMP\\b","keyword");
+  QVERIFY(w->highlighter->setLanguage(l));
+  w->edit->setPlainText("/* first\nsecond */ THUMP\nTHUMP");w->highlighter->rehighlight();
+  QTextBlock b=w->edit->document()->firstBlock();QCOMPARE(b.userState(),1);b=b.next();QCOMPARE(b.userState(),0);
+  QVERIFY(!b.layout()->formats().isEmpty());
+  QVERIFY(w->applyQss("QWidget#syntax_keyword { color: #123456; }"));
+  w->highlighter->rehighlight();QTextBlock last=w->edit->document()->lastBlock();
+  QCOMPARE(last.layout()->formats().first().format.foreground().color(),QColor("#123456"));
+  QVERIFY(!w->edit->document()->isUndoAvailable()); // highlighting is not an edit
+  l.rules.clear();l.rules<<BunnyPadHighlightRule("(*LIMIT_MATCH=999999)a","keyword");QVERIFY(!w->highlighter->setLanguage(l));
+  l.rules.clear();l.rules<<BunnyPadHighlightRule("(a+)+$","keyword");QVERIFY(w->highlighter->setLanguage(l));
+  QElapsedTimer timer;timer.start();w->edit->setPlainText(QString(2000,'a')+"!");w->highlighter->rehighlight();
+  QVERIFY(timer.elapsed()<1000);QVERIFY(w->highlighter->isLimited());
+  l.rules.clear();l.rules<<BunnyPadHighlightRule("a","keyword");QVERIFY(w->highlighter->setLanguage(l));
+  w->edit->setPlainText(QString(4097,'a'));w->highlighter->rehighlight();QVERIFY(w->highlighter->isLimited());
+  QVERIFY(w->highlighter->setLanguage(l));w->edit->setPlainText(QString(1024*1024+1,'a'));w->highlighter->rehighlight();QVERIFY(w->highlighter->isLimited());
+ }
  void editing(){
   w->edit->setPlainText("Needle needle needle");w->query->setText("needle");w->caseSensitive->setChecked(true);w->edit->moveCursor(QTextCursor::Start);
   QVERIFY(w->find());QCOMPARE(w->edit->textCursor().selectionStart(),7);
@@ -85,6 +105,14 @@ private slots:
   w->prefs.setValue("plugins/enabled",true);w->loadPlugins();QVERIFY(w->plugins.isEmpty());
   bp::trust(w->prefs,dest,bp::hashFile(dest));w->loadPlugins();QCOMPARE(w->plugins.size(),1);
   QVERIFY(!w->pluginMenu->actions().isEmpty());
+  QCOMPARE(w->languages.size(),1);
+  QTemporaryDir files;QString path=files.path()+"/test.BNU",error;
+  QVERIFY(bp::atomicWrite(path,"THUMP 42",&error));QVERIFY(w->open(path));
+  QCOMPARE(w->languagePicker->currentIndex(),1);w->highlighter->rehighlight();
+  QVERIFY(!w->highlighter->isLimited());QVERIFY(!w->edit->document()->firstBlock().layout()->formats().isEmpty());
+  w->languagePicker->setCurrentIndex(0);w->highlighter->rehighlight();
+  QVERIFY(w->edit->document()->firstBlock().layout()->formats().isEmpty());
+  w->newDocument();QCOMPARE(w->languagePicker->currentIndex(),0);
   QString code="BURROW \"x\"\nTHUMP 42\nFLOP";w->edit->setPlainText(code);w->edit->document()->setModified(false);
   QTextCursor cursor=w->edit->textCursor();cursor.setPosition(3);w->edit->setTextCursor(cursor);
   QString shown;
