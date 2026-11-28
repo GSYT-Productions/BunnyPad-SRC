@@ -13,7 +13,7 @@ public:
  Editor *edit;
  RuleHighlighter *highlighter;
  bp::Document doc;
- QString languagePath;
+ QString languagePath,saveTarget;
  int language;
  bool highlightLimited;
  QFileSystemWatcher diskWatcher;
@@ -107,6 +107,7 @@ class Window:public QMainWindow {
  void recover();
  void snapshot();
  void printDocument(bool pdf);
+ bool exportPdf(const QString &,QString *);
  void pluginManager();
  void loadPlugins();
  bool enablePlugin(const QString &,bool interactive);

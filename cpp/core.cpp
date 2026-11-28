@@ -114,7 +114,15 @@ QString pathIdentity(const QString &path){
  return p;
 }
 bool samePath(const QString &a,const QString &b){
- QString x=pathIdentity(a);return !x.isEmpty()&&x==pathIdentity(b);
+ QString x=pathIdentity(a),y=pathIdentity(b);
+ if(x.isEmpty()||y.isEmpty())return false;
+ if(x==y)return true;
+#ifdef Q_OS_UNIX
+ struct stat left,right;
+ if(::stat(QFile::encodeName(x).constData(),&left)==0&&::stat(QFile::encodeName(y).constData(),&right)==0)
+  return S_ISREG(left.st_mode)&&S_ISREG(right.st_mode)&&left.st_dev==right.st_dev&&left.st_ino==right.st_ino;
+#endif
+ return false;
 }
 bool writablePath(const QString &path,QString *e){
  if(!validPath(path))return fail(e,"Invalid file path.");

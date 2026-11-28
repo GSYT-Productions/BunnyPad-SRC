@@ -11,10 +11,10 @@
 class SaveWorker:public QThread {
 public:
  bp::Document document;
- QString error;
+ QString error,fingerprint;
  bool ok;
  explicit SaveWorker(const bp::Document &d):document(d),ok(false){}
- void run(){ok=bp::save(document,&error);}
+ void run(){ok=bp::save(document,&error,&fingerprint);}
 };
 static QString edition(){
 #if defined(BUNNYPAD_LEGACY_EDITION) || QT_VERSION < QT_VERSION_CHECK(5, 7, 0)
@@ -122,7 +122,7 @@ DocView *Window::newTab(){
 }
 bool Window::closeTab(DocView *v){
  if(!v||!views.contains(v))return false;
- if(v->saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
+ if(v->saveWorker||v->diskPrompt){statusBar()->showMessage(trKey("save_in_progress"));return false;}
  if(v->edit->document()->isModified()){setCurrent(v);if(!maybeSave())return false;}
  if(views.size()==1){
   v->doc=bp::Document();v->edit->clear();v->edit->document()->setModified(false);
@@ -236,10 +236,10 @@ void Window::menus(){
  action(h,"updates",QKeySequence(),[this](){QDesktopServices::openUrl(QUrl("https://github.com/GSYT-Productions/BunnyPad-SRC/releases"));},"update");
 }
 void Window::recent(){
- recentMenu->clear();foreach(QString p,prefs.value("recent").toStringList()){QAction *a=recentMenu->addAction(p);connect(a,&QAction::triggered,this,[this,p](){open(p);});}
+ recentMenu->clear();foreach(QString p,prefs.value("recent").toStringList().mid(0,10)){if(p.size()>32768||p.contains(QChar(0)))continue;QAction *a=recentMenu->addAction(p);connect(a,&QAction::triggered,this,[this,p](){open(p);});}
  recentMenu->addSeparator();QAction *clear=recentMenu->addAction(trKey("clear_history"));connect(clear,&QAction::triggered,this,[this](){prefs.remove("recent");recent();});
 }
-void Window::remember(const QString &p){QStringList a=prefs.value("recent").toStringList();a.removeAll(p);a.prepend(p);while(a.size()>10)a.removeLast();prefs.setValue("recent",a);prefs.setValue("directory",QFileInfo(p).absolutePath());recent();}
+void Window::remember(const QString &p){QStringList a=prefs.value("recent").toStringList().mid(0,10);a.removeAll(p);a.prepend(p);while(a.size()>10)a.removeLast();prefs.setValue("recent",a);prefs.setValue("directory",QFileInfo(p).absolutePath());recent();}
 bool Window::maybeSave(){
  if(cur->saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
  if(!edit->document()->isModified())return true;
@@ -264,23 +264,30 @@ bool Window::save(bool as,bool background){
 }
 // Every completion is bound to the view that started the save, never to the current tab.
 bool Window::startSave(DocView *v,const bp::Document &pending,bool background,const QElapsedTimer &timer){
+ QString validation;
+ if(!bp::writablePath(pending.path,&validation)){QMessageBox::warning(this,trKey("save"),validation);return false;}
+ foreach(DocView *other,views)if(other!=v&&
+   (bp::samePath(pending.path,other->doc.path)||bp::samePath(pending.path,other->saveTarget))){
+  QMessageBox::warning(this,trKey("save"),"This file is already open or being saved in another tab.");return false;
+ }
+ v->saveTarget=pending.path;
  const quint64 generation=v->editGeneration;
  QPointer<DocView> guard(v);
- auto complete=[this,guard,pending,generation,timer](bool ok,const QString &error){
+ auto complete=[this,guard,pending,generation,timer](bool ok,const QString &error,const QString &fingerprint){
   lastSaveOk=ok;
   if(!guard){lastSaveTotalMs=timer.nsecsElapsed()/1e6;return;}
-  DocView *v=guard;
+  DocView *v=guard;v->saveTarget.clear();
   if(!ok){lastSaveTotalMs=timer.nsecsElapsed()/1e6;QMessageBox::critical(this,trKey("save"),error);return;}
   v->doc=pending;v->doc.text.clear();
   if(v->editGeneration==generation){
    v->edit->document()->setModified(false);
    clearRecovery();
   }
-  watchDocument(v);selectLanguage(v);remember(v->doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(v->doc.path);
+  watchDocument(v);v->diskHash=fingerprint;v->seenDiskHash=fingerprint;selectLanguage(v);remember(v->doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(v->doc.path);
   updateTab(v);if(v==cur)updateStatus();lastSaveTotalMs=timer.nsecsElapsed()/1e6;
  };
  if(!background){
-  QString error;bool ok=bp::save(pending,&error);complete(ok,error);
+  QString error,fingerprint;bool ok=bp::save(pending,&error,&fingerprint);complete(ok,error,fingerprint);
   lastSaveUiMs=timer.nsecsElapsed()/1e6;return ok;
  }
  SaveWorker *worker=new SaveWorker(pending);v->saveWorker=worker;
@@ -288,7 +295,7 @@ bool Window::startSave(DocView *v,const bp::Document &pending,bool background,co
  connect(worker,&QThread::finished,this,[this,guard,worker,complete](){
   QElapsedTimer callback;callback.start();
   // Keep the guard held through plugin hooks and error dialogs.
-  complete(worker->ok,worker->error);if(guard)guard->saveWorker=0;
+  complete(worker->ok,worker->error,worker->fingerprint);if(guard)guard->saveWorker=0;
   updateBusy();worker->deleteLater();
   lastSaveUiMs+=callback.nsecsElapsed()/1e6;
  });
@@ -297,14 +304,17 @@ bool Window::startSave(DocView *v,const bp::Document &pending,bool background,co
 void Window::loadInto(DocView *v,const bp::Document &d){
  v->doc=d;v->doc.text.clear();v->edit->setPlainText(d.text);v->edit->document()->setModified(false);remember(v->doc.path);
  foreach(BunnyPadPlugin *plug,plugins)plug->opened(v->doc.path);
- v->languagePath.clear();selectLanguage(v);watchDocument(v);updateTab(v);clearRecovery();if(v==cur)updateStatus();
+ v->languagePath.clear();selectLanguage(v);watchDocument(v);v->diskHash=d.diskFingerprint;v->seenDiskHash=d.diskFingerprint;updateTab(v);clearRecovery();if(v==cur)updateStatus();
 }
 bool Window::open(const QString &p){
  if(cur->saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
- bp::Document d;QString error;if(!bp::read(p,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
+ // Initial opens may follow aliases, but the stored/watch/save path is canonical.
+ // Reloads use bp::read directly and never follow a replaced symbolic link.
+ QString input=bp::pathIdentity(p);
+ if(tabsOn)foreach(DocView *x,orderedViews())if(bp::samePath(input,x->doc.path)||bp::samePath(input,x->saveTarget)){setCurrent(x);return true;}
+ bp::Document d;QString error;if(!bp::read(input,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
  if(tabsOn){
-  QString absolute=QFileInfo(d.path).absoluteFilePath();
-  foreach(DocView *x,orderedViews())if(!x->doc.path.isEmpty()&&QFileInfo(x->doc.path).absoluteFilePath()==absolute){setCurrent(x);return true;}
+  foreach(DocView *x,orderedViews())if(bp::samePath(d.path,x->doc.path)){setCurrent(x);return true;}
   DocView *target=cur;
   if(!(cur->doc.path.isEmpty()&&!cur->edit->document()->isModified()&&cur->edit->document()->isEmpty())){target=newTab();if(!target)return false;}
   loadInto(target,d);return true;
@@ -358,10 +368,24 @@ void Window::recover(){
  QList<DocView*> made,byEntry;
  foreach(const bp::SessionEntry &e,entries){
   bp::Document d=e.document;
+  if(!d.path.isEmpty()&&!QFileInfo(d.path).isAbsolute()){
+   if(!e.dirty){byEntry.append(0);continue;}d.path.clear();
+  }
+  DocView *duplicate=0;
+  foreach(DocView *existing,made)if(bp::samePath(existing->doc.path,d.path))duplicate=existing;
+  if(duplicate){
+   if(!e.dirty){byEntry.append(duplicate);continue;}
+   // Preserve every dirty buffer, but require Save As for conflicting names.
+   d.path.clear();
+  }
   if(!e.dirty){bp::Document fresh;QString readError;if(!bp::read(d.path,fresh,&readError)){byEntry.append(0);continue;}d=fresh;}
   DocView *v=made.isEmpty()?cur:addView();
   v->doc=d;v->doc.text.clear();v->edit->setPlainText(d.text);v->edit->document()->setModified(e.dirty);
-  v->languagePath.clear();selectLanguage(v);watchDocument(v);updateTab(v);
+  v->languagePath.clear();selectLanguage(v);watchDocument(v);
+  // A crash file cannot prove which disk revision preceded unsaved edits.
+  if(e.dirty&&!d.path.isEmpty())v->diskHash="recovery-unknown";
+  else if(!e.dirty){v->diskHash=d.diskFingerprint;v->seenDiskHash=d.diskFingerprint;}
+  updateTab(v);
   made.append(v);byEntry.append(v);
  }
  if(made.isEmpty()){QFile::remove(recoveryPath);return;}
@@ -534,10 +558,31 @@ void Window::replaceAll(){
  for(int i=matches.size()-1;i>=0;--i){c.setPosition(matches[i].first);c.setPosition(matches[i].first+matches[i].second,QTextCursor::KeepAnchor);c.insertText(replacement->text());}
  c.endEditBlock();findState->setText(QString::number(matches.size()));
 }
+bool Window::exportPdf(const QString &path,QString *error){
+ if(!bp::writablePath(path,error))return false;
+ foreach(DocView *v,views)if(bp::samePath(path,v->doc.path)||bp::samePath(path,v->saveTarget)){
+  if(error)*error="PDF output would overwrite an open document.";return false;
+ }
+ QTemporaryFile temporary;
+ if(!temporary.open()){if(error)*error=temporary.errorString();return false;}
+ QString output=temporary.fileName();temporary.close();
+ {
+  QPrinter printer(QPrinter::HighResolution);printer.setOutputFormat(QPrinter::PdfFormat);printer.setOutputFileName(output);
+  edit->document()->print(&printer);
+  if(printer.printerState()==QPrinter::Error){if(error)*error=trKey("print_error");return false;}
+ }
+ QFile file(output);
+ if(!file.open(QIODevice::ReadOnly)){if(error)*error=file.errorString();return false;}
+ QByteArray bytes=file.read(128*1024*1024+1);
+ if(bytes.size()>128*1024*1024||!bytes.startsWith("%PDF-")||file.error()!=QFile::NoError){if(error)*error=trKey("print_error");return false;}
+ return bp::atomicWrite(path,bytes,error);
+}
 void Window::printDocument(bool pdf){
- QPrinter p(QPrinter::HighResolution);
- if(pdf){QString path=QFileDialog::getSaveFileName(this,trKey("pdf"),QString(),"PDF (*.pdf)");if(path.isEmpty())return;p.setOutputFormat(QPrinter::PdfFormat);p.setOutputFileName(path);}
- else {QPrintDialog d(&p,this);if(d.exec()!=QDialog::Accepted)return;}
+ if(pdf){
+  QString path=QFileDialog::getSaveFileName(this,trKey("pdf"),QString(),"PDF (*.pdf)");if(path.isEmpty())return;
+  QString error;if(!exportPdf(path,&error))QMessageBox::critical(this,trKey("print"),error);return;
+ }
+ QPrinter p(QPrinter::HighResolution);QPrintDialog d(&p,this);if(d.exec()!=QDialog::Accepted)return;
  edit->document()->print(&p);if(p.printerState()==QPrinter::Error)QMessageBox::critical(this,trKey("print"),trKey("print_error"));
 }
 void Window::dialog(const QString &title,const QString &text,const QString &icon,const std::function<void()> &click){
@@ -612,6 +657,11 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  if(!plugin||plugin->apiVersion()!=1){
   if(interactive)QMessageBox::warning(this,trKey("plugins"),loader->errorString());loader->unload();delete loader;return false;
  }
+ QStringList names=plugin->actions();BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(object);
+ QStringList help=tool?tool->helpActions():QStringList();
+ bool valid=names.size()<=64&&help.size()<=64;
+ foreach(QString label,names+help)if(label.isEmpty()||label.size()>128||label.contains(QChar(0)))valid=false;
+ if(!valid){loader->unload();delete loader;return false;}
  plugins.append(plugin);
  BunnyPadHighlightPlugin *syntax=qobject_cast<BunnyPadHighlightPlugin*>(object);
  if(syntax){
@@ -619,16 +669,15 @@ bool Window::enablePlugin(const QString &path,bool interactive){
   changeLanguage(languagePicker->currentIndex());cur->languagePath.clear();selectLanguage();
  }
 
- QStringList names=plugin->actions();
  for(int i=0;i<names.size();++i){QAction *a=pluginMenu->addAction(manifest["name"].toString()+": "+names[i]);connect(a,&QAction::triggered,this,[this,plugin,i](){
   BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(dynamic_cast<QObject*>(plugin));
   if(tool){tool->runTool(i,edit->toPlainText(),this);return;}
   QString result=plugin->transform(i,edit->toPlainText());bp::Document d=cur->doc;d.text=result;QByteArray b;QString error;
-  if(!bp::encode(d,b,&error)){QMessageBox::warning(this,trKey("plugins"),error);return;}
+  if(result.isNull())error="Plugin returned a null document.";
+  if(result.isNull()||!bp::encode(d,b,&error)){QMessageBox::warning(this,trKey("plugins"),error);return;}
   QTextCursor c(edit->document());c.select(QTextCursor::Document);c.insertText(result);
  });}
- BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(object);
- if(tool){QStringList help=tool->helpActions();for(int i=0;i<help.size();++i){
+ if(tool){for(int i=0;i<help.size();++i){
   QAction *a=helpMenu->addAction(help[i]);
   connect(a,&QAction::triggered,this,[this,tool,i](){tool->showHelp(i,this);});
  }}
@@ -665,12 +714,17 @@ void Window::pluginManager(){
 
 
 void Window::offerLanguages(const QList<BunnyPadLanguage> &offered){
- if(offered.size()>32)return;
+ if(offered.size()>32||languages.size()+offered.size()>128)return;
+ QWidget validationWidget;QTextDocument validationDocument;RuleHighlighter validator(&validationDocument,&validationWidget);
  foreach(const BunnyPadLanguage &language,offered){
   bool duplicate=false;foreach(const BunnyPadLanguage &known,languages)if(known.id==language.id)duplicate=true;
   if(duplicate||language.id.isEmpty()||language.id.size()>64||language.name.isEmpty()||language.name.size()>80||
      language.extensions.size()>32||language.lineComment.size()>8)continue;
-  if(!highlighter->setLanguage(language))continue;
+  bool valid=!language.id.contains(QChar(0))&&!language.name.contains(QChar(0))&&
+   !language.lineComment.contains(QChar(0))&&!language.lineComment.contains('\n')&&!language.lineComment.contains('\r');
+  foreach(QString extension,language.extensions)
+   if(extension.size()>32||!QRegularExpression("^[A-Za-z0-9_+-]+$").match(extension).hasMatch())valid=false;
+  if(!valid||!validator.setLanguage(language))continue;
   languages.append(language);languagePicker->addItem(language.name);
  }
 }
@@ -706,8 +760,10 @@ QString Window::documentHash(DocView *v)const{
  if(!v)v=cur;
  if(v->doc.path.isEmpty())return QString();
  QFileInfo info(v->doc.path);
+ if(info.isSymLink())return "unsafe";
  if(!info.exists())return "missing";
  if(!info.isFile()||info.size()>bp::MaxBytes)return "unreadable";
+ QString error;if(!bp::writablePath(v->doc.path,&error))return "unsafe";
  QString hash=bp::hashFile(v->doc.path);return hash.isEmpty()?QString("unreadable"):hash;
 }
 void Window::watchDocument(DocView *v){
@@ -717,11 +773,11 @@ void Window::watchDocument(DocView *v){
  v->diskHash=documentHash(v);v->seenDiskHash=v->diskHash;
  if(v->doc.path.isEmpty())return;
  v->diskWatcher.addPath(QFileInfo(v->doc.path).absolutePath());
- if(QFileInfo(v->doc.path).isFile())v->diskWatcher.addPath(v->doc.path);
+ if(!QFileInfo(v->doc.path).isSymLink()&&QFileInfo(v->doc.path).isFile())v->diskWatcher.addPath(v->doc.path);
 }
 bool Window::approveOverwrite(const QString &path){
  DocView *v=cur;
- if(path!=v->doc.path||v->doc.path.isEmpty()||v->diskHash.isEmpty())return true;
+ if(!bp::samePath(path,v->doc.path)||v->doc.path.isEmpty()||v->diskHash.isEmpty())return true;
  QString now=documentHash(v);if(now==v->diskHash)return true;
  return QMessageBox::warning(this,trKey("external_change"),trKey("external_overwrite"),
   QMessageBox::Save|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Save;
@@ -733,7 +789,7 @@ void Window::checkDisk(DocView *v){
  if(v!=cur){v->diskPending=true;return;}
  QString now=documentHash(v);if(now==v->seenDiskHash)return;
  v->seenDiskHash=now;
- if(!v->diskWatcher.files().contains(v->doc.path)&&QFileInfo(v->doc.path).isFile())v->diskWatcher.addPath(v->doc.path);
+ if(!v->diskWatcher.files().contains(v->doc.path)&&!QFileInfo(v->doc.path).isSymLink()&&QFileInfo(v->doc.path).isFile())v->diskWatcher.addPath(v->doc.path);
  v->diskPrompt=true;
  QString message=trKey("external_reload");
  if(v->edit->document()->isModified())message+="\n"+trKey("reload_discards");

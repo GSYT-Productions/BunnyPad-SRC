@@ -80,6 +80,9 @@ void RuleHighlighter::highlightBlock(const QString &text){
    if(m.hasMatch())end=int(m.capturedEnd());
    else {end=text.size();setCurrentBlockState(chosen->state);}
   }
+  // Exotic lookarounds and zero-width matches must never produce a backwards
+  // or out-of-block format range, regardless of regex-engine behaviour.
+  if(best<offset||best>text.size()||end<best||end>text.size()){stop();return;}
   setFormat(best,end-best,formatFor(chosen->role));offset=qMax(best+1,end);continuation=0;
  }
  // Empty blocks inside spans retain the continuation state.

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "window.h"
 #include <QtTest>
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif
 class UiTests:public QObject{
  Q_OBJECT
  QTemporaryDir settings;
@@ -39,6 +42,85 @@ private slots:
   QVERIFY(w->highlighter->setLanguage(l));w->edit->setPlainText(QString(1024*1024+1,'a'));w->highlighter->rehighlight();QVERIFY(w->highlighter->isLimited());
  }
 
+ void duplicatePathsAndGuardedBaselines(){
+  QTemporaryDir dir;QString path=dir.path()+"/doc",error;QVERIFY(bp::atomicWrite(path,"original",&error));
+  w->setTabsPreference(true);QVERIFY(w->open(path));DocView *first=w->cur;
+  first->edit->insertPlainText("unsaved");
+  QVERIFY(w->open(dir.path()+"/./doc"));QCOMPARE(w->cur,first);QCOMPARE(w->views.size(),1);
+#ifdef Q_OS_UNIX
+  QString link=dir.path()+"/alias";QVERIFY(QFile::link(path,link));
+  QVERIFY(w->open(link));QCOMPARE(w->cur,first);QCOMPARE(w->views.size(),1);
+#endif
+  DocView *second=w->newTab();second->edit->setPlainText("second");
+  bp::Document pending;pending.path=path;pending.text="clobber";QElapsedTimer clock;clock.start();
+  QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->accept();});dismiss.start(5);
+  QVERIFY(!w->startSave(second,pending,false,clock));dismiss.stop();
+  bp::Document disk;QVERIFY(bp::read(path,disk,&error));QCOMPARE(disk.text,QString("original"));
+  // Force the read/watch race deterministically. The baseline must be bytes read.
+  QVERIFY(bp::atomicWrite(path,"newer",&error));w->loadInto(second,disk);
+  QCOMPARE(second->diskHash,disk.diskFingerprint);QVERIFY(second->diskHash!=w->documentHash(second));
+  second->doc.path.clear();w->setCurrent(first);
+#ifdef Q_OS_UNIX
+  QVERIFY(QFile::remove(path));QVERIFY(QFile::link(link,path)); // a link cycle must not be read
+  QCOMPARE(w->documentHash(first),QString("unsafe"));QVERIFY(!bp::read(path,disk,&error));
+#endif
+ }
+ void hostileRecoveryDuplicates(){
+  QTemporaryDir dir;QString path=dir.path()+"/doc",error;QVERIFY(bp::atomicWrite(path,"disk",&error));
+  bp::SessionEntry a;a.dirty=true;a.document.path=path;a.document.text="first";
+  bp::SessionEntry b=a;b.document.path=dir.path()+"/./doc";b.document.text="second";
+  bp::SessionEntry c=a;c.dirty=false;c.document.text.clear();
+  QVERIFY(bp::saveSessions(w->recoveryPath,QList<bp::SessionEntry>()<<a<<b<<c,2,&error));
+  QTimer yes;connect(&yes,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->button(QMessageBox::Yes)->click();});yes.start(5);w->recover();yes.stop();
+  QCOMPARE(w->views.size(),2);QCOMPARE(w->cur->doc.path,path);
+  QCOMPARE(w->cur->diskHash,QString("recovery-unknown"));
+  DocView *other=w->views[1];QVERIFY(other->doc.path.isEmpty());QCOMPARE(other->edit->toPlainText(),QString("second"));
+  QTimer cancel;connect(&cancel,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->button(QMessageBox::Cancel)->click();});cancel.start(5);
+  QVERIFY(!w->save());cancel.stop();
+ }
+ void pdfAtomicOutput(){
+  QTemporaryDir dir;QString error,path=dir.path()+"/out.pdf";
+  w->edit->setPlainText("<script>plain text, not HTML</script>");
+  QVERIFY2(w->exportPdf(path,&error),qPrintable(error));QFile pdf(path);QVERIFY(pdf.open(QIODevice::ReadOnly));QVERIFY(pdf.read(5)=="%PDF-");pdf.close();
+  w->cur->doc.path=path;QVERIFY(!w->exportPdf(path,&error));w->cur->doc.path.clear();
+#ifdef Q_OS_UNIX
+  QString link=dir.path()+"/link";QVERIFY(QFile::link(path,link));QVERIFY(!w->exportPdf(link,&error));
+#endif
+  QVERIFY(!w->exportPdf(dir.path(),&error));QVERIFY(!w->exportPdf(dir.path()+"/missing/out",&error));
+ }
+ void languageDescriptorIsolation(){
+  int before=w->languages.size();BunnyPadLanguage l;l.id="bad";l.name="bad";l.extensions<<QString(33,'a');
+  l.rules<<BunnyPadHighlightRule("x","keyword");w->offerLanguages(QList<BunnyPadLanguage>()<<l);QCOMPARE(w->languages.size(),before);
+  l.extensions=QStringList()<<"test";l.lineComment="\n";w->offerLanguages(QList<BunnyPadLanguage>()<<l);QCOMPARE(w->languages.size(),before);
+  l.lineComment="#";w->offerLanguages(QList<BunnyPadLanguage>()<<l);QCOMPARE(w->languages.size(),before+1);
+  // Offering rules must not replace the active tab's chosen language.
+  w->edit->setPlainText("x");w->highlighter->rehighlight();QVERIFY(w->edit->document()->firstBlock().layout()->formats().isEmpty());
+ }
+ void regexBudgetsAndMalformedRules(){
+  QTextDocument doc;QWidget widget;RuleHighlighter h(&doc,&widget);BunnyPadLanguage l;
+  l.rules<<BunnyPadHighlightRule("(*LIMIT_MATCH=999999)a","keyword");QVERIFY(!h.setLanguage(l));
+  l.rules[0].pattern="[";QVERIFY(!h.setLanguage(l));
+  l.rules[0].pattern=QString(513,'a');QVERIFY(!h.setLanguage(l));
+  l.rules[0].pattern="a";l.rules[0].endPattern="b";QVERIFY(!h.setLanguage(l));
+  l.rules[0].state=1;l.rules<<l.rules[0];QVERIFY(!h.setLanguage(l));
+  l.rules.clear();for(int i=0;i<65;++i)l.rules<<BunnyPadHighlightRule("a","keyword");
+  QVERIFY(!h.setLanguage(l));
+  l.rules.clear();l.rules<<BunnyPadHighlightRule("(a+)+$","keyword");QVERIFY(h.setLanguage(l));
+  QElapsedTimer clock;clock.start();doc.setPlainText(QString(4090,'a')+"!");h.rehighlight();QVERIFY(clock.elapsed()<1500);
+  doc.setPlainText(QString(4097,'a'));h.rehighlight();QVERIFY(h.isLimited());QVERIFY(doc.firstBlock().layout()->formats().isEmpty());
+  doc.setPlainText("a");QVERIFY(h.setLanguage(l));QVERIFY(!h.isLimited());
+  doc.setPlainText(QString(1024*1024+1,'a'));h.rehighlight();QVERIFY(h.isLimited());
+ }
+ void replacedWatcherInput(){
+#ifdef Q_OS_UNIX
+  QTemporaryDir dir;QString path=dir.path()+"/doc",error;QVERIFY(bp::atomicWrite(path,"original",&error));QVERIFY(w->open(path));
+  QVERIFY(QFile::remove(path));QVERIFY(::mkfifo(QFile::encodeName(path).constData(),0600)==0);
+  QTimer yes;connect(&yes,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->accept();});yes.start(5);
+  QElapsedTimer clock;clock.start();w->checkDisk();yes.stop();QVERIFY(clock.elapsed()<1000);
+  QCOMPARE(w->edit->toPlainText(),QString("original"));QVERIFY(!w->cur->diskPrompt);
+  QVERIFY(!bp::save(w->cur->doc,&error));QVERIFY(QFile::remove(path));
+#endif
+ }
  void lineTools(){
   w->edit->setPlainText("one\n  two\nthree");
   QTextCursor c(w->edit->document()->findBlockByNumber(1));c.setPosition(c.position()+3);w->edit->setTextCursor(c);
@@ -196,7 +278,7 @@ private slots:
   QVERIFY(f[0].format.foreground()!=QBrush()||true);
  }
  void asynchronousSaveError(){
-  QTemporaryDir dir;w->cur->doc.path=dir.path()+"/missing/doc";w->edit->setPlainText("keep edits");w->edit->document()->setModified(true);
+  QTemporaryDir dir;w->cur->doc.path=dir.path()+"/doc";w->cur->doc.encoding="latin-1";w->edit->setPlainText(QString::fromUtf8("keep edits 🐇"));w->edit->document()->setModified(true);
   QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){foreach(QWidget *widget,QApplication::topLevelWidgets())if(QMessageBox *box=qobject_cast<QMessageBox*>(widget))box->accept();});dismiss.start(5);
   QVERIFY(w->save(false,true));QTRY_VERIFY(!w->cur->saveWorker);
   QVERIFY(!w->lastSaveOk);QVERIFY(w->edit->document()->isModified());QVERIFY(w->menuBar()->isEnabled());
