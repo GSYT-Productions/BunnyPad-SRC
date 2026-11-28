@@ -202,6 +202,7 @@ Copyright © 2024 The BunnyPad Contributors</string>
   <string name="restore">Restore the document from an interrupted session?</string>
   <string name="revoke_plugin">Revoke selected plugin trust</string>
   <string name="save">Save</string>
+  <string name="save_in_progress">Save in progress. Please wait.</string>
   <string name="save_as">Save As</string>
   <string name="select_all">Select All</string>
   <string name="snails">Snails</string>

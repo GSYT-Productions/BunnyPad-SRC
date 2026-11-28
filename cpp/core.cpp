@@ -56,7 +56,7 @@ static bool encodeTo(const Document &d,const std::function<bool(const QByteArray
  if(d.encoding=="utf-8-bom"&&!emitBytes(QByteArray("\xef\xbb\xbf",3)))return false;
  if(d.encoding=="utf-16-le"&&!emitBytes(QByteArray("\xff\xfe",2)))return false;
  if(d.encoding=="utf-16-be"&&!emitBytes(QByteArray("\xfe\xff",2)))return false;
- const int chunk=32768;
+ const int chunk=262144;
  for(int at=0;at<d.text.size();){
   int count=qMin(chunk,int(d.text.size()-at));
   // Keep pairs together, including codecs that do not buffer a high surrogate.

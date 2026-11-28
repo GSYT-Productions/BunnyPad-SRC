@@ -104,13 +104,13 @@ void Window::recent(){
 }
 void Window::remember(const QString &p){QStringList a=prefs.value("recent").toStringList();a.removeAll(p);a.prepend(p);while(a.size()>10)a.removeLast();prefs.setValue("recent",a);prefs.setValue("directory",QFileInfo(p).absolutePath());recent();}
 bool Window::maybeSave(){
- if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
+ if(saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
  if(!edit->document()->isModified())return true;
  QMessageBox::StandardButton b=QMessageBox::question(this,"BunnyPad",trKey("unsaved"),QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Cancel);
  return b==QMessageBox::Discard||(b==QMessageBox::Save&&save());
 }
 bool Window::save(bool as,bool background){
- if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
+ if(saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
  if(as||doc.path.isEmpty()){
   QString path=QFileDialog::getSaveFileName(this,trKey("save"),doc.path.isEmpty()?prefs.value("directory").toString():doc.path);
   if(path.isEmpty())return false;
@@ -142,14 +142,16 @@ bool Window::startSave(const bp::Document &pending,bool background,const QElapse
  SaveWorker *worker=new SaveWorker(pending);saveWorker=worker;
  menuBar()->setEnabled(false);tools->setEnabled(false);
  connect(worker,&QThread::finished,this,[this,worker,complete](){
+  QElapsedTimer callback;callback.start();
   // Keep the guard held through plugin hooks and error dialogs.
   complete(worker->ok,worker->error);saveWorker=0;
   menuBar()->setEnabled(true);tools->setEnabled(true);worker->deleteLater();
+  lastSaveUiMs+=callback.nsecsElapsed()/1e6;
  });
  worker->start();lastSaveUiMs=timer.nsecsElapsed()/1e6;return true;
 }
 bool Window::open(const QString &p){
- if(saveWorker){statusBar()->showMessage("Save in progress. Please wait.");return false;}
+ if(saveWorker){statusBar()->showMessage(trKey("save_in_progress"));return false;}
  bp::Document d;QString error;if(!bp::read(p,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
  if(!maybeSave())return false;
  doc=d;doc.text.clear();edit->setPlainText(d.text);edit->document()->setModified(false);remember(doc.path);

@@ -17,8 +17,8 @@ private slots:
   foreach(QString enc,QStringList()<<"utf-8"<<"utf-8-bom"<<"utf-16-le"<<"utf-16-be"<<"latin-1"){
    foreach(QString ending,QStringList()<<"\n"<<"\r"<<"\r\n"){
     bp::Document d;d.encoding=enc;d.ending=ending;d.path=dir.path()+"/doc";
-    d.text=QString(32767,'a')+(enc=="latin-1"?QString::fromUtf8("é"):QString::fromUtf8("🐇"));
-    d.text+="\n"+QString(32768,'b')+"\n\n";
+    d.text=QString(262143,'a')+(enc=="latin-1"?QString::fromUtf8("é"):QString::fromUtf8("🐇"));
+    d.text+="\n"+QString(262144,'b')+"\n\n";
     QByteArray expected;
     QString expanded=d.text;expanded.replace("\n",ending);
     if(enc=="utf-8"||enc=="utf-8-bom"){expected=expanded.toUtf8();if(enc=="utf-8-bom")expected.prepend("\xef\xbb\xbf");}
