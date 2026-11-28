@@ -58,6 +58,12 @@ private slots:
   QVERIFY(!bp::atomicWrite(p+"/bad","oops",&e));QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));
  }
  void recovery(){QTemporaryDir dir;bp::Document d,r;d.text=QString::fromUtf8("hello 🐇\n\n");d.path="/nonexistent";QString e,p=dir.path()+"/session";QVERIFY(bp::saveSession(p,d,&e));QVERIFY(bp::loadSession(p,r,&e));QCOMPARE(r.text,d.text);QCOMPARE(r.path,d.path);}
+ void recoveryBeforeChangingEncoding(){
+  QTemporaryDir dir;bp::Document d,back;QString error,path=dir.path()+"/session";
+  d.text=QString::fromUtf8("emoji 🐇");d.encoding="latin-1";
+  QVERIFY(bp::saveSession(path,d,&error));QVERIFY(bp::loadSession(path,back,&error));
+  QCOMPARE(back.text,d.text);QCOMPARE(back.encoding,d.encoding);
+ }
  void translations(){
   QTemporaryDir dir;QDir().mkpath(dir.path()+"/values");QDir().mkpath(dir.path()+"/values-de");QString e;
   QVERIFY(bp::atomicWrite(dir.path()+"/values/strings.xml","<resources><string name=\"file\">File</string><string name=\"save\">Save</string></resources>",&e));

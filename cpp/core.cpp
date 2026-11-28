@@ -120,7 +120,7 @@ bool save(const Document &d,QString *e){
  return commitSynced(f,d.path,e);
 }
 bool saveSession(const QString &path,const Document &d,QString *e){
- if(!encodeTo(d,[](const QByteArray &){return true;},e))return false;
+ if(d.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
  QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
  if(QFileInfo(path).isSymLink())return fail(e,"Refusing recovery symbolic link.");
  QByteArray bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);
@@ -145,7 +145,13 @@ bool loadSession(const QString &path,Document &d,QString *e){
  QJsonParseError pe;QJsonObject o=QJsonDocument::fromJson(b,&pe).object();
  if(pe.error||o["version"].toInt()!=1||!o["text"].isString()||!o["path"].isString())return fail(e,"Invalid recovery file.");
  Document x;x.text=o["text"].toString();x.path=o["path"].toString();x.encoding=o["encoding"].toString();x.ending=o["ending"].toString();
- QByteArray check;if(!encode(x,check,e))return false;d=x;return true;
+ if(x.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
+ if(x.encoding!="utf-8"&&x.encoding!="utf-8-bom"&&x.encoding!="utf-16-le"&&x.encoding!="utf-16-be"&&x.encoding!="latin-1")
+  return fail(e,"Invalid recovery encoding.");
+ if(x.ending!="\n"&&x.ending!="\r"&&x.ending!="\r\n")return fail(e,"Invalid recovery line ending.");
+ // Unsaved edits can legitimately be unrepresentable in the selected encoding.
+ // Recovery must preserve them so the user can choose UTF-8 on the next save.
+ d=x;return true;
 }
 bool Strings::parse(const QString &path,QMap<QString,QString> &out,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
