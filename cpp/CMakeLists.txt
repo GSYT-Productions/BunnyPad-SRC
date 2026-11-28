@@ -1,68 +1,85 @@
 cmake_minimum_required(VERSION 3.1)
 project(BunnyPad CXX)
-set(BUNNYPAD_QT "AUTO" CACHE STRING "AUTO, 6, 5, or LEGACY")
-set_property(CACHE BUNNYPAD_QT PROPERTY STRINGS AUTO 6 5 LEGACY)
+
+# Toolkit and common build setup.
+include(cmake/Variants.cmake)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-if(BUNNYPAD_QT STREQUAL "AUTO")
- find_package(Qt6 QUIET COMPONENTS Core Widgets PrintSupport Test Core5Compat)
- if(Qt6_FOUND)
-  set(BUNNYPAD_QT "6")
- else()
-  set(BUNNYPAD_QT "5")
- endif()
-endif()
-if(BUNNYPAD_QT STREQUAL "6")
- set(CMAKE_CXX_STANDARD 17)
- find_package(Qt6 REQUIRED COMPONENTS Core Widgets PrintSupport Test Core5Compat)
- set(BP_QT Qt6)
-elseif(BUNNYPAD_QT STREQUAL "5" OR BUNNYPAD_QT STREQUAL "LEGACY")
- set(CMAKE_CXX_STANDARD 11)
- find_package(Qt5 5.6 REQUIRED COMPONENTS Core Widgets PrintSupport Test)
- if(BUNNYPAD_QT STREQUAL "5" AND Qt5Core_VERSION VERSION_LESS "5.15")
-  message(FATAL_ERROR "Use LEGACY for Qt 5.6; regular Qt5 edition requires 5.15")
- endif()
- set(BP_QT Qt5)
-else()
- message(FATAL_ERROR "BUNNYPAD_QT must be AUTO, 6, 5 or LEGACY")
-endif()
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include_directories(.)
-add_library(bunnypad_core STATIC core.cpp scanner.cpp)
-target_link_libraries(bunnypad_core PUBLIC ${BP_QT}::Core)
+
+# Portable document and plugin-inspection core.
+add_library(bunnypad_core STATIC
+    core.cpp
+    scanner.cpp
+)
+target_link_libraries(bunnypad_core PUBLIC
+    ${BUNNYPAD_QT_PACKAGE}::Core
+)
 if(BUNNYPAD_QT STREQUAL "6")
- target_link_libraries(bunnypad_core PUBLIC Qt6::Core5Compat)
+    target_link_libraries(bunnypad_core PUBLIC Qt6::Core5Compat)
 endif()
-add_executable(bunnypad WIN32 main.cpp editor.cpp window.cpp resources.qrc)
-target_link_libraries(bunnypad ${BP_QT}::Widgets ${BP_QT}::PrintSupport bunnypad_core)
-if(BUNNYPAD_QT STREQUAL "LEGACY")
- target_compile_definitions(bunnypad PRIVATE BUNNYPAD_LEGACY_EDITION)
-endif()
-if(WIN32)
- target_compile_definitions(bunnypad PRIVATE WINVER=0x0501 _WIN32_WINNT=0x0501)
- if(MINGW AND BUNNYPAD_QT STREQUAL "LEGACY")
-  set_target_properties(bunnypad PROPERTIES LINK_FLAGS "-Wl,--major-subsystem-version,5,--minor-subsystem-version,1")
- endif()
-endif()
-add_library(bunnypad_sample MODULE sample/sample.cpp)
-target_link_libraries(bunnypad_sample ${BP_QT}::Widgets)
-set_target_properties(bunnypad_sample PROPERTIES LIBRARY_OUTPUT_DIRECTORY "plugins")
+
+# Sources shared by the application, GUI tests and benchmark executable.
+set(BUNNYPAD_GUI_SOURCES
+    editor.cpp
+    resources.qrc
+    window.cpp
+)
+set(BUNNYPAD_GUI_LIBRARIES
+    ${BUNNYPAD_QT_PACKAGE}::PrintSupport
+    ${BUNNYPAD_QT_PACKAGE}::Widgets
+    bunnypad_core
+)
+
+# Desktop application.
+add_executable(bunnypad WIN32
+    main.cpp
+    ${BUNNYPAD_GUI_SOURCES}
+)
+target_link_libraries(bunnypad ${BUNNYPAD_GUI_LIBRARIES})
+bunnypad_configure_edition(bunnypad)
+bunnypad_configure_windows(bunnypad)
+
+# Opt-in sample native plugin.
+add_library(bunnypad_sample MODULE
+    sample/sample.cpp
+)
+target_link_libraries(bunnypad_sample ${BUNNYPAD_QT_PACKAGE}::Widgets)
+set_target_properties(bunnypad_sample PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "plugins"
+)
+
+# Core and GUI regression tests.
 enable_testing()
-add_executable(core_tests tests.cpp)
-target_link_libraries(core_tests bunnypad_core ${BP_QT}::Test)
+add_executable(core_tests
+    tests.cpp
+)
+target_link_libraries(core_tests
+    bunnypad_core
+    ${BUNNYPAD_QT_PACKAGE}::Test
+)
 add_test(NAME core COMMAND core_tests)
 
-add_executable(bunnypad_bench bench_native.cpp editor.cpp window.cpp resources.qrc)
-target_link_libraries(bunnypad_bench ${BP_QT}::Widgets ${BP_QT}::PrintSupport bunnypad_core)
-
-add_executable(ui_tests ui_tests.cpp editor.cpp window.cpp resources.qrc)
-target_link_libraries(ui_tests ${BP_QT}::Widgets ${BP_QT}::PrintSupport ${BP_QT}::Test bunnypad_core)
+add_executable(ui_tests
+    ui_tests.cpp
+    ${BUNNYPAD_GUI_SOURCES}
+)
+target_link_libraries(ui_tests
+    ${BUNNYPAD_GUI_LIBRARIES}
+    ${BUNNYPAD_QT_PACKAGE}::Test
+)
 add_dependencies(ui_tests bunnypad_sample)
+bunnypad_configure_edition(ui_tests)
 add_test(NAME ui COMMAND ui_tests)
 set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-if(BUNNYPAD_QT STREQUAL "LEGACY")
- target_compile_definitions(bunnypad_bench PRIVATE BUNNYPAD_LEGACY_EDITION)
- target_compile_definitions(ui_tests PRIVATE BUNNYPAD_LEGACY_EDITION)
-endif()
-include(hardening.cmake)
+# Native end-to-end benchmark using the same editor implementation.
+add_executable(bunnypad_bench
+    bench_native.cpp
+    ${BUNNYPAD_GUI_SOURCES}
+)
+target_link_libraries(bunnypad_bench ${BUNNYPAD_GUI_LIBRARIES})
+bunnypad_configure_edition(bunnypad_bench)
+
+# Apply compiler/linker protections after all targets have been declared.
+include(cmake/Hardening.cmake)
