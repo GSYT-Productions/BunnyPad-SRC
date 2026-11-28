@@ -78,6 +78,7 @@ bool Strings::load(const QString &root,const QString &locale,QString *e){
  if(lang=="de"||lang=="es")return parse(root+"/values-"+lang+"/strings.xml",local,e);
  return true;
 }
+QString exitEggKey(const QDate &d){return d.month()==4&&d.day()==11?"exit_april":d.month()==9&&d.day()==15?"exit_september":QString();}
 bool validateQss(const QString &s,QString *e){
  if(s.size()>262144||s.contains(QChar(0)))return fail(e,"Invalid or oversized stylesheet.");
  bool comment=false;QChar quote;bool escape=false;int braces=0,parens=0;QString outside,inside;

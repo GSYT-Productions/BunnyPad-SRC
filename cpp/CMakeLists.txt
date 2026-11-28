@@ -51,3 +51,17 @@ enable_testing()
 add_executable(core_tests tests.cpp)
 target_link_libraries(core_tests bunnypad_core ${BP_QT}::Test)
 add_test(NAME core COMMAND core_tests)
+
+add_executable(bunnypad_bench bench_native.cpp editor.cpp window.cpp resources.qrc)
+target_link_libraries(bunnypad_bench ${BP_QT}::Widgets ${BP_QT}::PrintSupport bunnypad_core)
+
+add_executable(ui_tests ui_tests.cpp editor.cpp window.cpp resources.qrc)
+target_link_libraries(ui_tests ${BP_QT}::Widgets ${BP_QT}::PrintSupport ${BP_QT}::Test bunnypad_core)
+add_dependencies(ui_tests bunnypad_sample)
+add_test(NAME ui COMMAND ui_tests)
+set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+if(BUNNYPAD_QT STREQUAL "LEGACY")
+ target_compile_definitions(bunnypad_bench PRIVATE BUNNYPAD_LEGACY_EDITION)
+ target_compile_definitions(ui_tests PRIVATE BUNNYPAD_LEGACY_EDITION)
+endif()

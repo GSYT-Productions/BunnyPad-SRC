@@ -5,6 +5,7 @@
 class CoreTests:public QObject{
  Q_OBJECT
 private slots:
+ void exitEggs(){QCOMPARE(bp::exitEggKey(QDate(2026,4,11)),QString("exit_april"));QCOMPARE(bp::exitEggKey(QDate(2026,9,15)),QString("exit_september"));QVERIFY(bp::exitEggKey(QDate(2026,11,28)).isEmpty());}
  void encodings(){
   QList<QByteArray> a;a<<QByteArray("hello\r\nworld")<<QByteArray("\xef\xbb\xbfhello")<<QByteArray::fromHex("fffe680069000d000a00")<<QByteArray::fromHex("feff00680069000d000a")<<QByteArray::fromHex("636166e9");
   foreach(QByteArray b,a){bp::Document d;QString e;QByteArray out;QVERIFY2(bp::decode(b,d,&e),qPrintable(e));QVERIFY(bp::encode(d,out,&e));QCOMPARE(out,b);}

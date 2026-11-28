@@ -129,6 +129,7 @@ void Window::recover(){
  else QFile::remove(recoveryPath);
 }
 void Window::closeEvent(QCloseEvent *e){
+ QString egg=bp::exitEggKey(QDate::currentDate());if(!egg.isEmpty()&&QMessageBox::question(this,"BunnyPad",trKey(egg),QMessageBox::Ok|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Ok){e->ignore();return;}
  if(!maybeSave()){e->ignore();return;}recoveryTimer.stop();prefs.setValue("geometry",saveGeometry());prefs.setValue("font",edit->font().toString());prefs.sync();
  if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);e->accept();
 }
@@ -295,7 +296,7 @@ void Window::dialog(const QString &title,const QString &text,const QString &icon
  QDialogButtonBox b(QDialogButtonBox::Ok);l.addWidget(&b);connect(&b,&QDialogButtonBox::accepted,&d,&QDialog::accept);d.resize(440,260);d.exec();
 }
 void Window::about(){
- QStringList phrases;phrases<<"Hopping past opinions"<<"pet the bunny"<<"Please donate chocolate =)"<<"This copy of BunnyPad is ae compatible"<<"see: brains cannot be decompiled ^"<<"Feel free to check out CharaROM!"<<"I make BunnyPad run on everything because I think I can. And because I 'can', I 'have to'.";
+ QStringList phrases;for(int i=0;i<22;++i)phrases<<trKey("about_phrase_"+QString::number(i));
  dialog(trKey("about"),QString::fromUtf8("BunnyPad™\n")+edition()+"\nQt "+qVersion()+"\n\n"+trKey("description")+"\n\nCopyright 2023-2026 GSYT Productions, LLC\nCopyright 2024-2026 The BunnyPad Contributors\nApache License 2.0\n\n"+phrases.at(int(QDateTime::currentMSecsSinceEpoch()%phrases.size())));
 }
 void Window::credits(){
@@ -332,7 +333,7 @@ void Window::loadPlugins(){
 }
 bool Window::enablePlugin(const QString &path,bool interactive){
  QFileInfo info(path);
- if(info.isSymLink()||info.absolutePath()!=QDir(pluginDir()).absolutePath())return false;
+ if(QFileInfo(pluginDir()).isSymLink()||info.isSymLink()||info.absolutePath()!=QDir(pluginDir()).absolutePath())return false;
  if(!QLibrary::isLibrary(path))return false;
  QString before=bp::hashFile(path);if(before.isEmpty())return false;
  QPluginLoader *loader=new QPluginLoader(info.absoluteFilePath(),this);
