@@ -1621,7 +1621,8 @@ class Notepad(QMainWindow):
         self.unsaved_changes_flag = False
         self.update_thread = None
 
-        # --- Mark session dirty on startup ---
+        # --- Remember the previous session before marking this one dirty ---
+        previous_session_dirty = os.path.exists(DIRTY_FILE)
         open(DIRTY_FILE, "w").close()
 
 
@@ -1639,7 +1640,7 @@ class Notepad(QMainWindow):
         self.textedit.document().modificationChanged.connect(self.onModificationChanged)
 
         # --- Restore session if dirty ---
-        if os.path.exists(DIRTY_FILE):
+        if previous_session_dirty:
             self.restoreSession()
         
         # menus / toolbar / status
@@ -2380,6 +2381,11 @@ class Notepad(QMainWindow):
 
                 
     def cleanupTemp(self):
+        for path in (DIRTY_FILE, STATE_FILE):
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
         if BUNNYPAD_TEMP.exists():
             for fname in BUNNYPAD_TEMP.iterdir():
                 if fname.suffix == ".bptmp":
