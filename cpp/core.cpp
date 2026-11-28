@@ -157,6 +157,17 @@ static bool openRegular(QFile &f,const QString &path,QString *e){
 #endif
  return true;
 }
+bool readAsset(const QString &path,qint64 limit,QByteArray &out,QString *e){
+ if(limit<0||limit>128*1024*1024)return fail(e,"Invalid asset size limit.");
+ QFile f;
+ if(path.startsWith(":/")){
+  f.setFileName(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
+ }else if(!openRegular(f,path,e))return false;
+ QByteArray bytes=f.read(limit+1);
+ if(f.error()!=QFile::NoError)return fail(e,f.errorString());
+ if(bytes.size()>limit)return fail(e,"Asset exceeds its size limit.");
+ out=bytes;return true;
+}
 bool read(const QString &path,Document &d,QString *e){
  QFile f;if(!openRegular(f,path,e))return false;
  QByteArray bytes=f.read(MaxBytes+1);
@@ -292,8 +303,10 @@ bool loadSession(const QString &path,Document &d,QString *e){
  d=list.first().document;return true;
 }
 bool Strings::parse(const QString &path,QMap<QString,QString> &out,QString *e){
- QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
- QByteArray bytes=f.read(1024*1024+1);
+ QByteArray bytes;if(!readAsset(path,1024*1024,bytes,e))return false;
+ return parseTranslation(bytes,out,e);
+}
+bool parseTranslation(const QByteArray &bytes,QMap<QString,QString> &out,QString *e){
  if(bytes.size()>1024*1024)return fail(e,"Translation file exceeds 1 MiB.");
  QXmlStreamReader r(bytes);QMap<QString,QString> tmp;int count=0;
  // DTDs and entity declarations are rejected before parsing any element text.

@@ -1,0 +1,6 @@
+BURROW "fuzz"
+SNIFF 1
+FOUND? THUMP "yes"
+NOPE? THUMP "no"
+UNSNIFF
+NIBBLE input

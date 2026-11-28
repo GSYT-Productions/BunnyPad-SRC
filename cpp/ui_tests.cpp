@@ -184,6 +184,14 @@ private slots:
   w->regex->setChecked(true);w->query->setText("(?=a)");w->replacement->setText(".");w->replaceAll();QCOMPARE(w->edit->toPlainText(),QString(".a.a.a.a"));
   w->query->setText("[");QString before=w->edit->toPlainText();w->replaceAll();QCOMPARE(w->edit->toPlainText(),before);QVERIFY(!w->findState->text().isEmpty());
  }
+ void themeSpecialFile(){
+#ifdef Q_OS_UNIX
+  QString fifo=userDir+"/assets/qss/stylesheet.qss";QFile::remove(fifo);
+  QVERIFY(::mkfifo(QFile::encodeName(fifo).constData(),0600)==0);
+  QElapsedTimer elapsed;elapsed.start();w->applyTheme();
+  QVERIFY(elapsed.elapsed()<1000);QVERIFY(!w->currentQss.isEmpty());
+#endif
+ }
  void hostileFindAndReplace(){
   w->regex->setChecked(true);w->query->setText("(a+)+$");
   QString text=QString(4000,'a')+"!";w->edit->setPlainText(text);

@@ -203,6 +203,20 @@ private slots:
    bp::scanBinary(b);
   }
  }
+ void assetBoundaries(){
+  QTemporaryDir dir;QString path=dir.path()+"/asset";QByteArray out="unchanged";
+  QFile f(path);QVERIFY(f.open(QIODevice::WriteOnly));f.write("12345");f.close();
+  QVERIFY(!bp::readAsset(path,4,out));QCOMPARE(out,QByteArray("unchanged"));
+  QVERIFY(bp::readAsset(path,5,out));QCOMPARE(out,QByteArray("12345"));
+  QVERIFY(!bp::readAsset(dir.path(),5,out));
+#ifdef Q_OS_UNIX
+  QString fifo=dir.path()+"/pipe";QVERIFY(::mkfifo(QFile::encodeName(fifo).constData(),0600)==0);
+  QElapsedTimer elapsed;elapsed.start();QVERIFY(!bp::readAsset(fifo,1024,out));
+  QMap<QString,QString> strings;bp::Strings loader;QVERIFY(!loader.load(fifo,"en"));
+  QVERIFY(elapsed.elapsed()<500);
+  QString link=dir.path()+"/link";QVERIFY(QFile::link(path,link));QVERIFY(!bp::readAsset(link,5,out));
+#endif
+ }
  void scannerAggregateBudget(){
   // A compact PE can reuse a thunk table in thousands of import descriptors.
   QByteArray b(100000,0);b.replace(0,2,"MZ");

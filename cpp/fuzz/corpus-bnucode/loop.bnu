@@ -1,0 +1,7 @@
+BURROW "fuzz"
+CARROT x = 0
+HOP i FROM 1 TO 10
+CARROT x = x + i
+LANDED
+THUMP x
+FLOP

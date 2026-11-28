@@ -425,14 +425,13 @@ static void ensureUserAssets(){
   QStringList names=resources.entryList(QDir::Files);names+=external.entryList(QDir::Files);names.removeDuplicates();
   QDir().mkpath(assetsDir()+"/"+sub);
   foreach(QString name,names){QString target=assetsDir()+"/"+sub+"/"+name;if(QFileInfo(target).exists()||QFileInfo(target).isSymLink())continue;
-   QFile source(installAsset(sub+"/"+name));QString error;if(source.open(QIODevice::ReadOnly)&&source.size()<=1024*1024)bp::atomicWrite(target,source.readAll(),&error);
+   QByteArray bytes;QString error;if(bp::readAsset(installAsset(sub+"/"+name),1024*1024,bytes,&error))bp::atomicWrite(target,bytes,&error);
   }
  }
 }
 static QStringList colorRoles(){return QStringList()<<"window"<<"text"<<"editor_bg"<<"editor_fg"<<"selection"<<"gutter"<<"accent";}
 static bool readQss(const QString &path,QString &qss,QString *error){
- QFile f(path);if(!f.open(QIODevice::ReadOnly)){if(error)*error=f.errorString();return false;}
- QByteArray bytes=f.read(262145);if(bytes.size()>262144){if(error)*error="Theme exceeds 256 KiB.";return false;}
+ QByteArray bytes;if(!bp::readAsset(path,262144,bytes,error))return false;
  QTextCodec::ConverterState state;qss=QTextCodec::codecForName("UTF-8")->toUnicode(bytes.constData(),bytes.size(),&state);
  if(state.invalidChars||state.remainingChars){if(error)*error="Theme must be UTF-8.";return false;}
  if(qss.trimmed().isEmpty()){if(error)*error="Empty stylesheet.";return false;}return bp::validateQss(qss,error);
@@ -506,7 +505,7 @@ void Window::customizeTheme(){
 }
 void Window::preferences(){
  QDialog d(this);d.setWindowTitle(trKey("preferences"));QFormLayout l(&d);
- QString previousQss=currentQss;QFile old(activeQss());QByteArray previousBytes;if(old.open(QIODevice::ReadOnly))previousBytes=old.readAll();
+ QString previousQss=currentQss;QByteArray previousBytes;bp::readAsset(activeQss(),262144,previousBytes);
  QComboBox theme;theme.addItem(trKey("current_theme"),"");theme.addItem("System","system.qss");theme.addItem("Light","light.qss");theme.addItem("Dark","dark.qss");theme.addItem(trKey("default_theme"),"stylesheet.qss");theme.addItem(trKey("old_default_theme"),"old-default-stylesheet.qss");
  QDir td(themesDir());foreach(QString f,td.entryList(QStringList()<<"theme_*.qss",QDir::Files|QDir::NoSymLinks))theme.addItem(QFileInfo(f).completeBaseName(),f);
  l.addRow(trKey("theme"),&theme);
@@ -673,8 +672,8 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  }
  if(!bp::trusted(prefs,path)){
   if(!interactive){delete loader;return false;}
-  QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>128*1024*1024){delete loader;return false;}
-  bp::Scan scan=bp::scanBinary(file.readAll());file.close();
+  QByteArray bytes;if(!bp::readAsset(path,128*1024*1024,bytes)){delete loader;return false;}
+  bp::Scan scan=bp::scanBinary(bytes);
   QMessageBox warning(QMessageBox::Warning,trKey("plugin_warning"),trKey("plugin_warning_text"),QMessageBox::Yes|QMessageBox::Cancel,this);
   warning.setTextFormat(Qt::PlainText);warning.setDefaultButton(QMessageBox::Cancel);
   warning.setInformativeText(QString::fromUtf8(QJsonDocument(manifest).toJson())+"\nSHA-256: "+before+"\n"+scan.format+"\n"+(scan.flags.isEmpty()?trKey("no_flags"):scan.flags.join("\n")));
@@ -732,8 +731,8 @@ void Window::pluginManager(){
   if(!bp::pluginPathAllowed(p,pluginDir()))return;
   QString h=bp::hashFile(p);QPluginLoader loader(p);QJsonObject metadata=loader.metaData();
   if(!bp::pluginManifestValid(metadata)){QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));return;}
-  QFile f(p);if(!f.open(QIODevice::ReadOnly)||f.size()>128*1024*1024)return;
-  bp::Scan scan=bp::scanBinary(f.readAll());f.close();
+  QByteArray bytes;if(!bp::readAsset(p,128*1024*1024,bytes))return;
+  bp::Scan scan=bp::scanBinary(bytes);
   QMessageBox w(QMessageBox::Warning,trKey("plugin_warning"),trKey("plugin_warning_text"),QMessageBox::Yes|QMessageBox::Cancel,this);w.setDefaultButton(QMessageBox::Cancel);w.setTextFormat(Qt::PlainText);
   w.setInformativeText(QString::fromUtf8(QJsonDocument(metadata["MetaData"].toObject()).toJson())+"\nSHA-256: "+h+"\n"+scan.format+"\n"+(scan.flags.isEmpty()?trKey("no_flags"):scan.flags.join("\n")));
   if(w.exec()==QMessageBox::Yes&&bp::hashFile(p)==h){bp::trust(prefs,p,h);list.currentItem()->setText(QFileInfo(p).fileName()+" [pinned]");}

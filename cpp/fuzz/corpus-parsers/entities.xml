@@ -1,0 +1,1 @@
+<!DOCTYPE resources [<!ENTITY x "expanded">]><resources><string name="x">&x;</string></resources>

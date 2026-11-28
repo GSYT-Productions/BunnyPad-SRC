@@ -1,0 +1,1 @@
+QWidget { color: palette(link); image: url(:/image.png); }

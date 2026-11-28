@@ -7,6 +7,7 @@ namespace bp {
 const int MaxBytes=16*1024*1024;
 const int MaxSessionDocuments=32;
 const qint64 MaxSessionChars=2*qint64(MaxBytes);
+bool readAsset(const QString &path,qint64 limit,QByteArray &out,QString *error=0);
 struct Document { QString text,path,encoding,ending,diskFingerprint; Document():encoding("utf-8"),ending("\n"){} };
 bool decode(const QByteArray &,Document &,QString *);
 bool encode(const Document &,QByteArray &,QString *);
@@ -22,6 +23,7 @@ bool saveSessions(const QString &,const QList<SessionEntry> &,int active,QString
 bool loadSessions(const QString &,QList<SessionEntry> &,int &active,QString *);
 bool saveSession(const QString &,const Document &,QString *);
 bool loadSession(const QString &,Document &,QString *);
+bool parseTranslation(const QByteArray &,QMap<QString,QString> &,QString *error=0);
 class Strings {
  QMap<QString,QString> base,local;
  bool parse(const QString &,QMap<QString,QString> &,QString *);
