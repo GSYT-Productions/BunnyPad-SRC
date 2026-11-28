@@ -97,6 +97,16 @@ bunnypad_configure_edition(ui_tests)
 add_test(NAME ui COMMAND ui_tests)
 set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Deliberately broken native fixtures are kept out of the user plugin directory.
+foreach(kind bad_version bad_actions null_result)
+    add_library(fixture_${kind} MODULE EXCLUDE_FROM_ALL test-fixtures/plugin.cpp)
+    target_link_libraries(fixture_${kind} ${BUNNYPAD_QT_PACKAGE}::Core)
+    set_target_properties(fixture_${kind} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "test-fixtures")
+    add_dependencies(ui_tests fixture_${kind})
+endforeach()
+target_compile_definitions(fixture_bad_version PRIVATE FIXTURE_BAD_VERSION)
+target_compile_definitions(fixture_bad_actions PRIVATE FIXTURE_BAD_ACTIONS)
+
 # Native end-to-end benchmark using the same editor implementation.
 add_executable(bunnypad_bench
     bench_native.cpp
@@ -107,3 +117,6 @@ bunnypad_configure_edition(bunnypad_bench)
 
 # Apply compiler/linker protections after all targets have been declared.
 include(cmake/Hardening.cmake)
+
+# Optional standalone hostile-input fuzz harnesses.
+include(cmake/Fuzzing.cmake)

@@ -32,7 +32,7 @@ The document core depends on QtCore, not QtWidgets. It detects and preserves UTF
 
 Saving uses QSaveFile with direct-write fallback disabled, which writes a sibling temporary file and atomically replaces the destination. A save failure leaves the previous destination intact under the filesystem's normal atomic-replace guarantees. Saving through a symbolic link is refused; use Save As. This is not a promise against arbitrary storage failure or power loss. Recovery snapshots use an atomic JSON file in the application-data directory. A QLockFile prevents multiple windows from sharing that recovery slot. Recovery is best effort at the selected interval and may contain sensitive plaintext. Recent-file history can be cleared in its menu.
 
-The editor includes a line-number gutter, find/replace bar, optional regular-expression search, case matching, print/PDF export, persistent settings, font/wrap/status/toolbar controls, and recent files. Replacement text is literal, not a regular-expression replacement-template language. Replace All matches the original text before editing, so self-containing replacements and zero-width matches terminate. There are no tabs, syntax highlighter or background update downloader.
+The editor includes a line-number gutter, find/replace bar, optional regular-expression search, case matching, print/PDF export, persistent settings, font/wrap/status/toolbar controls, and recent files. Replacement text is literal, not a regular-expression replacement-template language. Replace All matches the original text before editing, so self-containing replacements and zero-width matches terminate. Tabs are optional and disabled by default. Python and JSON highlighting are built in, and approved plugins can supply additional language rules. There is no background update downloader.
 
 Translation resources use res/values/strings.xml, res/values-de/strings.xml and res/values-es/strings.xml, loaded by QXmlStreamReader at runtime from the packaged resources. Missing or empty individual strings fall back to English. Preferences can override the system language and takes effect after restart. The supplied old German and Spanish TS files contained only unfinished empty translations. Their converted locale resources are consequently empty rather than invented translations. Add translated string elements using the English names and rebuild the resources. Archival legacy keys preserve the old source strings.
 
@@ -85,7 +85,7 @@ Existing themes fall back to the editor palette (link, link-visited, text and
 disabled text), not fixed RGB colors. The host adds bold keywords and italic
 comments. Theme previews refresh highlighting without modifying document text.
 
-Limits are 32 languages per plugin, 64 rules per language, 512 UTF-16 units per
+Limits are 32 languages per plugin and 128 total, 64 rules per language, 512 UTF-16 units per
 pattern, 4096 per block, and 1 Mi UTF-16 units per document. Each block has a
 2048-operation and 4 ms cooperative budget. PCRE/PCRE2 patterns are prefixed with
 host-owned LIMIT_MATCH=1000 and LIMIT_RECURSION=64; plugin start verbs are rejected.
@@ -112,7 +112,7 @@ Find/replace fields and the editor now have explicit accessible names.
 Dropping exactly one local file opens it through the ordinary unsaved-change and
 save-in-flight guards. Multiple files, directories and remote URLs are rejected,
 rather than silently selecting one or inserting a file URL. Ordinary text drops
-still work. This remains a single-document editor; tabs are deferred.
+still work. Tabs can be enabled in Preferences and remain disabled by default.
 
 File and parent-directory watches catch in-place changes, atomic replacements
 and removal/recreation. Application activation also rechecks the content hash.
@@ -144,3 +144,19 @@ ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build
 ```
 
 The offscreen GUI tests exercise system Qt libraries which are not themselves sanitizer-instrumented. Leak detection is disabled for these runs because the offscreen platform and system libraries retain process-lifetime allocations. Address and undefined-behaviour checks remain enabled. Change BUNNYPAD_QT to 5 in a separate Clang sanitizer directory to check Qt5 too. GCC accepts the same warning and sanitizer options with its own build directory. A Clang Linux build says nothing about Windows XP support. An llvm-mingw build would still require a proven XP-compatible compiler runtime, matching Qt5.6 SDK, plugin ABI and actual XP execution; none is established by these commands.
+
+The hostile-input threat model and remaining filesystem/plugin/parser limitations are documented in SECURITY.md. Native plugins are not sandboxed.
+
+Clang libFuzzer targets are opt-in and compile their own instrumented core, without changing the ordinary application targets. Run them from the repository root using writable copies of the seed corpora so generated cases do not modify tracked seeds.
+
+```sh
+cmake -S cpp -B build-fuzz -DBUNNYPAD_QT=6 -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUNNYPAD_BUILD_FUZZERS=ON
+cmake --build build-fuzz --target fuzz_session fuzz_highlighter -j1
+mkdir -p fuzz-session-work fuzz-highlighter-work
+cp cpp/fuzz/corpus-session/* fuzz-session-work/
+cp cpp/fuzz/corpus-highlighter/* fuzz-highlighter-work/
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build-fuzz/fuzz_session -max_total_time=60 -max_len=65536 -timeout=3 -rss_limit_mb=1024 fuzz-session-work
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build-fuzz/fuzz_highlighter -max_total_time=60 -max_len=16384 -timeout=3 -rss_limit_mb=1024 fuzz-highlighter-work
+```
+
+These smoke campaigns intentionally cap mutation size below the production recovery limit. Regression tests separately cover the production document/count limits. The highlighter harness drives malformed JSON language/rule descriptors, text, repeated switches and format-range invariants. The session harness checks parser atomicity and successful-result bounds. Neither harness loads plugins, restores files or interprets a crash snapshot as executable instructions.

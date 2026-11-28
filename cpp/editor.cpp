@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The BunnyPad Contributors
 #include "editor.h"
+#include "core.h"
 #include <QTextBlock>
 Gutter::Gutter(Editor *e):QWidget(e),editor(e){}
 QSize Gutter::sizeHint()const{return QSize(editor->gutterWidth(),0);}
@@ -30,8 +31,9 @@ void Editor::wheelEvent(QWheelEvent *e){
  QPlainTextEdit::wheelEvent(e);
 }
 static bool localDocument(const QMimeData *mime){
- return mime->hasUrls()&&mime->urls().size()==1&&mime->urls().first().isLocalFile()&&
-  QFileInfo(mime->urls().first().toLocalFile()).isFile();
+ if(!mime->hasUrls()||mime->urls().size()!=1||!mime->urls().first().isLocalFile())return false;
+ QString path=mime->urls().first().toLocalFile();
+ return !bp::pathIdentity(path).isEmpty()&&QFileInfo(path).isFile();
 }
 void Editor::dragEnterEvent(QDragEnterEvent *e){
  if(e->mimeData()->hasUrls()){if(localDocument(e->mimeData()))e->acceptProposedAction();else e->ignore();return;}

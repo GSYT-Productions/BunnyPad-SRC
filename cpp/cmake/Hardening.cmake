@@ -62,6 +62,9 @@ foreach(target
     bnucode_tests
     core_tests
     ui_tests
+    fixture_bad_version
+    fixture_bad_actions
+    fixture_null_result
 )
     bunnypad_harden(${target})
 endforeach()

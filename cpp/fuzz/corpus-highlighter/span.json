@@ -1,0 +1,1 @@
+{"text":"'''open\n\nstill open\n''' closed","rules":[{"start":"'''","end":"'''","state":1,"role":"string"},{"start":"[a-z]+","role":"keyword"}]}

@@ -1,0 +1,1 @@
+{"text":"aaaaaaaaaaaaaaaaaaaaaa!","rules":[{"start":"(a+)+$","role":"keyword"},{"start":"(?=a)","role":"string"}]}

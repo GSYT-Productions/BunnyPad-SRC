@@ -140,9 +140,12 @@ private slots:
  void zoomAndSelection(){
   w->edit->setPlainText("hello");QTextCursor c=w->edit->textCursor();c.setPosition(1);c.setPosition(4,QTextCursor::KeepAnchor);w->edit->setTextCursor(c);
   QVERIFY(w->statusBar()->currentMessage().contains("Selected 3"));
-  w->zoom(1);QCOMPARE(w->prefs.value("font").toString(),w->edit->font().toString());
-  for(int i=0;i<100;++i)w->zoom(-1);QCOMPARE(w->edit->font().pointSize(),6);
-  for(int i=0;i<100;++i)w->zoom(1);QCOMPARE(w->edit->font().pointSize(),72);
+  w->zoom(1);
+  QCOMPARE(w->prefs.value("font").toString(),w->edit->font().toString());
+  for(int i=0;i<100;++i)w->zoom(-1);
+  QCOMPARE(w->edit->font().pointSize(),6);
+  for(int i=0;i<100;++i)w->zoom(1);
+  QCOMPARE(w->edit->font().pointSize(),72);
   QMimeData mime;QTemporaryDir dir;QString path=dir.path()+"/drop.txt",error;QVERIFY(bp::atomicWrite(path,"dropped",&error));
   mime.setUrls(QList<QUrl>()<<QUrl::fromLocalFile(path));QSignalSpy dropped(w->edit,SIGNAL(fileDropped(QString)));
   w->edit->document()->setModified(false);
@@ -333,6 +336,47 @@ private slots:
   QCOMPARE(w->edit->toPlainText(),code);QVERIFY(!w->edit->document()->isModified());QCOMPARE(w->edit->textCursor().position(),3);
   QAction *help=0;foreach(QAction *a,w->helpMenu->actions())if(a->text()=="bnucode docs")help=a;
   QVERIFY(help);help->trigger();QVERIFY(shown.contains("# bnucode"));QVERIFY(shown.contains("Limits and safety"));
+ }
+ void malformedNativePlugins(){
+  QDir built(QCoreApplication::applicationDirPath()+"/test-fixtures");
+  QString dir=userDir+"/plugins";QDir().mkpath(dir);
+  foreach(QString name,QStringList()<<"bad_version"<<"bad_actions"<<"null_result"){
+   QString source;
+   foreach(QString f,built.entryList(QDir::Files))if(f.contains(name)&&QLibrary::isLibrary(f))source=built.absoluteFilePath(f);
+   QVERIFY(!source.isEmpty());QString dest=dir+"/"+QFileInfo(source).fileName();QVERIFY(QFile::copy(source,dest));
+   bp::trust(w->prefs,dest,bp::hashFile(dest));
+   bool loaded=w->enablePlugin(dest,false);
+   if(name!="null_result"){QVERIFY(!loaded);QVERIFY(w->plugins.isEmpty());continue;}
+   QVERIFY(loaded);QCOMPARE(w->plugins.size(),1);w->edit->setPlainText("must not disappear");
+   QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->accept();});dismiss.start(5);
+   w->pluginMenu->actions().first()->trigger();dismiss.stop();QCOMPARE(w->edit->toPlainText(),QString("must not disappear"));
+  }
+ }
+ void hostileFileDrops(){
+  QTemporaryDir dir;QString path=dir.path()+"/doc",error;QVERIFY(bp::atomicWrite(path,"disk",&error));
+  QList<QList<QUrl> > lists;
+  lists<<(QList<QUrl>()<<QUrl("https://example.invalid/file"))
+   <<(QList<QUrl>()<<QUrl::fromLocalFile(dir.path()))
+   <<(QList<QUrl>()<<QUrl::fromLocalFile(path)<<QUrl::fromLocalFile(path))
+   <<(QList<QUrl>()<<QUrl::fromLocalFile(path+QChar(0)+"suffix"));
+#ifdef Q_OS_UNIX
+  QString fifo=dir.path()+"/fifo";QVERIFY(::mkfifo(QFile::encodeName(fifo).constData(),0600)==0);
+  lists<<(QList<QUrl>()<<QUrl::fromLocalFile(fifo));
+#endif
+  QSignalSpy dropped(w->edit,SIGNAL(fileDropped(QString)));w->edit->setPlainText("untouched");
+  foreach(const QList<QUrl> &urls,lists){
+   QMimeData mime;mime.setUrls(urls);
+   QDragEnterEvent enter(QPoint(1,1),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(w->edit->viewport(),&enter);QVERIFY(!enter.isAccepted());
+  }
+  QVERIFY(dropped.isEmpty());QCOMPARE(w->edit->toPlainText(),QString("untouched"));
+ }
+ void hostileRecentCounts(){
+  QStringList recent;for(int i=0;i<10000;++i)recent<<QString::number(i);
+  w->prefs.setValue("recent",recent);w->recent();
+  // Ten entries, one separator, one clear action.
+  QCOMPARE(w->recentMenu->actions().size(),12);
+  recent=QStringList()<<QString(32769,'x')<<QString("bad")+QChar(0)<<"valid";
+  w->prefs.setValue("recent",recent);w->recent();QCOMPARE(w->recentMenu->actions().size(),3);
  }
  void nativePlugin(){
   QDir built(QCoreApplication::applicationDirPath()+"/plugins");QStringList files=built.entryList(QDir::Files);QString source;
