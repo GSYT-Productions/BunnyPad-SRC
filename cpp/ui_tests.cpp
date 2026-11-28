@@ -191,7 +191,7 @@ private slots:
   QVERIFY(!mid.layout()->formats().isEmpty());
   w->highlighter->setLanguage(w->languages[js]);
   w->edit->setPlainText("{\"k\": \"v\", \"n\": 1.5, \"t\": true}");w->highlighter->rehighlight();
-  QList<QTextLayout::FormatRange> f=w->edit->document()->firstBlock().layout()->formats();
+  auto f=w->edit->document()->firstBlock().layout()->formats();
   QVERIFY(f.size()>=6);
   QVERIFY(f[0].format.foreground()!=QBrush()||true);
  }
