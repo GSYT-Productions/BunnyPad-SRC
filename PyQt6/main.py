@@ -33,6 +33,9 @@ except Exception:
 # PyQt6 imports
 from PyQt6.QtCore import (
         QCoreApplication,
+        QDir,
+        QFileInfo,
+        QStandardPaths,
         QFile,
         QPoint,
         QSize,
@@ -281,7 +284,7 @@ def get_writable_base_dir() -> Path:
     On desktop, uses ~/.bunnypad
     """
     if IS_ANDROID:
-        path = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
+        path = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
         return Path(path)
     return Path.home() / ".bunnypad"
 
@@ -320,11 +323,11 @@ def copy_qt_resource_tree(qt_prefix: str, target_dir: Path):
     target_dir.mkdir(parents=True, exist_ok=True)
     qdir = QDir(qt_prefix)
 
-    for entry in qdir.entryList(QDir.AllEntries | QDir.NoDotAndDotDot):
+    for entry in qdir.entryList(QDir.Filter.AllEntries | QDir.Filter.NoDotAndDotDot):
         src = f"{qt_prefix}/{entry}"
         dst = target_dir / entry
 
-        if QFile(src).exists():
+        if not QFileInfo(src).isDir():
             if not dst.exists():
                 QFile.copy(src, str(dst))
         else:

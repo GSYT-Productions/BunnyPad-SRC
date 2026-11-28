@@ -34,6 +34,9 @@ except Exception:
 try:
     from PyQt5.QtCore import (
         QCoreApplication,
+        QDir,
+        QFileInfo,
+        QStandardPaths,
         QFile,
         QPoint,
         QSize,
@@ -289,7 +292,7 @@ def copy_qt_resource_tree(qt_prefix: str, target_dir: Path):
         src = f"{qt_prefix}/{entry}"
         dst = target_dir / entry
 
-        if QFile(src).exists():
+        if not QFileInfo(src).isDir():
             if not dst.exists():
                 QFile.copy(src, str(dst))
         else:
