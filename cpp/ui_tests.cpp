@@ -291,7 +291,6 @@ private slots:
   w->edit->setPlainText("x");
   int py=-1,js=-1;for(int i=0;i<w->languages.size();++i){if(w->languages[i].id=="python")py=i;if(w->languages[i].id=="json")js=i;}
   QVERIFY(py>=0&&js>=0);
-  QStringList e;foreach(QString x,QStringList()<<"py"<<"pyw"<<"json")e<<x;
   QVERIFY(w->languages[py].extensions.contains("pyw"));QVERIFY(w->languages[js].extensions.contains("json"));
   w->highlighter->setLanguage(w->languages[py]);
   w->edit->setPlainText("s = rb'''a\nTrue\n''' # c\ndef foo(): pass\n");w->highlighter->rehighlight();
@@ -299,11 +298,28 @@ private slots:
   QTextBlock mid=b.next();QVERIFY(mid.userState()!=0&&mid.userState()!=-1);
   QVERIFY(mid.next().userState()<=0);
   QVERIFY(!mid.layout()->formats().isEmpty());
-  w->highlighter->setLanguage(w->languages[js]);
+  QVERIFY(w->applyQss("QWidget#syntax_function { color: #123456; } "
+   "QWidget#syntax_string { color: #234567; } "
+   "QWidget#syntax_number { color: #345678; } "
+   "QWidget#syntax_keyword { color: #456789; }"));
+  QVERIFY(w->highlighter->setLanguage(w->languages[js]));
   w->edit->setPlainText("{\"k\": \"v\", \"n\": 1.5, \"t\": true}");w->highlighter->rehighlight();
   auto f=w->edit->document()->firstBlock().layout()->formats();
   QVERIFY(f.size()>=6);
-  QVERIFY(f[0].format.foreground()!=QBrush()||true);
+  const QString text=w->edit->toPlainText();
+  const int offsets[]={int(text.indexOf("k")),int(text.indexOf("v")),int(text.indexOf("1.5")),int(text.indexOf("true"))};
+  const char *colors[]={"#123456","#234567","#345678","#456789"};
+  for(int i=0;i<4;++i){
+   QVERIFY(offsets[i]>=0);bool found=false;
+   foreach(const QTextLayout::FormatRange &range,f){
+    if(offsets[i]>=range.start&&offsets[i]<range.start+range.length){
+     QCOMPARE(range.format.foreground().color(),QColor(colors[i]));
+     if(i==3)QCOMPARE(range.format.fontWeight(),int(QFont::Bold));
+     found=true;break;
+    }
+   }
+   QVERIFY(found);
+  }
  }
  void asynchronousSaveError(){
   QTemporaryDir dir;w->cur->doc.path=dir.path()+"/doc";w->cur->doc.encoding="latin-1";w->edit->setPlainText(QString::fromUtf8("keep edits 🐇"));w->edit->document()->setModified(true);
