@@ -28,8 +28,8 @@ private slots:
  }
  void openSaveRecovery(){
   QTemporaryDir dir;QString path=dir.path()+"/doc",error;QByteArray bytes=QByteArray::fromHex("fffe61000d000a006200");
-  QVERIFY(bp::atomicWrite(path,bytes,&error));QVERIFY(w->open(path));QCOMPARE(w->doc.encoding,QString("utf-16-le"));QVERIFY(w->save());QFile f(path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),bytes);
-  w->edit->insertPlainText("x");w->snapshot();bp::Document recovered;QVERIFY(bp::loadSession(w->recoveryPath,recovered,&error));QCOMPARE(recovered.text,w->edit->toPlainText());QCOMPARE(recovered.path,path);
+  QVERIFY(bp::atomicWrite(path,bytes,&error));QVERIFY(w->open(path));QVERIFY(w->doc.text.isEmpty());QCOMPARE(w->doc.encoding,QString("utf-16-le"));QVERIFY(w->save());QFile f(path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),bytes);
+  w->edit->insertPlainText("x");w->snapshot();QVERIFY(w->doc.text.isEmpty());bp::Document recovered;QVERIFY(bp::loadSession(w->recoveryPath,recovered,&error));QCOMPARE(recovered.text,w->edit->toPlainText());QCOMPARE(recovered.path,path);
   QVERIFY(w->save());QVERIFY(!QFileInfo(w->recoveryPath).exists());QVERIFY(w->prefs.value("recent").toStringList().contains(path));
  }
  void themes(){

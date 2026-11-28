@@ -101,13 +101,13 @@ bool Window::save(bool as){
  bp::Document d=doc;d.text=edit->toPlainText();
  if(as||d.path.isEmpty()){d.path=QFileDialog::getSaveFileName(this,trKey("save"),d.path.isEmpty()?prefs.value("directory").toString():d.path);if(d.path.isEmpty())return false;}
  QString error;if(!bp::save(d,&error)){QMessageBox::critical(this,trKey("save"),error);return false;}
- doc=d;edit->document()->setModified(false);remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
+ doc=d;doc.text.clear();edit->document()->setModified(false);remember(doc.path);foreach(BunnyPadPlugin *p,plugins)p->saved(doc.path);
  if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();return true;
 }
 bool Window::open(const QString &p){
  bp::Document d;QString error;if(!bp::read(p,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
  if(!maybeSave())return false;
- doc=d;edit->setPlainText(d.text);edit->document()->setModified(false);remember(doc.path);
+ doc=d;doc.text.clear();edit->setPlainText(d.text);edit->document()->setModified(false);remember(doc.path);
  foreach(BunnyPadPlugin *plug,plugins)plug->opened(doc.path);
  if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);updateStatus();return true;
 }
@@ -120,12 +120,12 @@ void Window::updateStatus(){
 }
 void Window::snapshot(){
  if(recoveryPath.isEmpty()||!edit->document()->isModified())return;
- doc.text=edit->toPlainText();QString error;if(!bp::saveSession(recoveryPath,doc,&error)&&!recoveryWarned){recoveryWarned=true;QMessageBox::warning(this,trKey("recovery"),error);}
+ bp::Document d=doc;d.text=edit->toPlainText();QString error;if(!bp::saveSession(recoveryPath,d,&error)&&!recoveryWarned){recoveryWarned=true;QMessageBox::warning(this,trKey("recovery"),error);}
 }
 void Window::recover(){
  if(!QFile::exists(recoveryPath))return;
  bp::Document d;QString error;if(!bp::loadSession(recoveryPath,d,&error)){QMessageBox::warning(this,trKey("recovery"),error);return;}
- if(QMessageBox::question(this,trKey("recovery"),trKey("restore"),QMessageBox::Yes|QMessageBox::No,QMessageBox::Yes)==QMessageBox::Yes){doc=d;edit->setPlainText(d.text);edit->document()->setModified(true);}
+ if(QMessageBox::question(this,trKey("recovery"),trKey("restore"),QMessageBox::Yes|QMessageBox::No,QMessageBox::Yes)==QMessageBox::Yes){doc=d;doc.text.clear();edit->setPlainText(d.text);edit->document()->setModified(true);}
  else QFile::remove(recoveryPath);
 }
 void Window::closeEvent(QCloseEvent *e){
