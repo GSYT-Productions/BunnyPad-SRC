@@ -7,3 +7,6 @@ __pycache__/
 
 # Backup files
 *.bak
+
+# macOS
+.DS_Store
