@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The BunnyPad Contributors
+#include "core.h"
+#include <QtTest>
+class CoreTests:public QObject{
+ Q_OBJECT
+private slots:
+ void encodings(){
+  QList<QByteArray> a;a<<QByteArray("hello\r\nworld")<<QByteArray("\xef\xbb\xbfhello")<<QByteArray::fromHex("fffe680069000d000a00")<<QByteArray::fromHex("feff00680069000d000a")<<QByteArray::fromHex("636166e9");
+  foreach(QByteArray b,a){bp::Document d;QString e;QByteArray out;QVERIFY2(bp::decode(b,d,&e),qPrintable(e));QVERIFY(bp::encode(d,out,&e));QCOMPARE(out,b);}
+ }
+ void lineEndings(){foreach(QString ending,QStringList()<<"\n"<<"\r"<<"\r\n"){bp::Document d;QString e;QVERIFY(bp::decode(("a"+ending+"b").toUtf8(),d,&e));QCOMPARE(d.ending,ending);QCOMPARE(d.text,QString("a\nb"));}}
+ void reject(){bp::Document d;QString e;QVERIFY(!bp::decode(QByteArray(bp::MaxBytes+1,'a'),d,&e));QVERIFY(!bp::decode(QByteArray("a\0b",3),d,&e));QVERIFY(!bp::decode(QByteArray::fromHex("fffe61"),d,&e));d.encoding="latin-1";d.text=QString::fromUtf8("🐇");QByteArray b;QVERIFY(!bp::encode(d,b,&e));}
+ void atomic(){
+  QTemporaryDir dir;QString p=dir.path()+"/doc",e;QVERIFY(bp::atomicWrite(p,"old",&e));QVERIFY(bp::atomicWrite(p,"new",&e));QFile f(p);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));f.close();
+  QVERIFY(!bp::atomicWrite(p+"/bad","oops",&e));QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));
+ }
+ void recovery(){QTemporaryDir dir;bp::Document d,r;d.text=QString::fromUtf8("hello 🐇\n\n");d.path="/nonexistent";QString e,p=dir.path()+"/session";QVERIFY(bp::saveSession(p,d,&e));QVERIFY(bp::loadSession(p,r,&e));QCOMPARE(r.text,d.text);QCOMPARE(r.path,d.path);}
+ void translations(){
+  QTemporaryDir dir;QDir().mkpath(dir.path()+"/values");QDir().mkpath(dir.path()+"/values-de");QString e;
+  QVERIFY(bp::atomicWrite(dir.path()+"/values/strings.xml","<resources><string name=\"file\">File</string><string name=\"save\">Save</string></resources>",&e));
+  QVERIFY(bp::atomicWrite(dir.path()+"/values-de/strings.xml","<resources><string name=\"file\">Datei</string><string name=\"save\"></string></resources>",&e));
+  bp::Strings s;QVERIFY(s.load(dir.path(),"de_DE",&e));QCOMPARE(s.get("file"),QString("Datei"));QCOMPARE(s.get("save"),QString("Save"));QCOMPARE(s.get("unknown"),QString("unknown"));
+ }
+ void pins(){QTemporaryDir d;QString p=d.path()+"/plugin",e;QSettings s(d.path()+"/trust.ini",QSettings::IniFormat);QVERIFY(bp::atomicWrite(p,"one",&e));QVERIFY(!bp::trusted(s,p));bp::trust(s,p,bp::hashFile(p));QVERIFY(bp::trusted(s,p));QVERIFY(bp::atomicWrite(p,"two",&e));QVERIFY(!bp::trusted(s,p));}
+ void scannerInvalid(){QVERIFY(!bp::scanBinary("MZbad").valid);QVERIFY(!bp::scanBinary("unknown").valid);for(int i=0;i<128;++i)bp::scanBinary(QByteArray(i,'\xff'));}
+ void scannerPe(){
+  QByteArray b(1024,0);b.replace(0,2,"MZ");
+  auto n=[&](int off,quint32 v,int size){for(int i=0;i<size;++i)b[off+i]=char(v>>(i*8));};
+  n(0x3c,0x80,4);n(0x80,0x4550,4);n(0x86,1,2);n(0x94,224,2);int opt=0x98;
+  n(opt,0x10b,2);n(opt+60,1024,4);n(opt+104,512,4);n(opt+108,40,4);
+  n(512,600,4);n(524,700,4);n(528,600,4);n(600,750,4);
+  b.replace(700,11,QByteArray("ws2_32.dll",11));b.replace(752,16,QByteArray("CreateProcessA\0",15));
+  bp::Scan s=bp::scanBinary(b);QVERIFY(s.valid);QVERIFY(s.flags.join(" ").contains("Network"));QVERIFY(s.flags.join(" ").contains("Process"));
+ }
+ void scannerElf(){
+  QByteArray b(512,0);b.replace(0,4,QByteArray("\x7f""ELF",4));b[4]=2;b[5]=1;
+  auto n=[&](int off,quint64 v,int size){for(int i=0;i<size;++i)b[off+i]=char(v>>(i*8));};
+  n(40,64,8);n(58,64,2);n(60,3,2);
+  n(128+4,11,4);n(128+24,256,8);n(128+32,48,8);n(128+40,2,4);n(128+56,24,8);
+  n(192+24,320,8);n(192+32,64,8);n(280,1,4);b.replace(321,7,QByteArray("dlopen",7));
+  bp::Scan s=bp::scanBinary(b);QVERIFY(s.valid);QVERIFY(s.flags.join(" ").contains("Dynamic"));
+ }
+};
+QTEST_GUILESS_MAIN(CoreTests)
+#include "tests.moc"

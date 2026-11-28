@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The BunnyPad Contributors
+#pragma once
+#include <QtCore>
+namespace bp {
+const int MaxBytes=16*1024*1024;
+struct Document { QString text,path,encoding,ending; Document():encoding("utf-8"),ending("\n"){} };
+bool decode(const QByteArray &,Document &,QString *);
+bool encode(const Document &,QByteArray &,QString *);
+bool read(const QString &,Document &,QString *);
+bool atomicWrite(const QString &,const QByteArray &,QString *);
+bool save(const Document &,QString *);
+bool saveSession(const QString &,const Document &,QString *);
+bool loadSession(const QString &,Document &,QString *);
+class Strings {
+ QMap<QString,QString> base,local;
+ bool parse(const QString &,QMap<QString,QString> &,QString *);
+public:
+ bool load(const QString &,const QString &,QString *error=0);
+ QString get(const QString &k)const{return local.value(k,base.value(k,k));}
+};
+QString hashFile(const QString &,QString *error=0);
+bool trusted(QSettings &,const QString &);
+void trust(QSettings &,const QString &,const QString &);
+struct Scan {QString format;QStringList flags;bool valid;Scan():valid(false){}};
+Scan scanBinary(const QByteArray &);
+}
