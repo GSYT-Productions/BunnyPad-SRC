@@ -22,6 +22,8 @@ public:
 };
 QString exitEggKey(const QDate &);
 bool validateQss(const QString &,QString *error=0);
+bool pluginPathAllowed(const QString &path,const QString &directory);
+bool pluginManifestValid(const QJsonObject &metadata);
 QString hashFile(const QString &,QString *error=0);
 bool trusted(QSettings &,const QString &);
 void trust(QSettings &,const QString &,const QString &);

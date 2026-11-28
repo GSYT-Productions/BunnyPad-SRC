@@ -2,6 +2,13 @@
 // Copyright 2026 The BunnyPad Contributors
 #include "core.h"
 #include <functional>
+#include <cerrno>
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <unistd.h>
+#elif defined(Q_OS_WIN)
+#include <io.h>
+#endif
 namespace bp {
 static bool fail(QString *e,const QString &s){if(e)*e=s;return false;}
 bool decode(const QByteArray &bytes,Document &out,QString *e){
@@ -33,6 +40,7 @@ bool decode(const QByteArray &bytes,Document &out,QString *e){
 // Bound conversion scratch space regardless of document size. A stateful codec
 // preserves surrogate pairs at chunk boundaries and reports lossy conversions.
 static bool encodeTo(const Document &d,const std::function<bool(const QByteArray &)> &write,QString *e){
+ if(d.text.size()>MaxBytes)return fail(e,"This document exceeds the character limit.");
  if(d.ending!="\n"&&d.ending!="\r\n"&&d.ending!="\r")return fail(e,"Invalid line ending.");
  const char *codec=d.encoding=="utf-8"||d.encoding=="utf-8-bom"?"UTF-8":
   d.encoding=="utf-16-le"?"UTF-16LE":d.encoding=="utf-16-be"?"UTF-16BE":d.encoding=="latin-1"?"ISO-8859-1":0;
@@ -72,13 +80,34 @@ bool read(const QString &path,Document &d,QString *e){
  Document x;if(!decode(f.read(MaxBytes+1),x,e))return false;
  x.path=QFileInfo(path).absoluteFilePath();d=x;return true;
 }
+static bool commitSynced(QSaveFile &f,const QString &path,QString *e){
+ if(!f.flush())return fail(e,f.errorString());
+#ifdef Q_OS_UNIX
+ int result;do{result=::fsync(f.handle());}while(result<0&&errno==EINTR);
+ if(result<0)return fail(e,"Cannot sync temporary file.");
+#elif defined(Q_OS_WIN)
+ if(::_commit(f.handle())!=0)return fail(e,"Cannot sync temporary file.");
+#endif
+ if(!f.commit())return fail(e,f.errorString());
+#ifdef Q_OS_UNIX
+ QByteArray dir=QFile::encodeName(QFileInfo(path).absolutePath());
+ int fd=::open(dir.constData(),O_RDONLY|O_DIRECTORY);
+ if(fd<0)return fail(e,"File replaced, but cannot open parent directory for sync.");
+ do{result=::fsync(fd);}while(result<0&&errno==EINTR);
+ ::close(fd);
+ if(result<0)return fail(e,"File replaced, but cannot sync parent directory.");
+#else
+ Q_UNUSED(path);
+#endif
+ return true;
+}
 bool atomicWrite(const QString &path,const QByteArray &b,QString *e){
  // QSaveFile uses a sibling temporary file and atomic replacement, without direct-write fallback.
  if(QFileInfo(path).isSymLink())return fail(e,"Refusing to replace a symbolic link. Use Save As.");
  QSaveFile f(path);f.setDirectWriteFallback(false);
  if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
  if(f.write(b)!=b.size())return fail(e,f.errorString());
- if(!f.commit())return fail(e,f.errorString());return true;
+ return commitSynced(f,path,e);
 }
 bool save(const Document &d,QString *e){
  if(QFileInfo(d.path).isSymLink())return fail(e,"Refusing to replace a symbolic link. Use Save As.");
@@ -87,11 +116,18 @@ bool save(const Document &d,QString *e){
  if(!encodeTo(d,[&](const QByteArray &chunk){
   if(f.write(chunk)!=chunk.size())return fail(e,f.errorString());return true;
  },e))return false;
- if(!f.commit())return fail(e,f.errorString());return true;
+ return commitSynced(f,d.path,e);
 }
 bool saveSession(const QString &path,const Document &d,QString *e){
+ if(!encodeTo(d,[](const QByteArray &){return true;},e))return false;
  QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
- return atomicWrite(path,QJsonDocument(o).toJson(QJsonDocument::Compact),e);
+ if(QFileInfo(path).isSymLink())return fail(e,"Refusing recovery symbolic link.");
+ QSaveFile f(path);f.setDirectWriteFallback(false);
+ if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
+ if(!f.setPermissions(QFile::ReadOwner|QFile::WriteOwner))return fail(e,"Cannot make recovery private.");
+ QByteArray bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);
+ if(f.write(bytes)!=bytes.size())return fail(e,f.errorString());
+ return commitSynced(f,path,e);
 }
 bool loadSession(const QString &path,Document &d,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
@@ -103,12 +139,35 @@ bool loadSession(const QString &path,Document &d,QString *e){
 }
 bool Strings::parse(const QString &path,QMap<QString,QString> &out,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
- QXmlStreamReader r(&f);QMap<QString,QString> tmp;
- while(!r.atEnd()){r.readNext();if(r.isStartElement()&&r.name()==QLatin1String("string")){
-  QString k=r.attributes().value("name").toString(),v=r.readElementText();
-  if(!k.isEmpty()&&!v.isEmpty())tmp[k]=v;
- }}
- if(r.hasError())return fail(e,r.errorString());out=tmp;return true;
+ QByteArray bytes=f.read(1024*1024+1);
+ if(bytes.size()>1024*1024)return fail(e,"Translation file exceeds 1 MiB.");
+ QXmlStreamReader r(bytes);QMap<QString,QString> tmp;int count=0;
+ // DTDs and entity declarations are rejected before parsing any element text.
+ // QXmlStreamReader does not fetch external entities; no resolver is installed.
+ int depth=0;bool rootSeen=false;
+ while(!r.atEnd()){
+  QXmlStreamReader::TokenType token=r.readNext();
+  if(token==QXmlStreamReader::DTD||token==QXmlStreamReader::EntityReference)
+   return fail(e,"DTD and entities are not allowed in translations.");
+  if(token==QXmlStreamReader::StartElement){
+   if(++depth>2)return fail(e,"Nested translation elements are not allowed.");
+   if(!rootSeen){rootSeen=true;if(r.name()!=QLatin1String("resources"))return fail(e,"Invalid translation root.");continue;}
+   if(r.name()!=QLatin1String("string"))return fail(e,"Unknown translation element.");
+   QString key=r.attributes().value("name").toString(),value;
+   if(key.isEmpty()||key.size()>128||++count>4096)return fail(e,"Invalid translation key or count.");
+   // Read manually so DTD/entity tokens cannot hide inside readElementText().
+   while(!r.atEnd()){
+    token=r.readNext();
+    if(token==QXmlStreamReader::EndElement){--depth;break;}
+    if(token==QXmlStreamReader::Characters)value+=r.text();
+    else if(token!=QXmlStreamReader::Comment)return fail(e,"Invalid translation content.");
+    if(value.size()>16384)return fail(e,"Translation value is too long.");
+   }
+   if(!value.isEmpty())tmp[key]=value;
+  }else if(token==QXmlStreamReader::EndElement)--depth;
+ }
+ if(r.hasError()||!rootSeen||depth)return fail(e,"Invalid translation XML.");
+ out=tmp;return true;
 }
 bool Strings::load(const QString &root,const QString &locale,QString *e){
  base.clear();local.clear();if(!parse(root+"/values/strings.xml",base,e))return false;
@@ -132,6 +191,29 @@ bool validateQss(const QString &s,QString *e){
  }
  if(comment||!quote.isNull()||braces||parens||!outside.trimmed().isEmpty())return fail(e,"Incomplete stylesheet.");
  return true;
+}
+bool pluginPathAllowed(const QString &path,const QString &directory){
+ QFileInfo file(path),dir(directory);
+ if(!file.isAbsolute()||!dir.isAbsolute()||!file.isFile()||!dir.isDir()||file.isSymLink()||dir.isSymLink())return false;
+#ifdef Q_OS_WIN
+ const Qt::CaseSensitivity cs=Qt::CaseInsensitive;
+#else
+ const Qt::CaseSensitivity cs=Qt::CaseSensitive;
+#endif
+ QString absoluteDir=QDir::cleanPath(dir.absoluteFilePath()),canonicalDir=dir.canonicalFilePath();
+ // Comparing the full canonical path also rejects junctions or symlink ancestors.
+ return !canonicalDir.isEmpty()&&absoluteDir.compare(canonicalDir,cs)==0
+  &&file.absolutePath().compare(absoluteDir,cs)==0
+  &&file.canonicalFilePath().compare(QDir::cleanPath(file.absoluteFilePath()),cs)==0
+  &&file.size()>0&&file.size()<=128*1024*1024;
+}
+bool pluginManifestValid(const QJsonObject &metadata){
+ if(QJsonDocument(metadata).toJson(QJsonDocument::Compact).size()>16384)return false;
+ QJsonObject m=metadata["MetaData"].toObject();
+ QString name=m["name"].toString();
+ return metadata["IID"].toString()=="xyz.chararom.BunnyPadPlugin/1.0"
+  &&m["api"].toInt()==1&&!name.trimmed().isEmpty()&&name.size()<=128
+  &&!name.contains(QChar(0));
 }
 QString hashFile(const QString &path,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly)){fail(e,f.errorString());return QString();}

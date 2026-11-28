@@ -66,6 +66,54 @@ private slots:
  }
  void pins(){QTemporaryDir d;QString p=d.path()+"/plugin",e;QSettings s(d.path()+"/trust.ini",QSettings::IniFormat);QVERIFY(bp::atomicWrite(p,"one",&e));QVERIFY(!bp::trusted(s,p));bp::trust(s,p,bp::hashFile(p));QVERIFY(bp::trusted(s,p));QVERIFY(bp::atomicWrite(p,"two",&e));QVERIFY(!bp::trusted(s,p));}
  void stylesheets(){QString e;QVERIFY(bp::validateQss("QWidget { color: red; background: qlineargradient(x1:0, stop:0 red); }",&e));QVERIFY(bp::validateQss("/* only comment */",&e));QVERIFY(!bp::validateQss("QWidget {",&e));QVERIFY(!bp::validateQss("QWidget { nonsense }",&e));QVERIFY(!bp::validateQss("QWidget { color: red; } trailing",&e));QVERIFY(!bp::validateQss("/* never closed",&e));}
+ void translationLimits(){
+  QTemporaryDir dir;QDir().mkpath(dir.path()+"/values");QString p=dir.path()+"/values/strings.xml",error;
+  QList<QByteArray> bad;
+  bad<<QByteArray("<!DOCTYPE resources [<!ENTITY x 'expanded'>]><resources><string name='x'>&x;</string></resources>")
+   <<QByteArray("<!DOCTYPE resources SYSTEM 'file:///etc/passwd'><resources/>")
+   <<QByteArray("<resources><string name='x'><nested/></string></resources>")
+   <<QByteArray("<resources><unknown/></resources>")
+   <<QByteArray("<wrong/>")
+   <<QByteArray(1024*1024+1,'x')
+   <<QByteArray("<resources><string name='x'>")+QByteArray(16385,'x')+"</string></resources>";
+  foreach(QByteArray bytes,bad){QVERIFY(bp::atomicWrite(p,bytes,&error));bp::Strings strings;QVERIFY2(!strings.load(dir.path(),"en",&error),bytes.left(100).constData());}
+ }
+ void privateRecovery(){
+  QTemporaryDir dir;bp::Document d;d.text="private";QString p=dir.path()+"/session",error;
+  QVERIFY(bp::atomicWrite(p,"old",&error));QVERIFY(QFile::setPermissions(p,QFile::ReadOwner|QFile::WriteOwner|QFile::ReadGroup|QFile::ReadOther));
+  QVERIFY(bp::saveSession(p,d,&error));
+#ifdef Q_OS_UNIX
+  QFile::Permissions bits=QFileInfo(p).permissions();
+  QVERIFY(!(bits&(QFile::ReadGroup|QFile::WriteGroup|QFile::ExeGroup|QFile::ReadOther|QFile::WriteOther|QFile::ExeOther)));
+#endif
+ }
+ void pluginPaths(){
+  QTemporaryDir dir;QString error,root=dir.path()+"/plugins";QVERIFY(QDir().mkpath(root));QString p=root+"/module.so";
+  QVERIFY(bp::atomicWrite(p,"binary",&error));QVERIFY(bp::pluginPathAllowed(p,root));
+  QVERIFY(!bp::pluginPathAllowed("module.so",root));QVERIFY(!bp::pluginPathAllowed(p,dir.path()));
+#ifdef Q_OS_UNIX
+  QString link=dir.path()+"/alias";QVERIFY(QFile::link(root,link));
+  QVERIFY(!bp::pluginPathAllowed(link+"/module.so",link));
+  QString outside=dir.path()+"/outside";QVERIFY(bp::atomicWrite(outside,"binary",&error));
+  QVERIFY(QFile::link(outside,root+"/escape.so"));QVERIFY(!bp::pluginPathAllowed(root+"/escape.so",root));
+#endif
+  QJsonObject meta;meta["IID"]="invalid";QVERIFY(!bp::pluginManifestValid(meta));
+  meta["padding"]=QString(16385,'x');QVERIFY(!bp::pluginManifestValid(meta));
+ }
+ void boundedFuzz(){
+  QTemporaryDir dir;QDir().mkpath(dir.path()+"/values");QString p=dir.path()+"/values/strings.xml",error;
+  quint32 state=0x42b00;
+  for(int trial=0;trial<512;++trial){
+   QByteArray b;int n=trial%257;
+   for(int j=0;j<n;++j){state=state*1664525u+1013904223u;b.append(char(state>>24));}
+   if(trial%3==0)b.prepend(QByteArray::fromHex("fffe"));
+   bp::Document d;
+   if(bp::decode(b,d,&error)){QByteArray encoded;if(bp::encode(d,encoded,&error)){bp::Document back;QVERIFY(bp::decode(encoded,back,&error));QCOMPARE(back.text,d.text);}}
+   QByteArray xml=trial%2?b:QByteArray("<resources><string name='x'>")+b+"</string></resources>";
+   QVERIFY(bp::atomicWrite(p,xml,&error));bp::Strings strings;strings.load(dir.path(),"en",&error);
+   bp::scanBinary(b);
+  }
+ }
  void scannerInvalid(){QVERIFY(!bp::scanBinary("MZbad").valid);QVERIFY(!bp::scanBinary("unknown").valid);for(int i=0;i<128;++i)bp::scanBinary(QByteArray(i,'\xff'));}
  void scannerPe(){
   QByteArray b(1024,0);b.replace(0,2,"MZ");

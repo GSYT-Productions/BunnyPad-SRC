@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The BunnyPad Contributors
 #include "window.h"
+#include "dllpolicy.h"
 int main(int argc,char **argv){
+ if(!restrictDllSearch())return 3;
+ qunsetenv("QT_PLUGIN_PATH");qunsetenv("QT_QPA_PLATFORM_PLUGIN_PATH");
  // Do not search the working/document directory for Qt platform or image plugins.
  #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
  QCoreApplication::setLibraryPaths(QStringList()<<QLibraryInfo::path(QLibraryInfo::PluginsPath));

@@ -333,13 +333,13 @@ void Window::loadPlugins(){
 }
 bool Window::enablePlugin(const QString &path,bool interactive){
  QFileInfo info(path);
- if(QFileInfo(pluginDir()).isSymLink()||info.isSymLink()||info.absolutePath()!=QDir(pluginDir()).absolutePath())return false;
+ if(!bp::pluginPathAllowed(path,pluginDir()))return false;
  if(!QLibrary::isLibrary(path))return false;
  QString before=bp::hashFile(path);if(before.isEmpty())return false;
  QPluginLoader *loader=new QPluginLoader(info.absoluteFilePath(),this);
  QJsonObject meta=loader->metaData();
  QJsonObject manifest=meta["MetaData"].toObject();
- if(meta["IID"].toString()!=BunnyPadPlugin_iid||manifest["api"].toInt()!=1||manifest["name"].toString().isEmpty()){
+ if(!bp::pluginManifestValid(meta)){
   if(interactive)QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));delete loader;return false;
  }
  if(!bp::trusted(prefs,path)){
@@ -354,7 +354,7 @@ bool Window::enablePlugin(const QString &path,bool interactive){
   bp::trust(prefs,path,before);
  }
  // Recheck immediately before loading; native dependencies and same-user races cannot be sandboxed here.
- if(bp::hashFile(path)!=before){delete loader;return false;}
+ if(!bp::pluginPathAllowed(path,pluginDir())||bp::hashFile(path)!=before){delete loader;return false;}
  QObject *object=loader->instance();BunnyPadPlugin *plugin=qobject_cast<BunnyPadPlugin*>(object);
  if(!plugin||plugin->apiVersion()!=1){
   if(interactive)QMessageBox::warning(this,trKey("plugins"),loader->errorString());loader->unload();delete loader;return false;
@@ -382,8 +382,9 @@ void Window::pluginManager(){
   if(!enabled.isChecked()||!list.currentItem())return;
   QString p=list.currentItem()->data(Qt::UserRole).toString();
   // Approval applies next launch, avoiding duplicate actions / unloading running code.
+  if(!bp::pluginPathAllowed(p,pluginDir()))return;
   QString h=bp::hashFile(p);QPluginLoader loader(p);QJsonObject metadata=loader.metaData();
-  if(metadata["IID"].toString()!=BunnyPadPlugin_iid||metadata["MetaData"].toObject()["api"].toInt()!=1){QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));return;}
+  if(!bp::pluginManifestValid(metadata)){QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));return;}
   QFile f(p);if(!f.open(QIODevice::ReadOnly)||f.size()>128*1024*1024)return;
   bp::Scan scan=bp::scanBinary(f.readAll());f.close();
   QMessageBox w(QMessageBox::Warning,trKey("plugin_warning"),trKey("plugin_warning_text"),QMessageBox::Yes|QMessageBox::Cancel,this);w.setDefaultButton(QMessageBox::Cancel);w.setTextFormat(Qt::PlainText);
