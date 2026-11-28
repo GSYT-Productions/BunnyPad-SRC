@@ -1,0 +1,57 @@
+BunnyPad now has one native Qt Widgets codebase. The Qt6 edition follows the installed Qt6 toolchain, the regular Qt5 edition requires Qt5.15, and Legacy Edition targets the Qt5.6 API with C++11. Qt6 itself requires C++17. Python sources remain available unchanged beside this directory.
+
+On Linux, install a C++ compiler, CMake and the Qt development packages for Widgets, PrintSupport and Test. Qt6 also needs Core5Compat for QTextCodec. Debian package names are qtbase5-dev for Qt5, or qt6-base-dev and qt6-5compat-dev for Qt6.
+
+```sh
+cmake -S cpp -B build-qt5 -DBUNNYPAD_QT=5 -DCMAKE_BUILD_TYPE=Release
+cmake --build build-qt5
+ctest --test-dir build-qt5 --output-on-failure
+QT_QPA_PLATFORM=offscreen build-qt5/bunnypad --smoke-test
+
+cmake -S cpp -B build-qt6 -DBUNNYPAD_QT=6 -DCMAKE_BUILD_TYPE=Release
+cmake --build build-qt6
+ctest --test-dir build-qt6 --output-on-failure
+QT_QPA_PLATFORM=offscreen build-qt6/bunnypad --smoke-test
+```
+
+BUNNYPAD_QT=AUTO prefers Qt6 and otherwise uses Qt5.15. LEGACY allows Qt5.6 or newer and marks the application as Legacy Edition. Running LEGACY against Qt5.15 only checks that configuration, not the real Qt5.6 SDK or XP compatibility. The application deliberately avoids post-5.6 Qt5 APIs, including newer font-metric and text-editor conveniences. The project declares CMake 3.1 as its minimum, but the chosen modern Qt6 SDK may require a newer CMake.
+
+For an XP 32-bit build, use an actual Qt5.6.x MinGW 4.9.2 32-bit SDK and its matching compiler. Set QTDIR to that SDK directory and put the matching MinGW bin directory first on PATH. From the repository root, use an older-compatible CMake invocation.
+
+```bat
+mkdir build-legacy
+cd build-legacy
+cmake -G "MinGW Makefiles" -DBUNNYPAD_QT=LEGACY -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="%QTDIR%" ..\cpp
+mingw32-make
+bunnypad.exe
+```
+
+The Legacy executable requests the Windows 5.1 subsystem when built with MinGW. This is not enough by itself to make a modern compiler or modern Qt runtime XP compatible. Deploy the matching Qt5Core, Qt5Gui, Qt5Widgets and Qt5PrintSupport DLLs, the matching MinGW runtime DLLs, and platforms/qwindows.dll. Use the SDK's deployment tooling or a qt.conf appropriate for your installation. Only ship plugins compiled for the same architecture, Qt edition and compiler ABI. Test the resulting package on real XP before distributing it. Neither an actual Qt5.6 build nor XP execution has been verified here. Windows 2000 with an Extended Kernel is also unverified and is not a supported promise.
+
+The document core depends on QtCore, not QtWidgets. It detects and preserves UTF-8, UTF-8 BOM, UTF-16LE/BE BOM and Latin-1. UTF-16 without a BOM is not guessed. Internally text uses LF. Files containing mixed endings normalize to CRLF if any CRLF exists, otherwise CR if present, otherwise LF. Original mixed bytes are therefore not preserved. Decoded NUL characters and files over 16 MiB are rejected. Invalid BOM-marked data is rejected rather than guessed. Encoding conversion that loses Latin-1 characters is rejected. Save As or the Encoding menu can select UTF-8.
+
+Saving uses QSaveFile with direct-write fallback disabled, which writes a sibling temporary file and atomically replaces the destination. A save failure leaves the previous destination intact under the filesystem's normal atomic-replace guarantees. Saving through a symbolic link is refused; use Save As. This is not a promise against arbitrary storage failure or power loss. Recovery snapshots use an atomic JSON file in the application-data directory. A QLockFile prevents multiple windows from sharing that recovery slot. Recovery is best effort at the selected interval and may contain sensitive plaintext. Recent-file history can be cleared in its menu.
+
+The editor includes a line-number gutter, find/replace bar, optional regular-expression search, case matching, print/PDF export, persistent settings, font/wrap/status/toolbar controls, and recent files. Replacement text is literal, not a regular-expression replacement-template language. Replace All matches the original text before editing, so self-containing replacements and zero-width matches terminate. There are no tabs, syntax highlighter or background update downloader.
+
+Translation resources use res/values/strings.xml, res/values-de/strings.xml and res/values-es/strings.xml, loaded by QXmlStreamReader at runtime from the packaged resources. Missing or empty individual strings fall back to English. Preferences can override the system language and takes effect after restart. The supplied old German and Spanish TS files contained only unfinished empty translations. Their converted locale resources are consequently empty rather than invented translations. Add translated string elements using the English names and rebuild the resources. Archival legacy keys preserve the old source strings.
+
+Styles remain QSS files. Installation assets and embedded resources are pristine defaults. Missing individual assets are restored into the per-user application-data assets directory, including qss/stylesheet.qss and qss/old-default-stylesheet.qss. The active stylesheet is always the user assets/qss/stylesheet.qss. A missing file is restored even if the rest of the directory exists. Empty, unreadable, oversized or invalid QSS falls back to the installation default and then the embedded emergency default. Existing broken user content is left intact for inspection. Stylesheets must be UTF-8 and at most 256 KiB.
+
+Preferences provide Default, Classic, Light, Dark and System choices. Selecting one copies its QSS into the active user file. System uses the platform appearance rather than tracking an operating-system theme notification service. The customizer edits QSS directly, with color controls for the interface, editor, selection, gutter and accent, an editor font picker and live preview. Save updates only the active user stylesheet. Save as new user theme creates another QSS file in the user directory. Import and Export operate on QSS. Cancel restores the previous appearance. Reset copies the pristine install default back into the user file. The customizer never writes an installation stylesheet. Menubar rules are part of default QSS, and the floating toolbar still changes its FloatingWindow object name and repolishes immediately.
+
+Native plugins use the versioned interface in plugin.h and JSON metadata embedded by Q_PLUGIN_METADATA. The sample in sample/ adds an uppercase transformation. Copy its built shared library manually into the application-data plugins directory, not beside a document. Both the global plugin system and each plugin are disabled until explicitly enabled or approved. Inspect a module in Tools, Plugins, review its manifest, hash and heuristic warnings, approve its SHA-256 pin, and restart after enabling the system. Trusted modules then load automatically. A changed binary loses trust. Revoking trust or disabling the system takes effect after restart because already-running native code cannot be safely unloaded.
+
+The scanner reads PE import names and ELF dynamic-symbol tables without loading the module. It flags common network, process execution, registry, process injection and dynamic-loader names. Malformed or unsupported formats and unscanned delay imports are disclosed. A clean scan does not establish safety. Manifests are self-reported. Obfuscated calls, dependent libraries and same-user file races can evade this check. Native plugins have the full permissions of the application and are not sandboxed. Only the selected module is pinned, not its dependency graph. Plugin files and the plugin directory cannot be symbolic links. Document directories are never searched for BunnyPad modules. Launch with --safe-mode to skip native plugins if one causes trouble.
+
+The sample provides actions(), transform(), opened() and saved() hooks through API 1.0. The open/save hooks are notifications after successful operations. Action transformations operate on the current document and become undoable edits. Rebuild plugins separately for each Qt/compiler ABI. Keep Qt's own platform/image plugins and native plugin dependencies under your deployment's control as well.
+
+To reproduce the Linux comparison, build the two native directories above. Optionally configure build-legacy-check with BUNNYPAD_QT=LEGACY to include a clearly labelled compatibility configuration. Install PyQt5, PyQt6, requests, fpdf and distro in an isolated Python environment, then run the harness using that environment's interpreter.
+
+```sh
+python3 bench/run.py --runs 3 --python /path/to/venv/bin/python
+```
+
+The harness benchmarks the unchanged PyQt5/main.py and PyQt6/main.py as well as native builds. It supplies dialog inputs and hides the Python window before quitting so the exit-confirmation dialog is not timed. It does not replace the editor algorithms. All variants receive the same exact 1 MiB and 15 MiB UTF-8, UTF-16 and CRLF fixtures. Output includes raw and median CSVs, toolkit versions, first-paint startup, open/save/decode/find/replace times, idle RSS and peak RSS. Numbers are Linux offscreen measurements with warm filesystem cache, not XP measurements. Results and limitations are in REPORT.md.
+
+The original branding, reachable nested credits/snails and cake/momentum eggs, randomized About phrases and April 11 / September 15 exit eggs are retained. The credit dialogs include H34TW4V3 for the original encoding and line-ending work, Kat for this rewrite, and a CharaROM link. The source remains under Apache-2.0; Qt and its runtime dependencies retain their own licences.

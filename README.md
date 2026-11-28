@@ -41,3 +41,5 @@ teknixstuff - Debugging, assisting with try:except statements
 
 [![CodeQL](https://github.com/GSYT-Productions/BunnyPad-SRC/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/GSYT-Productions/BunnyPad-SRC/actions/workflows/github-code-scanning/codeql)
 [![pages-build-deployment](https://github.com/GSYT-Productions/BunnyPad-SRC/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/GSYT-Productions/BunnyPad-SRC/actions/workflows/pages/pages-build-deployment)
+
+The native C++ rewrite and build instructions are in [cpp/README.md](cpp/README.md). Its verification and Python comparison are in [cpp/REPORT.md](cpp/REPORT.md).
