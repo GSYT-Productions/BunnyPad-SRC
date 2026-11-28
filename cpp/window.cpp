@@ -523,12 +523,30 @@ void Window::preferences(){
  connect(&buttons,&QDialogButtonBox::accepted,&d,&QDialog::accept);connect(&buttons,&QDialogButtonBox::rejected,&d,&QDialog::reject);
  if(d.exec()==QDialog::Accepted){prefs.setValue("locale",lang.currentText());prefs.setValue("recovery_seconds",seconds.value());recoveryTimer.setInterval(seconds.value()*1000);applyTheme();if(setTabsPreference(tabsBox.isChecked()))QMessageBox::information(this,trKey("preferences"),trKey("tabs_restart"));}else{QString error;if(!previousBytes.isEmpty())bp::atomicWrite(activeQss(),previousBytes,&error);applyQss(previousQss);}
 }
+// User regexes need the same engine limits as plugin highlighting. Restrict
+// their subject too: a match limit alone is not a wall-clock limit across starts.
+static bool findPattern(const QString &query,bool regex,bool sensitive,int characters,
+                        QRegularExpression &re,QString &error){
+ if(query.size()>4096){error="Search pattern exceeds 4096 characters.";return false;}
+ QString pattern=QRegularExpression::escape(query);
+ if(regex){
+  if(query.size()>512||query.contains("(*")){
+   error="Regex exceeds 512 characters or contains unsupported control verbs.";return false;
+  }
+  if(characters>65537){error="Regex search is limited to 64 Ki characters. Use literal search for this document.";return false;}
+  pattern="(*LIMIT_MATCH=1000)(*LIMIT_RECURSION=64)"+query;
+ }
+ re=QRegularExpression(pattern);
+ if(!sensitive)re.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
+ if(!re.isValid()){error=re.errorString();return false;}
+ return true;
+}
 void Window::showFind(){findBar->show();query->setFocus();query->selectAll();}
 bool Window::find(bool backwards){
  if(query->text().isEmpty()){findState->clear();return false;}
- QRegularExpression re(regex->isChecked()?query->text():QRegularExpression::escape(query->text()));
- if(!caseSensitive->isChecked())re.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
- if(!re.isValid()){findState->setText(re.errorString());return false;}
+ QRegularExpression re;QString error;
+ if(!findPattern(query->text(),regex->isChecked(),caseSensitive->isChecked(),
+                 edit->document()->characterCount(),re,error)){findState->setText(error);return false;}
  QTextDocument::FindFlags flags;if(caseSensitive->isChecked())flags|=QTextDocument::FindCaseSensitively;if(backwards)flags|=QTextDocument::FindBackward;
  QTextCursor from=edit->textCursor();QTextCursor c=edit->document()->find(re,from,flags);
  if(c.isNull()){from.movePosition(backwards?QTextCursor::End:QTextCursor::Start);c=edit->document()->find(re,from,flags);}
@@ -538,9 +556,9 @@ bool Window::find(bool backwards){
 void Window::replaceOne(){
  // Replace the current match, not the next one; unrelated selections are never replaced.
  if(query->text().isEmpty())return;
- QRegularExpression re(regex->isChecked()?query->text():QRegularExpression::escape(query->text()));
- if(!caseSensitive->isChecked())re.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
- if(!re.isValid()){findState->setText(re.errorString());return;}
+ QRegularExpression re;QString error;
+ if(!findPattern(query->text(),regex->isChecked(),caseSensitive->isChecked(),
+                 edit->document()->characterCount(),re,error)){findState->setText(error);return;}
  QTextCursor c=edit->textCursor();QString selected=c.selectedText();selected.replace(QChar(0x2029),'\n');
  QRegularExpressionMatch m=re.match(selected);
  bool matches=c.hasSelection()&&m.hasMatch()&&m.capturedStart()==0&&m.capturedLength()==selected.size();
@@ -549,13 +567,22 @@ void Window::replaceOne(){
 }
 void Window::replaceAll(){
  if(query->text().isEmpty())return;
- QRegularExpression re(regex->isChecked()?query->text():QRegularExpression::escape(query->text()));
- if(!caseSensitive->isChecked())re.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
- if(!re.isValid()){findState->setText(re.errorString());return;}
+ QRegularExpression re;QString error;
+ if(!findPattern(query->text(),regex->isChecked(),caseSensitive->isChecked(),
+                 edit->document()->characterCount(),re,error)){findState->setText(error);return;}
  // Match original text once, apply edits backwards. Zero-width and self-containing replacements terminate.
  QString text=edit->toPlainText();QList<QPair<int,int> > matches;
+ QElapsedTimer budget;budget.start();qint64 resultSize=text.size();
  QRegularExpressionMatchIterator it=re.globalMatch(text);
- while(it.hasNext()){QRegularExpressionMatch m=it.next();matches.append(qMakePair(int(m.capturedStart()),int(m.capturedLength())));}
+ while(it.hasNext()){
+  QRegularExpressionMatch m=it.next();
+  resultSize+=qint64(replacement->text().size())-m.capturedLength();
+  if(matches.size()>=10000||resultSize>bp::MaxBytes||budget.elapsed()>250){
+   findState->setText("Replace All exceeds its match, output or time budget. No changes made.");return;
+  }
+  matches.append(qMakePair(int(m.capturedStart()),int(m.capturedLength())));
+ }
+ if(!it.isValid()){findState->setText("Regex matching failed or exceeded its engine budget. No changes made.");return;}
  QTextCursor c(edit->document());c.beginEditBlock();
  for(int i=matches.size()-1;i>=0;--i){c.setPosition(matches[i].first);c.setPosition(matches[i].first+matches[i].second,QTextCursor::KeepAnchor);c.insertText(replacement->text());}
  c.endEditBlock();findState->setText(QString::number(matches.size()));

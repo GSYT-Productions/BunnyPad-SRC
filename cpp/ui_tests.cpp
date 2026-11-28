@@ -184,6 +184,23 @@ private slots:
   w->regex->setChecked(true);w->query->setText("(?=a)");w->replacement->setText(".");w->replaceAll();QCOMPARE(w->edit->toPlainText(),QString(".a.a.a.a"));
   w->query->setText("[");QString before=w->edit->toPlainText();w->replaceAll();QCOMPARE(w->edit->toPlainText(),before);QVERIFY(!w->findState->text().isEmpty());
  }
+ void hostileFindAndReplace(){
+  w->regex->setChecked(true);w->query->setText("(a+)+$");
+  QString text=QString(4000,'a')+"!";w->edit->setPlainText(text);
+  QElapsedTimer clock;clock.start();QVERIFY(!w->find());w->replaceAll();
+  QVERIFY(clock.elapsed()<2000);QCOMPARE(w->edit->toPlainText(),text);
+  w->query->setText("(*LIMIT_MATCH=999999999)(a+)+$");QVERIFY(!w->find());
+  QVERIFY(w->findState->text().contains("control verbs"));
+  w->query->setText("a");w->edit->setPlainText(QString(65537,'a'));QVERIFY(!w->find());
+  QVERIFY(w->findState->text().contains("64 Ki"));
+  w->regex->setChecked(false);w->replacement->setText("xx");
+  text=QString(10001,'a');w->edit->setPlainText(text);w->replaceAll();
+  QCOMPARE(w->edit->toPlainText(),text);QVERIFY(w->findState->text().contains("No changes"));
+  text=QString(600,'a');w->edit->setPlainText(text);w->replacement->setText(QString(32767,'x'));
+  w->replaceAll();QCOMPARE(w->edit->toPlainText(),text);
+  w->query->setText("(*not a verb");w->edit->setPlainText("(*not a verb");
+  w->edit->moveCursor(QTextCursor::Start);QVERIFY(w->find()); // literal remains literal
+ }
  void openSaveRecovery(){
   QTemporaryDir dir;QString path=dir.path()+"/doc",error;QByteArray bytes=QByteArray::fromHex("fffe61000d000a006200");
   QVERIFY(bp::atomicWrite(path,bytes,&error));QVERIFY(w->open(path));QVERIFY(w->cur->doc.text.isEmpty());QCOMPARE(w->cur->doc.encoding,QString("utf-16-le"));QVERIFY(w->save());QFile f(path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),bytes);
