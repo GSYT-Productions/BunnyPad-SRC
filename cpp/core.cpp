@@ -61,10 +61,21 @@ static bool encodeTo(const Document &d,const std::function<bool(const QByteArray
   int count=qMin(chunk,int(d.text.size()-at));
   // Keep pairs together, including codecs that do not buffer a high surrogate.
   if(at+count<d.text.size()&&d.text.at(at+count-1).isHighSurrogate())--count;
-  QString text=d.text.mid(at,count);at+=count;
-  if(text.contains(QChar(0)))return fail(e,"Binary NUL characters are not supported.");
-  if(d.ending!="\n")text.replace("\n",d.ending);
-  QByteArray b=converter->fromUnicode(text.constData(),text.size(),&state);
+  const QChar *input=d.text.constData()+at;at+=count;
+  for(int i=0;i<count;++i)if(input[i].isNull())return fail(e,"Binary NUL characters are not supported.");
+  // LF needs no copied QString. Other endings expand in one linear pass,
+  // never repeated QString replacement/memmove for each newline.
+  QString converted;
+  if(d.ending!="\n"){
+   converted.resize(count*(d.ending=="\r\n"?2:1));
+   QChar *out=converted.data();int used=0;
+   for(int i=0;i<count;++i){
+    if(input[i]=='\n'){out[used++]='\r';if(d.ending=="\r\n")out[used++]='\n';}
+    else out[used++]=input[i];
+   }
+   converted.resize(used);input=converted.constData();count=used;
+  }
+  QByteArray b=converter->fromUnicode(input,count,&state);
   if(state.invalidChars)return fail(e,"Encoding cannot represent the document. Choose UTF-8.");
   if(!emitBytes(b))return false;
  }
