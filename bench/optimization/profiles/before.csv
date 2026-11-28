@@ -1,0 +1,9 @@
+startup_first_paint,none,0,2081.092026,ms
+idle_rss,none,0,118396.000000,KiB
+decode,crlf,15728640,223.140777,ms
+open,crlf,15728640,1999.551331,ms
+save,crlf,15728640,419.254085,ms
+find,crlf,15728640,54.432127,ms
+replace_all,crlf,15728640,357.056228,ms
+loaded_rss,crlf,15728640,297064.000000,KiB
+peak_rss,crlf,15728640,357660.000000,KiB

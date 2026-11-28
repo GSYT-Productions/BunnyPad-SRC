@@ -80,3 +80,52 @@ cb82a53 Restore per-user QSS assets and add live stylesheet customization
 189e728 Release stale document snapshots after open, save and recovery
 
 2b3e1e1 Handle safe-mode as an option rather than a document path
+
+
+The following performance, hardening and build-file follow-up was completed on November 28, 2026, after the original report above. The earlier tables are preserved as historical results, not silently replaced. All work remained local on cpp-rewrite.
+
+Valgrind Massif identified large avoidable conversion allocations, including a full QString copy during CRLF substitution and an oversized whole-file UTF-8 byte buffer. Before/after profiles and ms_print output are retained in bench/optimization/profiles. For the same 15 MiB CRLF GUI scenario, maximum sampled heap including allocator overhead fell from 290,903,704 to 260,431,808 bytes. That measures instrumented heap, not native RSS or native timing.
+
+Saves now encode bounded 32,768-character chunks directly into the atomic temporary file, converting line endings while assembling each chunk. Codec state persists across chunks, surrogate pairs are not split, and BOM/encoding-error behavior is tested. The standalone encode API uses the same encoder. BOM decoding uses an offset rather than copying the input buffer, and newline normalization compacts the decoded QString in place. We did not replace the editor model, remove its toPlainText snapshot, or eliminate all whole-file open/verification buffers.
+
+Atomicity and durability were not traded for speed. Direct-write fallback remains disabled. Writes explicitly flush Qt buffers, sync the file descriptor with fsync or _commit before QSaveFile commit, and sync the containing directory after rename on POSIX. A directory-sync failure after rename reports that the replacement happened but durability could not be confirmed. Filesystems/devices can still fail or misreport persistence; power-cut behavior was not tested. Python still performs its original direct write, so its save numbers are not an equivalent atomic-durable workload.
+
+The fresh-process comparison below uses three runs per variant and file, identical fixtures and correctness assertions, warm filesystem cache, and the same original Python applications. Each process executes the full decode/open/save/find/replace scenario for exactly one file. Peak RSS is the process lifetime high-water mark for that scenario, not save-only allocation. Raw rows, medians and metadata are retained in bench/optimization/before and bench/optimization/final. The intermediate after directory records the streaming optimization before the later hardening changes. Toolkit differences from the original report still apply. Shared-host scheduling creates substantial timing variability; these small samples are observations, not guaranteed speedups.
+
+| Edition and 15 MiB input | Before save ms | Final save ms | Before peak MiB | Final peak MiB |
+|---|---|---|---|---|
+| C++ Qt6, utf8 | 177.05 | 106.84 | 297.70 | 267.87 |
+| C++ Qt6, utf16 | 125.74 | 82.64 | 194.35 | 179.43 |
+| C++ Qt6, crlf | 263.75 | 164.85 | 281.55 | 266.53 |
+| C++ Qt5.15, utf8 | 173.87 | 120.42 | 288.78 | 258.31 |
+| C++ Qt5.15, utf16 | 126.55 | 80.59 | 160.71 | 159.79 |
+| C++ Qt5.15, crlf | 242.54 | 180.83 | 272.78 | 257.15 |
+| Legacy configuration on Qt5.15, utf8 | 234.62 | 106.92 | 288.88 | 258.40 |
+| Legacy configuration on Qt5.15, utf16 | 111.41 | 68.24 | 160.54 | 159.70 |
+| Legacy configuration on Qt5.15, crlf | 268.46 | 153.92 | 272.83 | 257.27 |
+
+| Fresh 15 MiB input | Final C++ Qt6 save ms | Final Python Qt6 save ms | Final C++ peak MiB | Final Python peak MiB |
+|---|---|---|---|---|
+| utf8 | 106.84 | 126.63 | 267.87 | 224.73 |
+| utf16 | 82.64 | 68.59 | 179.43 | 168.48 |
+| crlf | 164.85 | 128.81 | 266.53 | 233.22 |
+
+The fresh-run results improve native save time and memory compared with its own baseline, but do not show a universal win over Python. Native peak RSS remains higher, and UTF-16/CRLF saves remain slower than Python in the final Qt6 sample. The original all-six-files-per-process harness was also rerun with three processes per edition. Those unmodified cumulative semantics are recorded separately in bench/optimization/final-cumulative. Final Qt6 cumulative 15 MiB saves were 104.90 ms UTF-8, 75.22 ms UTF-16 and 144.02 ms CRLF, versus Python 87.43, 60.66 and 86.83 ms. Final maximum cumulative peak was 290.73 MiB native and 234.25 MiB Python. Do not compare cumulative maxima directly to the fresh-file peaks above.
+
+The subsequent hardening pass applies compiler-probed stack protection, optimized Linux _FORTIFY_SOURCE=2, debug libstdc++ assertions, Linux PIE/RELRO/immediate binding/non-executable stack, and supported Windows image mitigations. ELF output was inspected for PIE, GNU_RELRO, BIND_NOW and non-executable stack. MinGW linker options are probed rather than presumed present. High-entropy ASLR is requested only for 64-bit non-Legacy MinGW targets; 32-bit Legacy retains subsystem 5.1. MSVC uses its corresponding stack/image flags. The available i686 MinGW compiler was version 13, not 4.9. GCC 4.9 documents strong stack protection, but neither actual MinGW 4.9 builds nor MSVC builds were performed.
+
+Windows runtime DLL policy resolves newer APIs dynamically. Where SetDefaultDllDirectories works, searches are restricted to the application directory and System32. Otherwise SetDllDirectoryW with an empty path removes the current working directory when available. The fallback is available from XP SP1 and still leaves PATH searching; XP RTM or an unmodified Windows 2000 installation may have neither function. This runs after process startup and cannot protect the executable's initial imports. Qt plugin-path environment overrides are removed before QApplication and Qt plugin search is restricted as before. These are reductions in DLL planting exposure, not a sandbox or a claim that every legacy loader/dependency is safe.
+
+Approved native plugins must resolve to an absolute canonical direct child of the dedicated plugin directory. Symlinks and ancestor redirects are rejected, binary size is limited before hashing/metadata inspection, manifests are bounded and their name/IID/API validated, and the path is rechecked before load. Existing hash approval and warnings remain. Shared-library dependencies are not pinned, native code retains the user's privileges, heuristic import scanning can miss malicious behavior, and same-user replacement races are not fully eliminated.
+
+Translation XML is limited to 1 MiB, 4,096 strings, bounded keys/values and shallow resources/string nesting. DTD and entity-reference tokens are rejected. QSS retains its pre-read byte bound and structural validation. Recovery files are owner-read/write-only on POSIX; Windows uses an explicit protected owner-only DACL, exclusive sibling-temporary creation, FlushFileBuffers and write-through replacement. The standalone Windows helper and dynamic DLL policy were cross-compiled with XP API definitions, and PE subsystem/imports were inspected. No full Windows Qt executable or XP runtime was available, so Windows behavior and actual Qt5.6 compatibility remain unverified.
+
+Regression tests cover every supported encoding with every line ending, emoji/surrogate chunk boundaries, mixed CRLF input, BOM-only files, late unrepresentable characters, NUL/oversize failures and preservation of the existing destination after a failed streamed save. Parser/plugin tests cover malicious XML, structural/size bounds, redirected plugin directories and pin changes. A deterministic 512-case fuzz-style loop exercises decoders, XML and binary import inspection. Recovery testing also caught and fixed rejection of unsaved emoji when the chosen document encoding was Latin-1; recovery now preserves that text independently of whether the selected final-save encoding can represent it.
+
+The final Qt6, Qt5.15 and Legacy-configuration builds each passed both core and UI CTest targets. Final Debug Qt5 and Qt6 ASan/UBSan builds passed both targets with no sanitizer reports. Leak detection was disabled because the system Qt/platform stack is not instrumented; this is not a leak-free claim. The Legacy run still uses installed Qt5.15, not Qt5.6. Qt6 requires C++17; the Qt5 and Legacy code paths retain C++11.
+
+Build-file cleanup keeps CMake minimum 3.1 and moves variant selection into cpp/cmake/Variants.cmake and hardening into cpp/cmake/Hardening.cmake. The main CMakeLists.txt now has short section comments and sorted one-source-per-line lists. The three native configurations were rebuilt after this refactor. Modern installed CMake was used, so execution with CMake 3.1 itself is not independently tested.
+
+The follow-up implementation commits are 94b033f for streaming performance and harness changes, 654da28 for toolchain hardening, bf4b736 for parser/plugin/DLL and durability protections, 87a5775 for build readability, d07a932 for Windows private recovery files, and 6de6198 for encoding-independent recovery. Each is a separate local commit by Kat <kat@chararom.xyz>. A final report/results commit follows them.
+
+Checked platform references include https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories and https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setdlldirectoryw for DLL policy, https://man7.org/linux/man-pages/man1/ld.1.html for PE linker mitigation support, and https://gcc.gnu.org/onlinedocs/gcc-4.9.0/gcc/Optimize-Options.html for GCC 4.9 stack protection. XP compatibility is an intended target, not a verified result of this pass.

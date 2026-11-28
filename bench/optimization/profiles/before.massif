@@ -1,0 +1,2094 @@
+desc: --massif-out-file=bench/optimization/profiles/before.massif
+cmd: build-qt6/bunnypad_bench /tmp/bp-profile
+time_unit: i
+#-----------
+snapshot=0
+#-----------
+time=0
+mem_heap_B=0
+mem_heap_extra_B=0
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=1
+#-----------
+time=34420659
+mem_heap_B=413601
+mem_heap_extra_B=66423
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=2
+#-----------
+time=90505933
+mem_heap_B=2123660
+mem_heap_extra_B=131732
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=3
+#-----------
+time=146629475
+mem_heap_B=7464012
+mem_heap_extra_B=134868
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=4
+#-----------
+time=193666709
+mem_heap_B=10605116
+mem_heap_extra_B=136556
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=5
+#-----------
+time=244125246
+mem_heap_B=13770494
+mem_heap_extra_B=137498
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=6
+#-----------
+time=306446612
+mem_heap_B=19018506
+mem_heap_extra_B=139950
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=7
+#-----------
+time=344386862
+mem_heap_B=22227274
+mem_heap_extra_B=144974
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=8
+#-----------
+time=373668490
+mem_heap_B=24268024
+mem_heap_extra_B=145120
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=9
+#-----------
+time=417594626
+mem_heap_B=27349870
+mem_heap_extra_B=190330
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=10
+#-----------
+time=454849024
+mem_heap_B=44166620
+mem_heap_extra_B=196500
+mem_stacks_B=0
+heap_tree=detailed
+n3: 44166620 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n22: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FCC5: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FD96: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FE67: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FF24: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130029: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1300E2: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1301A6: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1302A7: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130354: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130409: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1304B6: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130563: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130610: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130795: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x13084E: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130912: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130C23: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131A77: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131BD4: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131C7C: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131D24: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131DCD: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n2: 17011577 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 233885 in 135 places, all below massif's threshold (1.00%)
+ n0: 1502851 in 785 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=11
+#-----------
+time=493192619
+mem_heap_B=75625692
+mem_heap_extra_B=200612
+mem_stacks_B=0
+heap_tree=detailed
+n3: 75625692 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 48468921 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 31495486 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 31469858 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 31469858 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n1: 31457300 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25628 in 25 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 195743 in 134 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n22: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FCC5: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FD96: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FE67: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x12FF24: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130029: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1300E2: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1301A6: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1302A7: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130354: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130409: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x1304B6: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130563: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130610: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130795: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x13084E: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130912: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x130C23: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131A77: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131BD4: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131C7C: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131D24: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n1: 1048576 0x131DCD: Window::menus() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+              n1: 1048576 0x14229E: Window::Window() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+               n0: 1048576 0x123993: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n0: 1504579 in 788 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=12
+#-----------
+time=791111034
+mem_heap_B=75625670
+mem_heap_extra_B=200594
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=13
+#-----------
+time=848965083
+mem_heap_B=107082994
+mem_heap_extra_B=204630
+mem_stacks_B=0
+heap_tree=detailed
+n3: 107082994 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 79926223 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 62952788 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 62927158 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 62927158 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n1: 62914600 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 62914600 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 62914600 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 62914600 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 62914600 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 62914600 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 62914600 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 62914600 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 62914600 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 62914600 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 62914600 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 62914600 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 62914600 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 62914600 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 62914600 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25630 in 25 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 195743 in 134 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n0: 1504579 in 788 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=14
+#-----------
+time=1146883498
+mem_heap_B=107082972
+mem_heap_extra_B=204612
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=15
+#-----------
+time=1204735209
+mem_heap_B=107082972
+mem_heap_extra_B=204612
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=16
+#-----------
+time=1502655988
+mem_heap_B=107082972
+mem_heap_extra_B=204612
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=17
+#-----------
+time=1560520175
+mem_heap_B=140638290
+mem_heap_extra_B=208798
+mem_stacks_B=0
+heap_tree=detailed
+n3: 140638290 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 113480855 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 62952884 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 62927158 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 62927158 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 62914600 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x1481D8: bp::read(QString const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x133EC0: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 31457300 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25726 in 25 places, all below massif's threshold (1.00%)
+  n2: 50332126 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n3: 50331652 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33554434 0x58AFE69: QIODevice::read(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x1481C3: bp::read(QString const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 33554434 0x133EC0: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+           n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 6 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 195845 in 134 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n0: 1505243 in 788 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=18
+#-----------
+time=1858438590
+mem_heap_B=140638268
+mem_heap_extra_B=208780
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=19
+#-----------
+time=1905275143
+mem_heap_B=141154925
+mem_heap_extra_B=208611
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=20
+#-----------
+time=1931661939
+mem_heap_B=141679221
+mem_heap_extra_B=208619
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=21
+#-----------
+time=1986237407
+mem_heap_B=142727813
+mem_heap_extra_B=208619
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=22
+#-----------
+time=2073720559
+mem_heap_B=143776421
+mem_heap_extra_B=208619
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=23
+#-----------
+time=2098992459
+mem_heap_B=144824997
+mem_heap_extra_B=208619
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=24
+#-----------
+time=2279586380
+mem_heap_B=146922141
+mem_heap_extra_B=212659
+mem_stacks_B=0
+heap_tree=detailed
+n6: 146922141 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 79926056 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 62952698 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 62927158 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 62927158 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 62914600 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x1481D8: bp::read(QString const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x133EC0: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 31457300 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25540 in 25 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 195666 in 134 places, all below massif's threshold (1.00%)
+ n2: 33730844 0x59BC935: QArrayData::reallocateUnaligned(QArrayData*, void*, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33559382 0x59A33EB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33559316 0x5994709: QString::append(QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33559316 0x59947BF: QString::append(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x537C757: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 33554434 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 33554434 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 33554434 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+           n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                    n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 4882 in 3 places, all below massif's threshold (1.00%)
+    n0: 0 in 2 places, all below massif's threshold (1.00%)
+   n0: 66 in 2 places, all below massif's threshold (1.00%)
+  n0: 171462 in 46 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n1: 4194288 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 4194288 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 4194288 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 4194288 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 4194288 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 4194288 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 4194288 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 4194288 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 4194288 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 4194288 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 4194288 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 4194288 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 4194288 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 4194288 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 4194288 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 4194288 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 4194288 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 4194288 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 4194288 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 4194288 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 4194288 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 4194288 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n1: 2097152 0x5391DF6: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 2097152 0x5388A5E: QTextDocumentPrivate::insert_string(int, unsigned int, unsigned int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 2097152 0x5389811: QTextDocumentPrivate::insert(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 2097152 0x537C990: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2097152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 2097152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 2097152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2097152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 2097152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 2097152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 2097152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 2097152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 2097152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 2097152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 2097152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 2097152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 2097152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 2097152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 2097152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 2097152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 2097152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 2097152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n0: 1321609 in 790 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=25
+#-----------
+time=2331711159
+mem_heap_B=149019293
+mem_heap_extra_B=216691
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=26
+#-----------
+time=2704119765
+mem_heap_B=153213581
+mem_heap_extra_B=216707
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=27
+#-----------
+time=2811566115
+mem_heap_B=157407885
+mem_heap_extra_B=216707
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=28
+#-----------
+time=3578818233
+mem_heap_B=165796461
+mem_heap_extra_B=212643
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=29
+#-----------
+time=3661179662
+mem_heap_B=165796461
+mem_heap_extra_B=212643
+mem_stacks_B=0
+heap_tree=detailed
+n6: 165796461 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 79926056 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 62952698 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 62927158 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 62927158 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 62914600 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x1481D8: bp::read(QString const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x133EC0: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 31457300 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25540 in 25 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 195666 in 134 places, all below massif's threshold (1.00%)
+ n2: 33730844 0x59BC935: QArrayData::reallocateUnaligned(QArrayData*, void*, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33559382 0x59A33EB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33559316 0x5994709: QString::append(QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33559316 0x59947BF: QString::append(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x537C757: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 33554434 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 33554434 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 33554434 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+           n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                    n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 4882 in 3 places, all below massif's threshold (1.00%)
+    n0: 0 in 2 places, all below massif's threshold (1.00%)
+   n0: 66 in 2 places, all below massif's threshold (1.00%)
+  n0: 171462 in 46 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n1: 16777152 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 16777152 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 16777152 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 16777152 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 16777152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 16777152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 16777152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 16777152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 16777152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 16777152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 16777152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 16777152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 16777152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 16777152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 16777152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 16777152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 16777152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 16777152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 16777152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n1: 8388608 0x5391DF6: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 8388608 0x5388A5E: QTextDocumentPrivate::insert_string(int, unsigned int, unsigned int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 8388608 0x5389811: QTextDocumentPrivate::insert(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 8388608 0x537C990: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 8388608 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 8388608 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 8388608 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 8388608 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 8388608 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 8388608 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 8388608 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 8388608 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 8388608 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 8388608 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 8388608 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 8388608 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 8388608 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 8388608 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 8388608 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 8388608 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 8388608 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 8388608 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n0: 1321609 in 790 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=30
+#-----------
+time=3664338325
+mem_heap_B=165802907
+mem_heap_extra_B=213621
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=31
+#-----------
+time=3814825711
+mem_heap_B=165802843
+mem_heap_extra_B=213613
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=32
+#-----------
+time=3849222395
+mem_heap_B=171416145
+mem_heap_extra_B=1124127
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=33
+#-----------
+time=3886419837
+mem_heap_B=187636945
+mem_heap_extra_B=3754575
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=34
+#-----------
+time=3919946747
+mem_heap_B=201892835
+mem_heap_extra_B=6066141
+mem_stacks_B=0
+heap_tree=detailed
+n8: 201892835 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 79926464 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 62952698 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 62927158 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 62927158 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 62914600 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x1481D8: bp::read(QString const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x133EC0: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 31457300 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25540 in 25 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 5 places, all below massif's threshold (1.00%)
+  n0: 196074 in 134 places, all below massif's threshold (1.00%)
+ n2: 33733722 0x59BC935: QArrayData::reallocateUnaligned(QArrayData*, void*, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33559382 0x59A33EB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33559316 0x5994709: QString::append(QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33559316 0x59947BF: QString::append(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x537C757: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 33554434 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 33554434 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 33554434 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+           n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                    n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 4882 in 3 places, all below massif's threshold (1.00%)
+    n0: 0 in 2 places, all below massif's threshold (1.00%)
+   n0: 66 in 2 places, all below massif's threshold (1.00%)
+  n0: 174340 in 47 places, all below massif's threshold (1.00%)
+ n1: 32188992 0x53DBCB0: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 32188992 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 32185824 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+    n1: 32185824 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+     n1: 32185824 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 32185824 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 32185824 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 32185824 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 32185824 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 32185824 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 32185824 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 32185824 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 32185824 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 32185824 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 32185824 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                  n1: 32185824 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 32185824 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 32185824 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                      n1: 32185824 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                       n1: 32185824 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 32185824 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 32185824 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                          n1: 32185824 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                           n1: 32185824 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                            n1: 32185824 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                             n1: 32185824 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                              n0: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n0: 3168 in 3 places, all below massif's threshold (1.00%)
+ n1: 25652192 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652192 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312192 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6400 in 1 place, below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n1: 16777152 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 16777152 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 16777152 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 16777152 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 16777152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 16777152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 16777152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 16777152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 16777152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 16777152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 16777152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 16777152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 16777152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 16777152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 16777152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 16777152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 16777152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 16777152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 16777152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n1: 8388608 0x5391DF6: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 8388608 0x5388A5E: QTextDocumentPrivate::insert_string(int, unsigned int, unsigned int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 8388608 0x5389811: QTextDocumentPrivate::insert(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 8388608 0x537C990: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 8388608 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 8388608 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 8388608 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 8388608 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 8388608 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 8388608 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 8388608 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 8388608 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 8388608 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 8388608 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 8388608 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 8388608 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 8388608 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 8388608 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 8388608 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 8388608 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 8388608 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 8388608 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n2: 2926344 0x536DB19: QRawFont::QRawFont() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 2926320 0x53BBA9A: QTextEngine::QTextEngine() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 2926272 0x53DBCBB: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n2: 2926272 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2925984 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2925984 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2925984 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 2925984 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2925984 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 2925984 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 2925984 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 2925984 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 2925984 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 2925984 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 2925984 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                n1: 2925984 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2925984 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                   n1: 2925984 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 2925984 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 2925984 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                      n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n1: 2925984 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 2925984 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 2925984 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                          n1: 2925984 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                           n1: 2925984 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                            n1: 2925984 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                             n1: 2925984 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                              n0: 2925984 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n0: 288 in 3 places, all below massif's threshold (1.00%)
+   n0: 48 in 1 place, below massif's threshold (1.00%)
+  n0: 24 in 1 place, below massif's threshold (1.00%)
+ n0: 2299361 in 793 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=35
+#-----------
+time=3952712773
+mem_heap_B=170532186
+mem_heap_extra_B=6064558
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=36
+#-----------
+time=4145360550
+mem_heap_B=204086711
+mem_heap_extra_B=6068601
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=37
+#-----------
+time=4147141804
+mem_heap_B=237641145
+mem_heap_extra_B=6072639
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=38
+#-----------
+time=4541754567
+mem_heap_B=237641145
+mem_heap_extra_B=6072639
+mem_stacks_B=0
+heap_tree=detailed
+n8: 237641145 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 115578766 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 67119920 0x5991ADE: QString::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n3: 67109000 0x5991CC3: QString::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n1: 33554434 0x5391444: QTextDocumentPrivate::plainText() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 33554434 0x5381097: QTextDocument::toPlainText() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x132FB9: Window::save(bool) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 33554434 0x126CE9: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+           n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+    n1: 33554434 0x5994EFF: QString::replace_helper(unsigned long*, long long, long long, QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x5997D2F: QString::replace(QChar const*, long long, QChar const*, long long, Qt::CaseSensitivity) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+      n1: 33554434 0x146A6C: bp::encode(bp::Document const&, QByteArray&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 33554434 0x149E83: bp::save(bp::Document const&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 33554434 0x133288: Window::save(bool) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 33554434 0x126CE9: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+    n0: 132 in 8 places, all below massif's threshold (1.00%)
+   n0: 10920 in 12 places, all below massif's threshold (1.00%)
+  n2: 31495794 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 31469858 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 31469858 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 31457300 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n0: 0 in 1 place, below massif's threshold (1.00%)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25936 in 27 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 6 places, all below massif's threshold (1.00%)
+  n0: 185360 in 141 places, all below massif's threshold (1.00%)
+ n2: 33736282 0x59BC935: QArrayData::reallocateUnaligned(QArrayData*, void*, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33559382 0x59A33EB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33559316 0x5994709: QString::append(QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33559316 0x59947BF: QString::append(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x537C757: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 33554434 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 33554434 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 33554434 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+           n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                    n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 4882 in 3 places, all below massif's threshold (1.00%)
+    n0: 0 in 2 places, all below massif's threshold (1.00%)
+   n0: 66 in 2 places, all below massif's threshold (1.00%)
+  n0: 176900 in 49 places, all below massif's threshold (1.00%)
+ n1: 32188992 0x53DBCB0: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 32188992 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 32185824 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+    n1: 32185824 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+     n1: 32185824 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 32185824 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 32185824 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 32185824 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 32185824 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 32185824 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 32185824 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 32185824 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 32185824 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 32185824 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 32185824 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                  n1: 32185824 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 32185824 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 32185824 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                      n1: 32185824 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                       n1: 32185824 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 32185824 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 32185824 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                          n1: 32185824 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                           n1: 32185824 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                            n1: 32185824 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                             n1: 32185824 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                              n0: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n0: 3168 in 3 places, all below massif's threshold (1.00%)
+ n1: 25652480 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 25652480 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312480 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6688 in 3 places, all below massif's threshold (1.00%)
+   n0: 2340000 in 2 places, all below massif's threshold (1.00%)
+ n1: 16777152 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 16777152 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 16777152 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 16777152 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 16777152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 16777152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 16777152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 16777152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 16777152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 16777152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 16777152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 16777152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 16777152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 16777152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 16777152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 16777152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 16777152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 16777152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 16777152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n1: 8388608 0x5391DF6: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 8388608 0x5388A5E: QTextDocumentPrivate::insert_string(int, unsigned int, unsigned int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 8388608 0x5389811: QTextDocumentPrivate::insert(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 8388608 0x537C990: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 8388608 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 8388608 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 8388608 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 8388608 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 8388608 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 8388608 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 8388608 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 8388608 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 8388608 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 8388608 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 8388608 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 8388608 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 8388608 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 8388608 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 8388608 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 8388608 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 8388608 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 8388608 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n2: 2926320 0x536DB19: QRawFont::QRawFont() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 2926320 0x53BBA9A: QTextEngine::QTextEngine() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 2926272 0x53DBCBB: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n2: 2926272 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2925984 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2925984 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2925984 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 2925984 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2925984 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 2925984 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 2925984 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 2925984 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 2925984 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 2925984 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 2925984 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                n1: 2925984 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2925984 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                   n1: 2925984 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 2925984 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 2925984 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                      n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n1: 2925984 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 2925984 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 2925984 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                          n1: 2925984 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                           n1: 2925984 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                            n1: 2925984 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                             n1: 2925984 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                              n0: 2925984 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n0: 288 in 3 places, all below massif's threshold (1.00%)
+   n0: 48 in 1 place, below massif's threshold (1.00%)
+  n0: 0 in 1 place, below massif's threshold (1.00%)
+ n0: 2392545 in 813 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=39
+#-----------
+time=4555517761
+mem_heap_B=284827063
+mem_heap_extra_B=6076641
+mem_stacks_B=0
+heap_tree=peak
+n8: 284827063 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n5: 162764684 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 67119920 0x5991ADE: QString::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n3: 67109000 0x5991CC3: QString::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n1: 33554434 0x5391444: QTextDocumentPrivate::plainText() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 33554434 0x5381097: QTextDocument::toPlainText() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x132FB9: Window::save(bool) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 33554434 0x126CE9: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+           n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+    n1: 33554434 0x5994EFF: QString::replace_helper(unsigned long*, long long, long long, QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x5997D2F: QString::replace(QChar const*, long long, QChar const*, long long, Qt::CaseSensitivity) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+      n1: 33554434 0x146A6C: bp::encode(bp::Document const&, QByteArray&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 33554434 0x149E83: bp::save(bp::Document const&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 33554434 0x133288: Window::save(bool) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 33554434 0x126CE9: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+    n0: 132 in 8 places, all below massif's threshold (1.00%)
+   n0: 10920 in 12 places, all below massif's threshold (1.00%)
+  n2: 47186785 0x59729D3: QByteArray::QByteArray(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n1: 47185938 0x59A7785: QUtf8::convertFromUnicode(QStringView) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 47185938 0x5996620: QString::toUtf8_helper(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 47185938 0x146DAF: bp::encode(bp::Document const&, QByteArray&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 47185938 0x149E83: bp::save(bp::Document const&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 47185938 0x133288: Window::save(bool) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 47185938 0x126CE9: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 47185938 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 47185938 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 47185938 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 47185938 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 47185938 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 47185938 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 47185938 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 47185938 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 47185938 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 47185938 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 47185938 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 47185938 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n0: 47185938 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 5 places, all below massif's threshold (1.00%)
+   n0: 847 in 10 places, all below massif's threshold (1.00%)
+  n2: 31495774 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 31469858 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 31469858 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 31457300 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n0: 0 in 1 place, below massif's threshold (1.00%)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25916 in 27 places, all below massif's threshold (1.00%)
+  n2: 16777692 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 16777218 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 16777218 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 6 places, all below massif's threshold (1.00%)
+  n0: 184513 in 140 places, all below massif's threshold (1.00%)
+ n2: 33736282 0x59BC935: QArrayData::reallocateUnaligned(QArrayData*, void*, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33559382 0x59A33EB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33559316 0x5994709: QString::append(QChar const*, long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 33559316 0x59947BF: QString::append(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 33554434 0x537C757: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 33554434 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 33554434 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 33554434 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 33554434 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 33554434 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+           n1: 33554434 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 33554434 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 33554434 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 33554434 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 33554434 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 33554434 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 33554434 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 33554434 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 33554434 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                    n1: 33554434 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 33554434 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n1: 33554434 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n0: 33554434 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 4882 in 3 places, all below massif's threshold (1.00%)
+    n0: 0 in 2 places, all below massif's threshold (1.00%)
+   n0: 66 in 2 places, all below massif's threshold (1.00%)
+  n0: 176900 in 49 places, all below massif's threshold (1.00%)
+ n1: 32188992 0x53DBCB0: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 32188992 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 32185824 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+    n1: 32185824 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+     n1: 32185824 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 32185824 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 32185824 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 32185824 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 32185824 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 32185824 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 32185824 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 32185824 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 32185824 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 32185824 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 32185824 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                  n1: 32185824 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n1: 32185824 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 32185824 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 32185824 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                      n1: 32185824 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                       n1: 32185824 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 32185824 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 32185824 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                          n1: 32185824 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                           n1: 32185824 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                            n1: 32185824 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                             n1: 32185824 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                              n0: 32185824 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n0: 3168 in 3 places, all below massif's threshold (1.00%)
+ n1: 25652480 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 25652480 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312480 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6688 in 3 places, all below massif's threshold (1.00%)
+   n0: 2340000 in 2 places, all below massif's threshold (1.00%)
+ n1: 16777152 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 16777152 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 16777152 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 16777152 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 16777152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 16777152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 16777152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 16777152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 16777152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 16777152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 16777152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 16777152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 16777152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 16777152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 16777152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 16777152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 16777152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 16777152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 16777152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n1: 8388608 0x5391DF6: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 8388608 0x5388A5E: QTextDocumentPrivate::insert_string(int, unsigned int, unsigned int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 8388608 0x5389811: QTextDocumentPrivate::insert(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 8388608 0x537C990: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 8388608 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 8388608 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 8388608 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 8388608 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 8388608 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 8388608 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 8388608 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 8388608 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 8388608 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 8388608 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 8388608 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 8388608 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 8388608 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 8388608 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 8388608 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 8388608 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 8388608 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 8388608 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n2: 2926320 0x536DB19: QRawFont::QRawFont() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n2: 2926320 0x53BBA9A: QTextEngine::QTextEngine() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 2926272 0x53DBCBB: QTextLayout::QTextLayout(QTextBlock const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n2: 2926272 0x53EE260: QTextBlock::layout() const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2925984 0x4C5A217: QPlainTextDocumentLayout::setTextWidth(double) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2925984 0x4C5E4C0: QPlainTextEdit::resizeEvent(QResizeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2925984 0x129157: Editor::resizeEvent(QResizeEvent*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+        n1: 2925984 0x4AB16C0: QWidget::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2925984 0x4B42229: QFrame::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 2925984 0x58D5F09: QCoreApplicationPrivate::sendThroughObjectEventFilters(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 2925984 0x4A6839F: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+            n1: 2925984 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 2925984 0x4AA5545: QWidgetPrivate::setGeometry_sys(int, int, int, int, bool) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+              n1: 2925984 0x4AA6536: QWidget::setGeometry(QRect const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+               n1: 2925984 0x4B3FDE0: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                n1: 2925984 0x4B40B55: QAbstractScrollArea::setViewportMargins(int, int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                 n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2925984 0x4C599E6: QPlainTextEdit::updateRequest(QRect const&, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                   n1: 2925984 0x4C62C9E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                    n1: 2925984 0x592413E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 2925984 0x4C8CA7B: QWidgetTextControl::updateRequest(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                      n1: 2925984 0x5923D9A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                       n1: 2925984 0x53302E8: QAbstractTextDocumentLayout::update(QRectF const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                        n1: 2925984 0x4C5ADA6: QPlainTextDocumentLayout::documentChanged(int, int, int) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                         n1: 2925984 0x5394CCD: QTextDocumentPrivate::finishEdit() (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+                          n1: 2925984 0x4C85F1A: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+                           n1: 2925984 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                            n1: 2925984 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+                             n1: 2925984 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                              n0: 2925984 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n0: 288 in 3 places, all below massif's threshold (1.00%)
+   n0: 48 in 1 place, below massif's threshold (1.00%)
+  n0: 0 in 1 place, below massif's threshold (1.00%)
+ n0: 2392545 in 813 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=40
+#-----------
+time=4596141722
+mem_heap_B=187318381
+mem_heap_extra_B=6069483
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=41
+#-----------
+time=4769418549
+mem_heap_B=220873199
+mem_heap_extra_B=6073609
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=42
+#-----------
+time=4925486938
+mem_heap_B=220873569
+mem_heap_extra_B=6073655
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=43
+#-----------
+time=4971386612
+mem_heap_B=220886895
+mem_heap_extra_B=6073633
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=44
+#-----------
+time=4998505138
+mem_heap_B=187322683
+mem_heap_extra_B=6069197
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=45
+#-----------
+time=5172214512
+mem_heap_B=220885911
+mem_heap_extra_B=6073033
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=46
+#-----------
+time=5209830003
+mem_heap_B=254440345
+mem_heap_extra_B=6077071
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=47
+#-----------
+time=5382981238
+mem_heap_B=254440375
+mem_heap_extra_B=6077081
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=48
+#-----------
+time=5418686317
+mem_heap_B=254440345
+mem_heap_extra_B=6077071
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=49
+#-----------
+time=5445406229
+mem_heap_B=119835955
+mem_heap_extra_B=10308605
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=50
+#-----------
+time=5447187595
+mem_heap_B=118129515
+mem_heap_extra_B=10031885
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=51
+#-----------
+time=5448968977
+mem_heap_B=116423075
+mem_heap_extra_B=9755165
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=52
+#-----------
+time=5450750355
+mem_heap_B=114716635
+mem_heap_extra_B=9478445
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=53
+#-----------
+time=5452531733
+mem_heap_B=113010195
+mem_heap_extra_B=9201725
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=54
+#-----------
+time=5454313083
+mem_heap_B=111303755
+mem_heap_extra_B=8925005
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=55
+#-----------
+time=5456094435
+mem_heap_B=109597315
+mem_heap_extra_B=8648285
+mem_stacks_B=0
+heap_tree=detailed
+n4: 109597315 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 65247640 0x59BC86C: QArrayData::allocate(QArrayData**, long long, long long, long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+  n2: 33554910 0x5972ADE: QByteArray::reallocData(long long, QArrayData::AllocationOption) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 33554436 0x5972DCA: QByteArray::resize(long long) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n3: 33554436 0x58AFD3F: QIODevice::readAll() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+     n1: 16777218 0x12686C: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n1: 16777218 0x126E84: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 16777218 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+       n1: 16777218 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 16777218 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 16777218 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 16777218 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777218 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777218 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+             n1: 16777218 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 16777218 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 16777218 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777218 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 16777218 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n0: 16777218 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+     n0: 0 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 7 places, all below massif's threshold (1.00%)
+   n0: 474 in 6 places, all below massif's threshold (1.00%)
+  n2: 31495832 0x5990CF3: QString::QString(long long, Qt::Initialization) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+   n2: 31469858 0x59A40E5: QUtf8::convertToUnicode(QByteArrayView, QStringConverterBase::State*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+    n2: 31469858 0x575415E: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core5Compat.so.6.4.2)
+     n2: 31457300 0x1477DD: bp::decode(QByteArray const&, bp::Document&, QString*) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n1: 31457300 0x126924: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+       n1: 31457300 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+        n1: 31457300 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+         n1: 31457300 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+          n1: 31457300 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 31457300 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 31457300 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+             n1: 31457300 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 31457300 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 31457300 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 31457300 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 31457300 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 31457300 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 31457300 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+      n0: 0 in 1 place, below massif's threshold (1.00%)
+     n0: 12558 in 1 place, below massif's threshold (1.00%)
+    n0: 0 in 1 place, below massif's threshold (1.00%)
+   n0: 25974 in 27 places, all below massif's threshold (1.00%)
+  n0: 196898 in 145 places, all below massif's threshold (1.00%)
+ n1: 25652480 0x5158C19: QImageData::create(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n3: 25652480 0x5158DF7: QImage::QImage(QSize const&, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n2: 23312480 0x5158E3D: QImage::QImage(int, int, QImage::Format) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 23305792 0x515BDBD: QImage::convertToFormat_helper(QImage::Format, QFlags<Qt::ImageConversionFlag>) const (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 23305792 0x5188193: QRasterPlatformPixmap::createPixmapForImage(QImage, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 23305792 0x518B97C: QRasterPlatformPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 23305792 0x5180309: QPixmap::fromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+        n1: 23305792 0x518039D: QPixmap::convertFromImage(QImage const&, QFlags<Qt::ImageConversionFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+         n1: 23305792 0x514B8EF: QPixmapIconEngine::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+          n2: 23305792 0x51458A8: QIcon::addFile(QString const&, QSize const&, QIcon::Mode, QIcon::State) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n2: 23299072 0x5145D2A: QIcon::QIcon(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 23068672 0x12E3DB: Window::action(QMenu*, QString const&, QKeySequence const&, std::function<void ()> const&, QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+             n0: 23068672 in 22 places, all below massif's threshold (1.00%)
+            n0: 230400 in 1 place, below massif's threshold (1.00%)
+           n0: 6720 in 1 place, below massif's threshold (1.00%)
+    n0: 6688 in 3 places, all below massif's threshold (1.00%)
+   n1: 2340000 0x972A4D9: ??? (in /usr/lib/x86_64-linux-gnu/qt6/plugins/platforms/libqoffscreen.so)
+    n1: 2340000 0x5208D36: QBackingStore::resize(QSize const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 2340000 0x4ABDC2E: QWidgetRepaintManager::paintAndFlush() (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+      n1: 2340000 0x4ABA559: QWidgetRepaintManager::sync(QWidget*, QRegion const&) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+       n1: 2340000 0x4AC216F: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 2340000 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+         n1: 2340000 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+          n1: 2340000 0x51B1BA6: QGuiApplicationPrivate::processExposeEvent(QWindowSystemInterfacePrivate::ExposeEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+           n1: 2340000 0x51F25CB: QWindowSystemInterface::sendWindowSystemEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+            n1: 2340000 0x55262B3: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+             n1: 2340000 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+              n1: 2340000 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+               n1: 2340000 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                n1: 2340000 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                 n1: 2340000 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                  n1: 2340000 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                   n0: 2340000 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+   n0: 0 in 1 place, below massif's threshold (1.00%)
+ n1: 16777152 0x53893D6: QTextDocumentPrivate::insert_block(int, unsigned int, int, int, QTextUndoCommand::Operation, int) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+  n1: 16777152 0x5389536: QTextDocumentPrivate::insertBlock(QChar, int, int, int, QTextUndoCommand::Operation) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+   n1: 16777152 0x5376DE5: QTextCursorPrivate::insertBlock(QTextBlockFormat const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+    n1: 16777152 0x537C7DE: QTextCursor::insertText(QString const&, QTextCharFormat const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+     n1: 16777152 0x537CABF: QTextCursor::insertText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+      n1: 16777152 0x538201B: QTextDocument::setPlainText(QString const&) (in /usr/lib/x86_64-linux-gnu/libQt6Gui.so.6.4.2)
+       n1: 16777152 0x4C85EEB: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+        n1: 16777152 0x134068: Window::open(QString const&) (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+         n1: 16777152 0x126AC2: BenchmarkHarness::run() (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+          n1: 16777152 0x592B729: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+           n1: 16777152 0x5916575: QObject::event(QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+            n1: 16777152 0x4A683AF: QApplicationPrivate::notify_helper(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Widgets.so.6.4.2)
+             n1: 16777152 0x58D8447: QCoreApplication::notifyInternal2(QObject*, QEvent*) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+              n1: 16777152 0x5A1B7AA: QTimerInfoList::activateTimers() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+               n1: 16777152 0x5AD3A28: ??? (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                n1: 16777152 0x6454634: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                 n1: 16777152 0x64B3BF6: ??? (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                  n1: 16777152 0x6453AD2: g_main_context_iteration (in /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0)
+                   n1: 16777152 0x5AD15EE: QEventDispatcherGlib::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                    n1: 16777152 0x58E29A2: QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                     n1: 16777152 0x58DB35D: QCoreApplication::exec() (in /usr/lib/x86_64-linux-gnu/libQt6Core.so.6.4.2)
+                      n0: 16777152 0x123A48: main (in /home/kit/bunnypad-cpp/build-qt6/bunnypad_bench)
+ n0: 1920043 in 836 places, all below massif's threshold (1.00%)
+#-----------
+snapshot=56
+#-----------
+time=5457875712
+mem_heap_B=624538
+mem_heap_extra_B=113534
+mem_stacks_B=0
+heap_tree=empty
