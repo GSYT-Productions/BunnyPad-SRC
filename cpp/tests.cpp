@@ -38,8 +38,8 @@ private slots:
   QTemporaryDir dir;QString error;bp::Document d;d.path=dir.path()+"/doc";
   QVERIFY(bp::atomicWrite(d.path,"original",&error));
   QList<bp::Document> bad;
-  d.encoding="latin-1";d.text=QString(65536,'a')+QString::fromUtf8("🐇");bad<<d;
-  d.encoding="utf-8";d.text=QString(65536,'a')+QChar(0);bad<<d;
+  d.encoding="latin-1";d.text=QString(524288,'a')+QString::fromUtf8("🐇");bad<<d;
+  d.encoding="utf-8";d.text=QString(524288,'a')+QChar(0);bad<<d;
   d.text=QString(bp::MaxBytes,'a')+"b";bad<<d;
   d.text="a";d.ending="wrong";bad<<d;
   foreach(const bp::Document &x,bad){
