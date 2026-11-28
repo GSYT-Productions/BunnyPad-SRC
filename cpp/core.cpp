@@ -20,7 +20,8 @@ bool decode(const QByteArray &bytes,Document &out,QString *e){
  if(b.startsWith("\xef\xbb\xbf")){d.encoding="utf-8-bom";offset=3;bom=true;}
  else if(b.startsWith("\xff\xfe")){d.encoding="utf-16-le";codec="UTF-16LE";offset=2;bom=true;}
  else if(b.startsWith("\xfe\xff")){d.encoding="utf-16-be";codec="UTF-16BE";offset=2;bom=true;}
- QTextCodec::ConverterState state;
+ // The outer BOM was already consumed. Preserve a leading U+FEFF in content.
+ QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
  d.text=QTextCodec::codecForName(codec)->toUnicode(b.constData()+offset,b.size()-offset,&state);
  if(state.invalidChars||state.remainingChars){
   if(bom)return fail(e,"Invalid encoded text.");

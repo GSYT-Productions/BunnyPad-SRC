@@ -48,6 +48,14 @@ private slots:
   QList<QByteArray> a;a<<QByteArray("hello\r\nworld")<<QByteArray("\xef\xbb\xbfhello")<<QByteArray::fromHex("fffe680069000d000a00")<<QByteArray::fromHex("feff00680069000d000a")<<QByteArray::fromHex("636166e9");
   foreach(QByteArray b,a){bp::Document d;QString e;QByteArray out;QVERIFY2(bp::decode(b,d,&e),qPrintable(e));QVERIFY(bp::encode(d,out,&e));QCOMPARE(out,b);}
  }
+ void repeatedBom(){
+  foreach(QByteArray bytes,QList<QByteArray>()<<QByteArray::fromHex("fffefffefffe61000d0061000d00ff00")<<QByteArray::fromHex("fefffeff0061")<<QByteArray::fromHex("efbbbfefbbbf61")){
+   bp::Document d,back;QByteArray encoded;QString error;
+   QVERIFY(bp::decode(bytes,d,&error));QVERIFY(d.text.startsWith(QChar(0xfeff)));
+   QVERIFY(bp::encode(d,encoded,&error));QCOMPARE(encoded,bytes);
+   QVERIFY(bp::decode(encoded,back,&error));QCOMPARE(back.text,d.text);
+  }
+ }
  void lineEndings(){foreach(QString ending,QStringList()<<"\n"<<"\r"<<"\r\n"){bp::Document d;QString e;QVERIFY(bp::decode(("a"+ending+"b").toUtf8(),d,&e));QCOMPARE(d.ending,ending);QCOMPARE(d.text,QString("a\nb"));}}
  void reject(){bp::Document d;QString e;QVERIFY(!bp::decode(QByteArray(bp::MaxBytes+1,'a'),d,&e));QVERIFY(!bp::decode(QByteArray("a\0b",3),d,&e));QVERIFY(!bp::decode(QByteArray::fromHex("fffe61"),d,&e));d.encoding="latin-1";d.text=QString::fromUtf8("🐇");QByteArray b;QVERIFY(!bp::encode(d,b,&e));}
  void chunkedRoundtrip(){
