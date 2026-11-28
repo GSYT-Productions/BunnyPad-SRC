@@ -13,6 +13,10 @@ int main(int argc,char **argv){
  Window w;w.show();
  QStringList args=app.arguments();
  if(args.contains("--smoke-test"))QTimer::singleShot(150,&app,SLOT(quit()));
- else if(args.size()>1)w.openArgument(args.at(1));
+ else for(int i=1;i<args.size();++i){
+  if(args.at(i)=="--safe-mode")continue;
+  if(args.at(i)=="--"){if(i+1<args.size())w.openArgument(args.at(i+1));break;}
+  w.openArgument(args.at(i));break;
+ }
  return app.exec();
 }
