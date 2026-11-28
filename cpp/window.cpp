@@ -92,7 +92,7 @@ void Window::menus(){
  action(view,"customize_theme",QKeySequence(),[this](){customizeTheme();});
  QMenu *t=menuBar()->addMenu(trKey("tools"));action(t,"downloads",QKeySequence(),[this](){downloads();});action(t,"plugins",QKeySequence(),[this](){pluginManager();});
  pluginMenu=t->addMenu(trKey("plugin_actions"));
- QMenu *h=menuBar()->addMenu(trKey("help"));action(h,"about",QKeySequence(),[this](){about();},"info");
+ QMenu *h=menuBar()->addMenu(trKey("help"));helpMenu=h;action(h,"about",QKeySequence(),[this](){about();},"info");
  action(h,"system_info",QKeySequence(),[this](){dialog(trKey("system_info"),QSysInfo::prettyProductName()+"\n"+QSysInfo::currentCpuArchitecture()+"\nQt "+qVersion()+"\n"+QCoreApplication::applicationDirPath());});
  action(h,"credits",QKeySequence(),[this](){credits();},"team");action(h,"cake",QKeySequence(),[this](){cake();},"cake");
  action(h,"support",QKeySequence(),[this](){support();},"support");
@@ -409,10 +409,17 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  plugins.append(plugin);
  QStringList names=plugin->actions();
  for(int i=0;i<names.size();++i){QAction *a=pluginMenu->addAction(manifest["name"].toString()+": "+names[i]);connect(a,&QAction::triggered,this,[this,plugin,i](){
+  BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(dynamic_cast<QObject*>(plugin));
+  if(tool){tool->runTool(i,edit->toPlainText(),this);return;}
   QString result=plugin->transform(i,edit->toPlainText());bp::Document d=doc;d.text=result;QByteArray b;QString error;
   if(!bp::encode(d,b,&error)){QMessageBox::warning(this,trKey("plugins"),error);return;}
   QTextCursor c(edit->document());c.select(QTextCursor::Document);c.insertText(result);
  });}
+ BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(object);
+ if(tool){QStringList help=tool->helpActions();for(int i=0;i<help.size();++i){
+  QAction *a=helpMenu->addAction(help[i]);
+  connect(a,&QAction::triggered,this,[this,tool,i](){tool->showHelp(i,this);});
+ }}
  return true;
 }
 void Window::pluginManager(){

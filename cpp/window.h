@@ -15,7 +15,7 @@ class Window:public QMainWindow {
  bp::Document doc;
  Editor *edit;
  QToolBar *tools;
- QMenu *recentMenu,*pluginMenu;
+ QMenu *recentMenu,*pluginMenu,*helpMenu;
  QWidget *findBar;
  QLineEdit *query,*replacement;
  QCheckBox *regex,*caseSensitive;
