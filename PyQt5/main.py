@@ -12,6 +12,7 @@ r"""
 import datetime, importlib, os, platform, subprocess, sys, textwrap, unicodedata, webbrowser, random, json, shutil, binascii
 
 from pathlib import Path
+from text_format import read_text, encode_text
 
 # Optional third-party libraries
 try:
@@ -1612,6 +1613,8 @@ class Notepad(QMainWindow):
 
         # --- File state and flags ---
         self.file_path = None
+        self.file_encoding = "utf-8"
+        self.line_ending = "\n"
         self.unsaved_changes_flag = False
         self.update_thread = None
 
@@ -1640,7 +1643,10 @@ class Notepad(QMainWindow):
         self.create_actions_and_menus()
         self.statusbar = QStatusBar(self)
         self.setStatusBar(self.statusbar)
-        self.statusbar.showMessage("Ready")
+        self.format_label = QLabel()
+        self.statusbar.addPermanentWidget(self.format_label)
+        self.textedit.cursorPositionChanged.connect(self.update_statusbar)
+        self.update_statusbar()
 
         # character map dock
         self.character_map = CharacterWidget()
@@ -1951,6 +1957,9 @@ class Notepad(QMainWindow):
         if not self.unsaved_changes_flag or self.warn_unsaved_changes():
             self.textedit.clear()
             self.file_path = None
+            self.file_encoding = "utf-8"
+            self.line_ending = "\n"
+            self.update_statusbar()
             self.unsaved_changes_flag = False
             self.setWindowTitle(self.tr("Untitled - ") + APP_NAME)
 
@@ -1967,50 +1976,18 @@ class Notepad(QMainWindow):
         self.statusBar().showMessage("Loading...")
         QApplication.processEvents()
         
-        CHUNK_SIZE = 64 * 1024  # 64 KB chunks
-        MAX_QTEXTEDIT_CHARS = 2_000_000  # ~2M chars to stay safe on 512MB RAM
-
         try:
-            self.textedit.clear()
-            total_chars = 0
-
-            with open(path, "rb") as f:
-                while True:
-                    chunk = f.read(CHUNK_SIZE)
-                    if not chunk:
-                        break
-
-                    try:
-                        text_chunk = chunk.decode("utf-8")
-                    except UnicodeDecodeError:
-                        text_chunk = chunk.decode("latin-1")
-
-                    # truncate chunk if necessary
-                    remaining = MAX_QTEXTEDIT_CHARS - total_chars
-                    if remaining <= 0:
-                        QMessageBox.warning(
-                            self,
-                            self.tr("File truncated"),
-                            self.tr(
-                                "This document is too large to be safely loaded and has been truncated "
-                                "to prevent memory exhaustion (CVE-2025-59418)."
-                            ),
-                        )
-                        break
-
-                    if len(text_chunk) > remaining:
-                        text_chunk = text_chunk[:remaining]
-
-                    # insert immediately
-                    self.textedit.moveCursor(QTextCursorEnd)
-                    self.textedit.insertPlainText(text_chunk)
-                    total_chars += len(text_chunk)
-
+            text, encoding, ending = read_text(path)
+            # Validate the complete document before replacing the current buffer.
+            self.textedit.setPlainText(text)
+            self.file_encoding = encoding
+            self.line_ending = ending
             self.file_path = path
             self.unsaved_changes_flag = False
             self.textedit.document().setModified(False)
             self.setWindowTitle(f"{os.path.basename(path)} - BunnyPad")
-            self.statusBar().showMessage("")  # clear status bar after loading
+            self.statusBar().showMessage("")
+            self.update_statusbar()
 
         except Exception as e:
             QMessageBox.critical(
@@ -2038,9 +2015,26 @@ class Notepad(QMainWindow):
         if not self.file_path:
             return self.save_file_as()
         try:
-            with open(self.file_path, "w", encoding="utf-8") as f:
-                f.write(self.textedit.toPlainText())
-                self.statusBar().showMessage("Saving file…", 2000)
+            encoding = self.file_encoding
+            text = self.textedit.toPlainText()
+            try:
+                data = encode_text(text, encoding, self.line_ending)
+            except UnicodeEncodeError:
+                answer = QMessageBox.question(
+                    self, self.tr("Convert to UTF-8?"),
+                    self.tr("Some characters cannot be saved in the original encoding. Save as UTF-8 instead?"),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return False
+                encoding = "utf-8"
+                data = encode_text(text, encoding, self.line_ending)
+            with open(self.file_path, "wb") as f:
+                f.write(data)
+            self.file_encoding = encoding
+            self.textedit.document().setModified(False)
+            self.update_statusbar()
             self.unsaved_changes_flag = False
             self.setWindowTitle(f"{os.path.basename(self.file_path)} - " + APP_NAME)
             self.statusBar().showMessage("Saved file!", 2000)
@@ -2056,8 +2050,12 @@ class Notepad(QMainWindow):
         if not path:
             return False
         # Append extension if needed
+        previous_path = self.file_path
         self.file_path = path
-        return self.save_file()
+        if self.save_file():
+            return True
+        self.file_path = previous_path
+        return False
 
     
     def closeEvent(self, event):
@@ -2144,7 +2142,8 @@ class Notepad(QMainWindow):
             cursor = self.textedit.textCursor()
             line = cursor.blockNumber() + 1
             col = cursor.columnNumber() + 1
-            self.statusbar.showMessage(f"Ln {line}, Col {col}", 5000)
+            ending = {"\n": "LF", "\r\n": "CRLF", "\r": "CR"}[self.line_ending]
+            self.format_label.setText(f"Ln {line}, Col {col} | {self.file_encoding.upper()} | {ending}")
         except Exception:
             pass
 
@@ -2322,14 +2321,21 @@ class Notepad(QMainWindow):
         self.statusBar().showMessage("Autosaved", 2000)
 
     def saveState(self, path: str):
-        state = {"last_file": path}
+        state = {"last_file": path, "encoding": self.file_encoding, "line_ending": self.line_ending}
         with open(STATE_FILE, "w") as f:
             json.dump(state, f)
 
     def loadState(self):
         if os.path.exists(STATE_FILE):
             with open(STATE_FILE, "r") as f:
-                return json.load(f).get("last_file")
+                data = json.load(f)
+                encoding = data.get("encoding", "utf-8")
+                ending = data.get("line_ending", "\n")
+                if encoding in ("utf-8", "utf-8-sig", "utf-16-le", "utf-16-be", "latin-1"):
+                    self.file_encoding = encoding
+                if ending in ("\n", "\r\n", "\r"):
+                    self.line_ending = ending
+                return data.get("last_file")
         return None
 
     def restoreSession(self):
