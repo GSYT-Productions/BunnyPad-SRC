@@ -67,7 +67,8 @@ Scan scanBinary(const QByteArray &b){
    if(link>=cnt||ent<quint64(w?24:16)||size/ent>1000000)throw std::runtime_error("dynsym");
    quint64 st=sh+link*esz,so=r.num(st+(w?24:16),w?8:4),ss=r.num(st+(w?32:20),w?8:4);
    for(quint64 j=0;j<size/ent;++j){quint64 sym=off+j*ent,n=r.num(sym,4);r.num(sym+ent-1,1);
-    if(n>=ss)throw std::runtime_error("dynstr");if(n)flag(s,r.str(so+n,ss-n));}
+    if(n>=ss)throw std::runtime_error("dynstr");
+    if(n)flag(s,r.str(so+n,ss-n));}
   }s.valid=true;
  }else s.flags<<"Unknown file format; imports could not be scanned.";
  }catch(const std::exception &){s.valid=false;s.flags<<"Malformed or unsupported binary; scan incomplete.";}

@@ -24,7 +24,8 @@ void RuleHighlighter::refreshColors(){
 QTextCharFormat RuleHighlighter::formatFor(const QString &role)const{
  QTextCharFormat f;f.setForeground(swatches.value(role)->palette().color(QPalette::WindowText));
  if(role=="keyword")f.setFontWeight(QFont::Bold);
- if(role=="comment")f.setFontItalic(true);return f;
+ if(role=="comment")f.setFontItalic(true);
+ return f;
 }
 bool RuleHighlighter::setLanguage(const BunnyPadLanguage &language){
  rules.clear();stopped=false;

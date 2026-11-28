@@ -338,7 +338,8 @@ bool validateQss(const QString &s,QString *e){
   if(!quote.isNull()){if(escape)escape=false;else if(c=='\\')escape=true;else if(c==quote)quote=QChar();continue;}
   if(c=='/'&&next=='*'){comment=true;++i;continue;}
   if(c=='"'||c=='\''){quote=c;continue;}
-  if(c=='(')++parens;if(c==')'&&--parens<0)return fail(e,"Unbalanced stylesheet parentheses.");
+  if(c=='(')++parens;
+  if(c==')'&&--parens<0)return fail(e,"Unbalanced stylesheet parentheses.");
   if(c=='{'){if(braces||outside.trimmed().isEmpty())return fail(e,"Invalid stylesheet selector.");braces=1;outside.clear();inside.clear();}
   else if(c=='}'){if(!braces||parens)return fail(e,"Unbalanced stylesheet braces.");if(!inside.trimmed().isEmpty()&&!inside.contains(':'))return fail(e,"Invalid stylesheet declarations.");braces=0;}
   else if(braces)inside+=c;else outside+=c;

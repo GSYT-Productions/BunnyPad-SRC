@@ -62,6 +62,7 @@ public:
 int main(int argc,char **argv){
  double start=qgetenv("BP_BENCH_START_MS").toDouble();if(start<=0)start=nowMs();
  QApplication app(argc,argv);app.setOrganizationName("BunnyPadBenchmark");app.setApplicationName("BunnyPadBenchmark");
- if(argc<2)return 2;Window w;BenchmarkHarness bench(w,QString::fromLocal8Bit(argv[1]),start);app.installEventFilter(&bench);w.show();
+ if(argc<2)return 2;
+ Window w;BenchmarkHarness bench(w,QString::fromLocal8Bit(argv[1]),start);app.installEventFilter(&bench);w.show();
  QTimer::singleShot(180000,&app,SLOT(quit()));return app.exec();
 }

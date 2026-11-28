@@ -55,7 +55,8 @@ public:
    dialog.setLabelText(label("input_for").arg(name));dialog.setInputMode(QInputDialog::TextInput);
    // Avoid accepting an unbounded paste before the interpreter can validate it.
    QLineEdit *line=dialog.findChild<QLineEdit*>();if(line)line->setMaxLength(65536);
-   if(dialog.exec()!=QDialog::Accepted)return false;value=dialog.textValue();return true;
+   if(dialog.exec()!=QDialog::Accepted)return false;
+   value=dialog.textValue();return true;
   });
   QString output=result.output;
   if(!result.error.isEmpty())output+="\n"+label("error").arg(result.error);

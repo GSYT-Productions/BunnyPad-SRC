@@ -31,7 +31,7 @@ QAction *Window::action(QMenu *m,const QString &k,const QKeySequence &s,const st
  if(!icon.isEmpty())a->setIcon(QIcon(":/icons/"+icon+".png"));
  connect(a,&QAction::triggered,this,[fn](bool){fn();});return a;
 }
-Window::Window():highlighter(0),languagePicker(0),edit(0),tools(0),tabs(0),cur(0),tabsOn(false),newTabAction(0),closeTabAction(0),closeOthersAction(0),nextTabAction(0),previousTabAction(0),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
+Window::Window():highlighter(0),languagePicker(0),tabs(0),cur(0),tabsOn(false),newTabAction(0),closeTabAction(0),closeOthersAction(0),nextTabAction(0),previousTabAction(0),edit(0),tools(0),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
  QString error;QString locale=prefs.value("locale","system").toString();if(locale=="system")locale=QLocale::system().name();
  if(!strings.load(":/res",locale,&error))qWarning("%s",qPrintable(error));
  setWindowIcon(QIcon(":/branding/bunnypad.png"));resize(900,650);
@@ -66,7 +66,7 @@ Window::Window():highlighter(0),languagePicker(0),edit(0),tools(0),tabs(0),cur(0
  if(!sessionLock->tryLock(0)){recoveryPath.clear();QMessageBox::warning(this,"BunnyPad",trKey("recovery_locked"));}
  else recover();
  connect(&recoveryTimer,&QTimer::timeout,this,&Window::snapshot);
- connect(qApp,&QGuiApplication::applicationStateChanged,this,[this](Qt::ApplicationState state){if(state==Qt::ApplicationActive)foreach(DocView *x,views)x->diskTimer.start();});
+ connect(qApp,&QGuiApplication::applicationStateChanged,this,[this](Qt::ApplicationState state){if(state==Qt::ApplicationActive){foreach(DocView *x,views)x->diskTimer.start();}});
  recoveryTimer.start(qBound(5,prefs.value("recovery_seconds",15).toInt(),300)*1000);
  updateStatus();loadPlugins();selectLanguage();
 }
@@ -233,7 +233,7 @@ void Window::menus(){
  action(h,"system_info",QKeySequence(),[this](){dialog(trKey("system_info"),QSysInfo::prettyProductName()+"\n"+QSysInfo::currentCpuArchitecture()+"\nQt "+qVersion()+"\n"+QCoreApplication::applicationDirPath());});
  action(h,"credits",QKeySequence(),[this](){credits();},"team");action(h,"cake",QKeySequence(),[this](){cake();},"cake");
  action(h,"support",QKeySequence(),[this](){support();},"support");
- action(h,"updates",QKeySequence(),[this](){QDesktopServices::openUrl(QUrl("https://github.com/GSYT-Productions/BunnyPad-SRC/releases"));},"update");
+ action(h,"updates",QKeySequence(),[](){QDesktopServices::openUrl(QUrl("https://github.com/GSYT-Productions/BunnyPad-SRC/releases"));},"update");
 }
 void Window::recent(){
  recentMenu->clear();foreach(QString p,prefs.value("recent").toStringList().mid(0,10)){if(p.size()>32768||p.contains(QChar(0)))continue;QAction *a=recentMenu->addAction(p);connect(a,&QAction::triggered,this,[this,p](){open(p);});}
@@ -311,7 +311,7 @@ bool Window::open(const QString &p){
  // Initial opens may follow aliases, but the stored/watch/save path is canonical.
  // Reloads use bp::read directly and never follow a replaced symbolic link.
  QString input=bp::pathIdentity(p);
- if(tabsOn)foreach(DocView *x,orderedViews())if(bp::samePath(input,x->doc.path)||bp::samePath(input,x->saveTarget)){setCurrent(x);return true;}
+ if(tabsOn){foreach(DocView *x,orderedViews())if(bp::samePath(input,x->doc.path)||bp::samePath(input,x->saveTarget)){setCurrent(x);return true;}}
  bp::Document d;QString error;if(!bp::read(input,d,&error)){QMessageBox::warning(this,trKey("open"),error);return false;}
  if(tabsOn){
   foreach(DocView *x,orderedViews())if(bp::samePath(d.path,x->doc.path)){setCurrent(x);return true;}
@@ -407,7 +407,8 @@ void Window::closeEvent(QCloseEvent *e){
   }else if(answer!=QMessageBox::Discard){e->ignore();return;}
  }
  recoveryTimer.stop();prefs.setValue("geometry",saveGeometry());prefs.setValue("font",edit->font().toString());prefs.sync();
- if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);e->accept();
+ if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);
+ e->accept();
 }
 static QString assetsDir(){return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/assets";}
 static QString themesDir(){return assetsDir()+"/qss";}
@@ -490,7 +491,8 @@ void Window::customizeTheme(){
   // Export copies never overwrite a shipped or installed file, even if selected manually.
   QString target=QFileInfo(path).absoluteFilePath(),install=QFileInfo(QCoreApplication::applicationDirPath()).canonicalFilePath()+"/";QString canonical=QFileInfo(path).canonicalFilePath();
   if(target.startsWith(install)||(!canonical.isEmpty()&&canonical.startsWith(install))){QMessageBox::warning(&d,trKey("theme"),trKey("theme_readonly"));return;}
-  if(!path.endsWith(".qss",Qt::CaseInsensitive))path+=".qss";QString error;if(!bp::atomicWrite(path,customQss(base,colors,font).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);
+  if(!path.endsWith(".qss",Qt::CaseInsensitive))path+=".qss";
+  QString error;if(!bp::atomicWrite(path,customQss(base,colors,font).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);
  });
  QPushButton saveCopy(trKey("save_theme_copy"));layout.addRow(&saveCopy);connect(&saveCopy,&QPushButton::clicked,&d,[&](){QString id="theme_"+name.text();id.replace(QRegularExpression("[^A-Za-z0-9_]"),"_");id=id.left(60)+"_"+QUuid::createUuid().toString().remove('{').remove('}').remove('-');QString error;if(!bp::atomicWrite(themesDir()+"/"+id+".qss",customQss(base,colors,font).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);});
  QLabel info(trKey("theme_preview"));info.setWordWrap(true);layout.addRow(&info);
@@ -561,7 +563,8 @@ void Window::replaceAll(){
 bool Window::exportPdf(const QString &path,QString *error){
  if(!bp::writablePath(path,error))return false;
  foreach(DocView *v,views)if(bp::samePath(path,v->doc.path)||bp::samePath(path,v->saveTarget)){
-  if(error)*error="PDF output would overwrite an open document.";return false;
+  if(error)*error="PDF output would overwrite an open document.";
+  return false;
  }
  QTemporaryFile temporary;
  if(!temporary.open()){if(error)*error=temporary.errorString();return false;}
@@ -638,7 +641,8 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  QJsonObject meta=loader->metaData();
  QJsonObject manifest=meta["MetaData"].toObject();
  if(!bp::pluginManifestValid(meta)){
-  if(interactive)QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));delete loader;return false;
+  if(interactive)QMessageBox::warning(this,trKey("plugins"),trKey("invalid_plugin"));
+  delete loader;return false;
  }
  if(!bp::trusted(prefs,path)){
   if(!interactive){delete loader;return false;}
@@ -655,7 +659,8 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  if(!bp::pluginPathAllowed(path,pluginDir())||bp::hashFile(path)!=before){delete loader;return false;}
  QObject *object=loader->instance();BunnyPadPlugin *plugin=qobject_cast<BunnyPadPlugin*>(object);
  if(!plugin||plugin->apiVersion()!=1){
-  if(interactive)QMessageBox::warning(this,trKey("plugins"),loader->errorString());loader->unload();delete loader;return false;
+  if(interactive)QMessageBox::warning(this,trKey("plugins"),loader->errorString());
+  loader->unload();delete loader;return false;
  }
  QStringList names=plugin->actions();BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(object);
  QStringList help=tool?tool->helpActions():QStringList();

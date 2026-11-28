@@ -126,3 +126,21 @@ This is not transactional locking against another process writing during the
 read/hash or confirmation/save intervals. Recovery cannot reconstruct a disk
 baseline from before a crash. It remains best-effort conflict detection, not a
 guarantee against concurrent writes.
+
+Linux Clang is supported alongside GCC. Use separate build directories and the same installed Qt headers, libraries and plugin toolchain within each directory. These commands enable compiler warnings rather than suppressing Clang diagnostics.
+
+```sh
+cmake -S cpp -B build-clang-qt5 -DBUNNYPAD_QT=5 -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS=-Wall -Wextra'
+cmake --build build-clang-qt5 -j1
+ctest --test-dir build-clang-qt5 --output-on-failure
+
+cmake -S cpp -B build-clang-qt6 -DBUNNYPAD_QT=6 -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS=-Wall -Wextra'
+cmake --build build-clang-qt6 -j1
+ctest --test-dir build-clang-qt6 --output-on-failure
+
+cmake -S cpp -B build-clang-asan-qt6 -DBUNNYPAD_QT=6 -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUNNYPAD_SANITIZERS=ON '-DCMAKE_CXX_FLAGS=-Wall -Wextra'
+cmake --build build-clang-asan-qt6 -j1
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build-clang-asan-qt6 --output-on-failure
+```
+
+The offscreen GUI tests exercise system Qt libraries which are not themselves sanitizer-instrumented. Leak detection is disabled for these runs because the offscreen platform and system libraries retain process-lifetime allocations. Address and undefined-behaviour checks remain enabled. Change BUNNYPAD_QT to 5 in a separate Clang sanitizer directory to check Qt5 too. GCC accepts the same warning and sanitizer options with its own build directory. A Clang Linux build says nothing about Windows XP support. An llvm-mingw build would still require a proven XP-compatible compiler runtime, matching Qt5.6 SDK, plugin ABI and actual XP execution; none is established by these commands.
