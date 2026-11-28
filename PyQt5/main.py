@@ -1809,8 +1809,8 @@ class Notepad(QMainWindow):
 
         replace_action = QAction(QIcon(get_icon_path("replace")), self.tr("Replace..."), self)
         replace_action.setShortcut("Ctrl+H")
-        replace_action.setStatusTip(self.tr("Replaces text in the document. [Feature not complete.]"))
-        replace_action.triggered.connect(self.feature_not_ready)
+        replace_action.setStatusTip(self.tr("Replaces text in the document."))
+        replace_action.triggered.connect(self.replace_function)
         edit_menu.addAction(replace_action)
 
         edit_menu.addSeparator()
@@ -2267,16 +2267,19 @@ class Notepad(QMainWindow):
         QMessageBox.warning(self, self.tr("Replace Function - Warning"), self.tr("The Replace feature is functional but may not work perfectly in some cases."))
 
         old_word, ok1 = QInputDialog.getText(self, self.tr("Replace Word"), self.tr("Enter the word you want to replace:"))
-        if ok1 and old_word.strip():
+        if ok1 and old_word:
             new_word, ok2 = QInputDialog.getText(self, self.tr("Replace With"), self.tr("Enter the new word:"))
             if ok2:
                 doc = self.textedit.document()
                 cursor = doc.find(old_word)
                 replaced = 0
-                while cursor and not cursor.isNull():
+                edit_cursor = self.textedit.textCursor()
+                edit_cursor.beginEditBlock()
+                while not cursor.isNull():
                     cursor.insertText(new_word)
                     replaced += 1
-                    cursor = doc.find(old_word)
+                    cursor = doc.find(old_word, cursor)
+                edit_cursor.endEditBlock()
                 QMessageBox.information(self, self.tr("Replace Completed"), self.tr(f"Replaced {replaced} occurrence(s) of '{old_word}' with '{new_word}'."))
 
     
