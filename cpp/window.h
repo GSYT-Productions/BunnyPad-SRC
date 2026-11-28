@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The BunnyPad Contributors
+#pragma once
+#include "editor.h"
+#include "core.h"
+#include "plugin.h"
+#include <QtPrintSupport>
+#include <functional>
+class Window:public QMainWindow {
+ Q_OBJECT
+ QSettings prefs;
+ bp::Strings strings;
+ bp::Document doc;
+ Editor *edit;
+ QToolBar *tools;
+ QMenu *recentMenu,*pluginMenu;
+ QWidget *findBar;
+ QLineEdit *query,*replacement;
+ QCheckBox *regex,*caseSensitive;
+ QLabel *findState;
+ QTimer recoveryTimer;
+ QString recoveryPath;
+ QLockFile *sessionLock;
+ QPalette systemPalette;
+ QList<BunnyPadPlugin*> plugins;
+ bool recoveryWarned;
+ QString trKey(const QString &)const;
+ QAction *action(QMenu *,const QString &,const QKeySequence &,const std::function<void()> &,const QString &icon=QString());
+ void menus();
+ void recent();
+ void remember(const QString &);
+ bool maybeSave();
+ bool save(bool as=false);
+ bool open(const QString &);
+ void newDocument();
+ void updateStatus();
+ void applyTheme();
+ void preferences();
+ void showFind();
+ bool find(bool backwards=false);
+ void replaceOne();
+ void replaceAll();
+ void recover();
+ void snapshot();
+ void printDocument(bool pdf);
+ void pluginManager();
+ void loadPlugins();
+ bool enablePlugin(const QString &,bool interactive);
+ void dialog(const QString &,const QString &,const QString &icon=QString(),const std::function<void()> &click=std::function<void()>());
+ void cake();
+ void credits();
+ void downloads();
+ void support();
+ void about();
+protected:
+ void closeEvent(QCloseEvent *);
+public:
+ explicit Window();
+ ~Window();
+ void openArgument(const QString &);
+};

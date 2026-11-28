@@ -2,6 +2,7 @@
 // Copyright 2026 The BunnyPad Contributors
 #pragma once
 #include <QtCore>
+#include <QTextCodec>
 namespace bp {
 const int MaxBytes=16*1024*1024;
 struct Document { QString text,path,encoding,ending; Document():encoding("utf-8"),ending("\n"){} };

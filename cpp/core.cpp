@@ -66,7 +66,7 @@ bool loadSession(const QString &path,Document &d,QString *e){
 bool Strings::parse(const QString &path,QMap<QString,QString> &out,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
  QXmlStreamReader r(&f);QMap<QString,QString> tmp;
- while(!r.atEnd()){r.readNext();if(r.isStartElement()&&r.name()=="string"){
+ while(!r.atEnd()){r.readNext();if(r.isStartElement()&&r.name()==QLatin1String("string")){
   QString k=r.attributes().value("name").toString(),v=r.readElementText();
   if(!k.isEmpty()&&!v.isEmpty())tmp[k]=v;
  }}
