@@ -72,14 +72,34 @@ private slots:
   QTemporaryDir elsewhere;QString dir=userDir+"/plugins";QDir(dir).removeRecursively();
   QVERIFY(QFile::link(elsewhere.path(),dir));
   QDir built(QCoreApplication::applicationDirPath()+"/plugins");QStringList files=built.entryList(QDir::Files);QString source;
-  foreach(QString f,files)if(QLibrary::isLibrary(f))source=built.absoluteFilePath(f);
+  foreach(QString f,files)if(QLibrary::isLibrary(f)&&f.contains("bunnypad_sample"))source=built.absoluteFilePath(f);
   QVERIFY(!source.isEmpty());QString dest=dir+"/"+QFileInfo(source).fileName();QVERIFY(QFile::copy(source,dest));
   bp::trust(w->prefs,dest,bp::hashFile(dest));QVERIFY(!w->enablePlugin(dest,false));QVERIFY(w->plugins.isEmpty());QVERIFY(QFile::remove(dir));
 #endif
  }
+ void bnucodePlugin(){
+  QDir built(QCoreApplication::applicationDirPath()+"/plugins");QString source;
+  foreach(QString f,built.entryList(QDir::Files))if(QLibrary::isLibrary(f)&&f.contains("bunnypad_bnucode"))source=built.absoluteFilePath(f);
+  QVERIFY(!source.isEmpty());QString dir=userDir+"/plugins";QDir().mkpath(dir);
+  QString dest=dir+"/"+QFileInfo(source).fileName();QVERIFY(QFile::copy(source,dest));
+  w->prefs.setValue("plugins/enabled",true);w->loadPlugins();QVERIFY(w->plugins.isEmpty());
+  bp::trust(w->prefs,dest,bp::hashFile(dest));w->loadPlugins();QCOMPARE(w->plugins.size(),1);
+  QVERIFY(!w->pluginMenu->actions().isEmpty());
+  QString code="BURROW \"x\"\nTHUMP 42\nFLOP";w->edit->setPlainText(code);w->edit->document()->setModified(false);
+  QTextCursor cursor=w->edit->textCursor();cursor.setPosition(3);w->edit->setTextCursor(cursor);
+  QString shown;
+  QTimer close;connect(&close,&QTimer::timeout,[&shown](){
+   QDialog *dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+   if(dialog){QPlainTextEdit *text=dialog->findChild<QPlainTextEdit*>();if(text){shown=text->toPlainText();dialog->accept();}}
+  });close.start(5);
+  w->pluginMenu->actions().first()->trigger();QCOMPARE(shown,QString("42\n"));
+  QCOMPARE(w->edit->toPlainText(),code);QVERIFY(!w->edit->document()->isModified());QCOMPARE(w->edit->textCursor().position(),3);
+  QAction *help=0;foreach(QAction *a,w->helpMenu->actions())if(a->text()=="bnucode docs")help=a;
+  QVERIFY(help);help->trigger();QVERIFY(shown.contains("# bnucode"));QVERIFY(shown.contains("Limits and safety"));
+ }
  void nativePlugin(){
   QDir built(QCoreApplication::applicationDirPath()+"/plugins");QStringList files=built.entryList(QDir::Files);QString source;
-  foreach(QString f,files)if(QLibrary::isLibrary(f))source=built.absoluteFilePath(f);
+  foreach(QString f,files)if(QLibrary::isLibrary(f)&&f.contains("bunnypad_sample"))source=built.absoluteFilePath(f);
   QVERIFY(!source.isEmpty());QString dir=userDir+"/plugins";QDir().mkpath(dir);QString dest=dir+"/"+QFileInfo(source).fileName();QVERIFY(QFile::copy(source,dest));
   w->loadPlugins();QVERIFY(w->plugins.isEmpty());w->prefs.setValue("plugins/enabled",true);w->loadPlugins();QVERIFY(w->plugins.isEmpty());
   bp::trust(w->prefs,dest,bp::hashFile(dest));w->loadPlugins();QCOMPARE(w->plugins.size(),1);w->edit->setPlainText("BunnyPad");QVERIFY(!w->pluginMenu->actions().isEmpty());w->pluginMenu->actions().first()->trigger();QCOMPARE(w->edit->toPlainText(),QString("BUNNYPAD"));

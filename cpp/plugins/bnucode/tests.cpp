@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "interpreter.h"
+#include <QtTest>
+class BnuTests:public QObject {
+ Q_OBJECT
+private slots:
+ void lumenovania(){
+  bnu::Result r=bnu::run("BURROW \"lumenovania\"\nCARROT song = \"LUMENOVANIA\"\nTHUMP song + \" :: chara's theme\"\nHOP reset FROM 1 TO 3\nTHUMP \"*knife swarm*\"\nLANDED\nBINKY\nFLOP");
+  QVERIFY2(r.error.isEmpty(),qPrintable(r.error));
+  QCOMPARE(r.output,QString("LUMENOVANIA :: chara's theme\n*knife swarm*\n*knife swarm*\n*knife swarm*\n(\\_/) hop!\n"));
+ }
+ void arithmetic(){auto r=bnu::run("BURROW \"x\"\nTHUMP -2 + 3 * (4 + 1)\nTHUMP \"x\" + 2\nTHUMP 4 >= 3\nTHUMP \"a\" < \"b\"");QVERIFY(r.error.isEmpty());QCOMPARE(r.output,QString("13\nx2\n1\n1\n"));}
+ void branches(){auto r=bnu::run("BURROW \"x\"\nCARROT x = 0\nSNIFF x\nFOUND? THUMP \"bad\"\nNOPE?\nSNIFF 1\nFOUND? THUMP \"yes\"\nUNSNIFF\nUNSNIFF");QVERIFY2(r.error.isEmpty(),qPrintable(r.error));QCOMPARE(r.output,QString("yes\n"));}
+ void loops(){auto r=bnu::run("BURROW \"x\"\nHOP i FROM 2 TO 1\nHOP j FROM 1 TO 2\nTHUMP i * j\nLANDED\nLANDED");QVERIFY(r.error.isEmpty());QCOMPARE(r.output,QString("2\n4\n1\n2\n"));}
+ void stop(){auto r=bnu::run("BURROW \"x\"\nHOP i FROM 1 TO 3\nFLOP\nLANDED\nTHUMP 7");QVERIFY(r.error.isEmpty());QVERIFY(r.output.isEmpty());}
+ void input(){auto r=bnu::run("BURROW \"x\"\nNIBBLE name\nTHUMP name",[](const QString &name,QString &out){if(name!="name")return false;out="bun";return true;});QVERIFY(r.error.isEmpty());QCOMPARE(r.output,QString("bun\n"));QVERIFY(!bnu::run("BURROW \"x\"\nNIBBLE x").error.isEmpty());}
+ void bad_data(){
+  QTest::addColumn<QString>("statement");
+  QStringList bad;bad<<"THUMP 1/0"<<"THUMP missing"<<"THUMP (1"<<"THUMP \"oops"<<"THUMP \"x\" - 1"<<"CARROT 1x = 1"<<"HOP i FROM 1 TO 3"<<"SNIFF 1\nFOUND?\nLANDED"<<"SNIFF 1\nTHUMP 1\nUNSNIFF"<<"THUMP 1 < \"x\""<<"SYSTEM \"no\""<<"THUMP \"a\\q\""<<"THUMP 1 2";
+  for(int i=0;i<bad.size();++i)QTest::newRow(qPrintable(QString::number(i)))<<bad[i];
+ }
+ void bad(){QFETCH(QString,statement);QVERIFY(!bnu::run("BURROW \"x\"\n"+statement).error.isEmpty());}
+ void limits(){
+  bnu::Limits l;l.steps=100;QVERIFY(!bnu::run("BURROW \"x\"\nHOP i FROM 1 TO 1000000000\nBINKY\nLANDED",bnu::Input(),l).error.isEmpty());
+  l=bnu::Limits();l.output=3;QVERIFY(!bnu::run("BURROW \"x\"\nTHUMP \"abcd\"",bnu::Input(),l).error.isEmpty());
+  l=bnu::Limits();l.variables=1;QVERIFY(!bnu::run("BURROW \"x\"\nCARROT x = 1\nCARROT y = 2",bnu::Input(),l).error.isEmpty());
+  l=bnu::Limits();l.string=2;QVERIFY(!bnu::run("BURROW \"x\"\nTHUMP \"ab\" + \"cd\"",bnu::Input(),l).error.isEmpty());
+  l=bnu::Limits();l.source=4;QVERIFY(!bnu::run("BURROW \"x\"",bnu::Input(),l).error.isEmpty());
+  QVERIFY(!bnu::run("BURROW \"x\"\nTHUMP "+QString(100,'(')+"1"+QString(100,')')).error.isEmpty());
+  QString nested="BURROW \"x\"\n";for(int i=0;i<100;++i)nested+="HOP i FROM 1 TO 1\n";QVERIFY(!bnu::run(nested).error.isEmpty());
+  l=bnu::Limits();l.milliseconds=-1;QVERIFY(!bnu::run("BURROW \"x\"",bnu::Input(),l).error.isEmpty());
+ }
+ void escapes(){auto r=bnu::run("~ comment\nBURROW \"x\"\nTHUMP \"a\\n\\t\\\\\\\"\"");QVERIFY2(r.error.isEmpty(),qPrintable(r.error));QCOMPARE(r.output,QString("a\n\t\\\"\n"));}
+};
+QTEST_GUILESS_MAIN(BnuTests)
+#include "tests.moc"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="run">Run bnucode</string>
+ <string name="docs">bnucode docs</string>
+ <string name="input">NIBBLE</string>
+ <string name="input_for">A carrot for %1</string>
+ <string name="output">bnucode burrow output</string>
+ <string name="error">The bunny tripped. %1</string>
+</resources>

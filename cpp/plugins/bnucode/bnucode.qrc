@@ -1,0 +1,4 @@
+<RCC><qresource prefix="/bnucode">
+ <file>res/values/strings.xml</file>
+ <file alias="docs/bnucode.md">../../../docs/bnucode.md</file>
+</qresource></RCC>

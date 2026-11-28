@@ -1,0 +1,8 @@
+{
+ "id": "xyz.chararom.bunnypad.bnucode",
+ "name": "bnucode",
+ "version": "1.0",
+ "api": 1,
+ "author": "The BunnyPad Contributors",
+ "description": "Official bunny-language example plugin. Runs bounded bnucode programs and provides language documentation. Native module requires explicit hash approval like any other plugin."
+}

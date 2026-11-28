@@ -1,0 +1,13 @@
+~ NIBBLE always supplies text.
+BURROW "carrot soup"
+NIBBLE bunny
+THUMP "hello, " + bunny
+CARROT carrots = 2 * (3 + 1)
+SNIFF carrots >= 3
+FOUND? THUMP "soup time"
+NOPE? THUMP "go forage"
+UNSNIFF
+HOP spoon FROM 3 TO 1
+  THUMP spoon
+LANDED
+FLOP

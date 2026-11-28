@@ -1,0 +1,8 @@
+BURROW "lumenovania"
+CARROT song = "LUMENOVANIA"
+THUMP song + " :: chara's theme"
+HOP reset FROM 1 TO 3
+  THUMP "*knife swarm*"
+LANDED
+BINKY
+FLOP

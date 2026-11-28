@@ -57,6 +57,9 @@ foreach(target
     bunnypad_bench
     bunnypad_core
     bunnypad_sample
+    bnucode_interpreter
+    bunnypad_bnucode
+    bnucode_tests
     core_tests
     ui_tests
 )

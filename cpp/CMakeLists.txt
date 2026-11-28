@@ -54,6 +54,19 @@ set_target_properties(bunnypad_sample PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "plugins"
 )
 
+# Official example language plugin, never linked into the application.
+add_library(bnucode_interpreter STATIC plugins/bnucode/interpreter.cpp)
+set_target_properties(bnucode_interpreter PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(bnucode_interpreter PUBLIC ${BUNNYPAD_QT_PACKAGE}::Core)
+add_library(bunnypad_bnucode MODULE
+    plugins/bnucode/bnucode.cpp
+    plugins/bnucode/bnucode.qrc
+)
+target_link_libraries(bunnypad_bnucode
+    bnucode_interpreter ${BUNNYPAD_QT_PACKAGE}::Widgets
+)
+set_target_properties(bunnypad_bnucode PROPERTIES LIBRARY_OUTPUT_DIRECTORY "plugins")
+
 # Core and GUI regression tests.
 enable_testing()
 add_executable(core_tests
@@ -64,6 +77,10 @@ target_link_libraries(core_tests
     ${BUNNYPAD_QT_PACKAGE}::Test
 )
 add_test(NAME core COMMAND core_tests)
+add_executable(bnucode_tests plugins/bnucode/tests.cpp)
+target_link_libraries(bnucode_tests bnucode_interpreter ${BUNNYPAD_QT_PACKAGE}::Test)
+add_test(NAME bnucode COMMAND bnucode_tests)
+
 
 add_executable(ui_tests
     ui_tests.cpp
@@ -73,7 +90,7 @@ target_link_libraries(ui_tests
     ${BUNNYPAD_GUI_LIBRARIES}
     ${BUNNYPAD_QT_PACKAGE}::Test
 )
-add_dependencies(ui_tests bunnypad_sample)
+add_dependencies(ui_tests bunnypad_sample bunnypad_bnucode)
 bunnypad_configure_edition(ui_tests)
 add_test(NAME ui COMMAND ui_tests)
 set_tests_properties(ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
