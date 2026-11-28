@@ -129,3 +129,28 @@ Build-file cleanup keeps CMake minimum 3.1 and moves variant selection into cpp/
 The follow-up implementation commits are 94b033f for streaming performance and harness changes, 654da28 for toolchain hardening, bf4b736 for parser/plugin/DLL and durability protections, 87a5775 for build readability, d07a932 for Windows private recovery files, and 6de6198 for encoding-independent recovery. Each is a separate local commit by Kat <kat@chararom.xyz>. A final report/results commit follows them.
 
 Checked platform references include https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories and https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setdlldirectoryw for DLL policy, https://man7.org/linux/man-pages/man1/ld.1.html for PE linker mitigation support, and https://gcc.gnu.org/onlinedocs/gcc-4.9.0/gcc/Optimize-Options.html for GCC 4.9 stack protection. XP compatibility is an intended target, not a verified result of this pass.
+
+
+A further background-save pass was completed on November 28, 2026. The requested total-durable-time goal was not met. The normal Save and Save As actions now return control to the event loop after taking a plain-text snapshot and starting a worker. C++ GUI blocking is below the original Python 82/46/68 ms targets in the Qt6 sample, but total durable saves remain slower than those Python direct-write targets. Moving work off the GUI thread is a responsiveness improvement, not proof of faster disk persistence.
+
+The worker receives only an immutable Document snapshot and never touches widgets or QTextDocument. A single in-flight guard rejects another save, open, new document or close. Menus and the toolbar are disabled until the completion handler finishes. Editing can continue, with an edit-generation counter ensuring newer text is not marked saved and its recovery file is not removed. Errors are displayed on the GUI thread. Save from the unsaved-changes confirmation deliberately remains synchronous so a successful return still means it is safe to close or replace the document. Destruction waits for any worker. Qt Core QThread is the only threading dependency and Qt5 paths remain C++11.
+
+LF encoding now reads directly from the snapshot without making a QString substring copy for every chunk. Other line endings use one linear expansion pass rather than repeated QString replacement. Conversion scratch space remains bounded, now at 262,144 source characters per chunk, reducing small write/allocation overhead. Codec state, surrogate-boundary handling, byte limits, error reporting, permissions and atomic temporary-file replacement remain in place. Explicit file sync and parent-directory sync were not removed, nor replaced with weaker non-durable writes.
+
+The following table compares the prior report's final fresh-file benchmark to three new fresh-process runs per scenario. Before UI time equals synchronous end-to-end save time. After UI time adds snapshot/dispatch and completion-callback GUI execution, not the worker's elapsed time. After durable time includes the worker, sync/rename, event-loop scheduling and completion callback. It excludes any native Save As dialog. Peak RSS is lifetime process high-water across the full scenario, including verification and replacement, using the same semantics before and after. Shared-host variance remains substantial, and before/after samples were not interleaved.
+
+| Edition and 15 MiB input | Before UI ms | After UI ms | Before durable ms | After durable ms | Before peak MiB | After peak MiB |
+|---|---|---|---|---|---|---|
+| Qt6, utf8 | 106.84 | 32.74 | 106.84 | 95.09 | 267.87 | 268.13 |
+| Qt6, utf16 | 82.64 | 20.81 | 82.64 | 83.11 | 179.43 | 180.08 |
+| Qt6, crlf | 164.85 | 39.40 | 164.85 | 132.67 | 266.53 | 267.57 |
+| Qt5.15, utf8 | 120.42 | 26.89 | 120.42 | 90.75 | 258.31 | 258.66 |
+| Qt5.15, utf16 | 80.59 | 8.79 | 80.59 | 54.94 | 159.79 | 160.02 |
+| Qt5.15, crlf | 180.83 | 37.84 | 180.83 | 124.94 | 257.15 | 258.23 |
+| Legacy configuration on Qt5.15, utf8 | 106.92 | 52.58 | 106.92 | 117.46 | 258.40 | 258.69 |
+| Legacy configuration on Qt5.15, utf16 | 68.24 | 7.56 | 68.24 | 69.06 | 159.70 | 160.17 |
+| Legacy configuration on Qt5.15, crlf | 153.92 | 28.25 | 153.92 | 119.34 | 257.27 | 258.21 |
+
+The unchanged Python Qt6 application in the new runs took 82.94 ms utf8, 52.88 ms utf16, 97.91 ms crlf. Those are still direct-write rather than atomic-durable saves. Native peak RSS remains higher than Python and has not been eliminated by background saving. The extra save_peak_rss rows record the lifetime peak immediately after saving but before benchmark verification/find/replace. Raw results, medians, stderr and toolkit metadata are retained in bench/optimization/async-final-v2. Earlier profiling and rejected conversion trials are retained outside the repository on the build host in ~/bunnypad-save-trials rather than presented as final results.
+
+Qt6, Qt5.15 and the Legacy configuration each passed core and GUI tests. Qt5 and Qt6 ASan/UBSan builds also passed both targets with leak detection disabled for the uninstrumented system Qt stack. Roundtrip tests span all supported encodings and line endings, an emoji crossing the new 262,144-character boundary, and failures after prior chunks were written while preserving the old file. New GUI tests exercise asynchronous roundtrip, edits during saving, recovery preservation, blocked overlapping saves/open/close, and worker errors. POSIX destination permission preservation is explicitly checked. No Windows Qt SDK or actual Qt5.6 runtime was available, so Windows/XP compatibility and Windows durability remain unverified rather than implied by Linux tests.

@@ -1,0 +1,14 @@
+{
+  "toolkits": {
+    "native_qt5": "5.15.13",
+    "native_qt6": "6.4.2",
+    "python_bindings": "5.15.19 6.12.1",
+    "legacy_configuration": "Qt5.15 compatibility configuration only, not a Qt5.6 SDK"
+  },
+  "platform": "Linux-7.3.1-hako-x86_64-with-glibc2.39",
+  "cpu": "model name\t: AMD Hako Processor",
+  "runs": 3,
+  "cache": "warm OS page cache, fresh process and settings per file scenario",
+  "display": "Qt offscreen / Fusion",
+  "python": "Python 3.12.3"
+}
