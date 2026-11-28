@@ -33,7 +33,12 @@ class BenchmarkHarness:public QObject{
     row("decode",format,bytes.size(),(nowMs()-t)/3);
     w.edit->document()->setModified(false);
     t=nowMs();if(!w.open(fixture))qFatal("Open failed");QCoreApplication::processEvents();row("open",format,bytes.size(),nowMs()-t);
-    w.doc.path=root+"/native-output.txt";t=nowMs();if(!w.save())qFatal("Save failed");row("save",format,bytes.size(),nowMs()-t);
+    w.doc.path=root+"/native-output.txt";t=nowMs();if(!w.save(false,true))qFatal("Save failed");
+    row("save_ui",format,bytes.size(),w.lastSaveUiMs);
+    while(w.saveWorker){QCoreApplication::processEvents();QThread::msleep(1);}
+    if(!w.lastSaveOk)qFatal("Asynchronous save failed");
+    row("save",format,bytes.size(),w.lastSaveTotalMs);
+    row("save_peak_rss",format,bytes.size(),rss(true),"KiB");
     QFile output(w.doc.path);if(!output.open(QIODevice::ReadOnly))qFatal("Output unavailable");QByteArray saved=output.readAll();if(saved!=bytes){int at=0;while(at<qMin(saved.size(),bytes.size())&&saved[at]==bytes[at])++at;qFatal("Roundtrip mismatch %s size %d at %d saved %s original %s",qPrintable(format),int(bytes.size()),at,saved.mid(at,16).toHex().constData(),bytes.mid(at,16).toHex().constData());}output.close();
     w.edit->moveCursor(QTextCursor::Start);w.query->setText("needle");w.caseSensitive->setChecked(true);w.regex->setChecked(false);
     t=nowMs();if(!w.find())qFatal("Find failed");row("find",format,bytes.size(),nowMs()-t);

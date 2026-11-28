@@ -38,8 +38,8 @@ with tempfile.TemporaryDirectory(prefix="bp-bench-") as tmp:
               (out/f"{variant}-{i}-{fmt}-{mib}.stderr").write_text(r.stderr)
               if r.returncode:raise RuntimeError(f"{variant} failed {r.returncode}: {r.stderr[-3000:]}")
               parsed=list(csv.reader(r.stdout.splitlines()))
-              parsed=[x for x in parsed if len(x)==5 and x[0] in ["startup_first_paint","idle_rss","decode","open","save","find","replace_all","loaded_rss","peak_rss"]]
-              assert len(parsed)==(9 if a.fresh_scenarios else 44),(variant,len(parsed),r.stdout)
+              parsed=[x for x in parsed if len(x)==5 and x[0] in ["startup_first_paint","idle_rss","decode","open","save","save_ui","save_peak_rss","find","replace_all","loaded_rss","peak_rss"]]
+              assert len(parsed)==((11 if a.fresh_scenarios else 56) if variant.startswith("cpp-") else (9 if a.fresh_scenarios else 44)),(variant,len(parsed),r.stdout)
               for row in parsed:rows.append([variant,i]+row)
               print(f"{variant} run {i+1} complete",flush=True)
     with (out/"raw.csv").open("w") as f:
