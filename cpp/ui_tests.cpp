@@ -235,7 +235,7 @@ private slots:
   QCOMPARE(w->languages.size(),3);
   QTemporaryDir files;QString path=files.path()+"/test.BNU",error;
   QVERIFY(bp::atomicWrite(path,"THUMP 42",&error));QVERIFY(w->open(path));
-  QCOMPARE(w->languagePicker->currentIndex(),1);w->highlighter->rehighlight();
+  QCOMPARE(w->languagePicker->currentIndex(),3);w->highlighter->rehighlight();
   QVERIFY(!w->highlighter->isLimited());QVERIFY(!w->edit->document()->firstBlock().layout()->formats().isEmpty());
   w->languagePicker->setCurrentIndex(0);w->highlighter->rehighlight();
   QVERIFY(w->edit->document()->firstBlock().layout()->formats().isEmpty());
