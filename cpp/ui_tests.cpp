@@ -28,7 +28,7 @@ private slots:
   QCOMPARE(w->edit->document()->lastBlock().userState(),0);
   QVERIFY(w->applyQss("QWidget#syntax_keyword { color: #123456; }"));
   w->highlighter->rehighlight();QTextBlock last=w->edit->document()->lastBlock();
-  QCOMPARE(last.layout()->formats().first().format.foreground().color(),QColor("#123456"));
+  QCOMPARE(last.layout()->formats().last().format.foreground().color(),QColor("#123456"));
   QVERIFY(!w->edit->document()->isUndoAvailable()); // highlighting is not an edit
   l.rules.clear();l.rules<<BunnyPadHighlightRule("(*LIMIT_MATCH=999999)a","keyword");QVERIFY(!w->highlighter->setLanguage(l));
   l.rules.clear();l.rules<<BunnyPadHighlightRule("(a+)+$","keyword");QVERIFY(w->highlighter->setLanguage(l));
