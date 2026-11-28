@@ -23,6 +23,9 @@ private slots:
   w->edit->setPlainText("/* first\nsecond */ THUMP\nTHUMP");w->highlighter->rehighlight();
   QTextBlock b=w->edit->document()->firstBlock();QCOMPARE(b.userState(),1);b=b.next();QCOMPARE(b.userState(),0);
   QVERIFY(!b.layout()->formats().isEmpty());
+  w->edit->setPlainText("/* first\n\nsecond */ THUMP");w->highlighter->rehighlight();
+  QCOMPARE(w->edit->document()->firstBlock().next().userState(),1);
+  QCOMPARE(w->edit->document()->lastBlock().userState(),0);
   QVERIFY(w->applyQss("QWidget#syntax_keyword { color: #123456; }"));
   w->highlighter->rehighlight();QTextBlock last=w->edit->document()->lastBlock();
   QCOMPARE(last.layout()->formats().first().format.foreground().color(),QColor("#123456"));

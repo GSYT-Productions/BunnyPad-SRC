@@ -3,6 +3,7 @@
 #pragma once
 #include <QtPlugin>
 #include <QStringList>
+#include <QList>
 class BunnyPadPlugin {
 public:
  virtual ~BunnyPadPlugin(){}
