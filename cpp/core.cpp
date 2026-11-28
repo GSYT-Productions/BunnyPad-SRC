@@ -78,6 +78,22 @@ bool Strings::load(const QString &root,const QString &locale,QString *e){
  if(lang=="de"||lang=="es")return parse(root+"/values-"+lang+"/strings.xml",local,e);
  return true;
 }
+bool validateQss(const QString &s,QString *e){
+ if(s.size()>262144||s.contains(QChar(0)))return fail(e,"Invalid or oversized stylesheet.");
+ bool comment=false;QChar quote;bool escape=false;int braces=0,parens=0;QString outside,inside;
+ for(int i=0;i<s.size();++i){QChar c=s[i],next=i+1<s.size()?s[i+1]:QChar();
+  if(comment){if(c=='*'&&next=='/'){comment=false;++i;}continue;}
+  if(!quote.isNull()){if(escape)escape=false;else if(c=='\\')escape=true;else if(c==quote)quote=QChar();continue;}
+  if(c=='/'&&next=='*'){comment=true;++i;continue;}
+  if(c=='"'||c=='\''){quote=c;continue;}
+  if(c=='(')++parens;if(c==')'&&--parens<0)return fail(e,"Unbalanced stylesheet parentheses.");
+  if(c=='{'){if(braces||outside.trimmed().isEmpty())return fail(e,"Invalid stylesheet selector.");braces=1;outside.clear();inside.clear();}
+  else if(c=='}'){if(!braces||parens)return fail(e,"Unbalanced stylesheet braces.");if(!inside.trimmed().isEmpty()&&!inside.contains(':'))return fail(e,"Invalid stylesheet declarations.");braces=0;}
+  else if(braces)inside+=c;else outside+=c;
+ }
+ if(comment||!quote.isNull()||braces||parens||!outside.trimmed().isEmpty())return fail(e,"Incomplete stylesheet.");
+ return true;
+}
 QString hashFile(const QString &path,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly)){fail(e,f.errorString());return QString();}
  QCryptographicHash h(QCryptographicHash::Sha256);

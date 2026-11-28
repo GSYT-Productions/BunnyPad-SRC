@@ -23,6 +23,7 @@ private slots:
   bp::Strings s;QVERIFY(s.load(dir.path(),"de_DE",&e));QCOMPARE(s.get("file"),QString("Datei"));QCOMPARE(s.get("save"),QString("Save"));QCOMPARE(s.get("unknown"),QString("unknown"));
  }
  void pins(){QTemporaryDir d;QString p=d.path()+"/plugin",e;QSettings s(d.path()+"/trust.ini",QSettings::IniFormat);QVERIFY(bp::atomicWrite(p,"one",&e));QVERIFY(!bp::trusted(s,p));bp::trust(s,p,bp::hashFile(p));QVERIFY(bp::trusted(s,p));QVERIFY(bp::atomicWrite(p,"two",&e));QVERIFY(!bp::trusted(s,p));}
+ void stylesheets(){QString e;QVERIFY(bp::validateQss("QWidget { color: red; background: qlineargradient(x1:0, stop:0 red); }",&e));QVERIFY(bp::validateQss("/* only comment */",&e));QVERIFY(!bp::validateQss("QWidget {",&e));QVERIFY(!bp::validateQss("QWidget { nonsense }",&e));QVERIFY(!bp::validateQss("QWidget { color: red; } trailing",&e));QVERIFY(!bp::validateQss("/* never closed",&e));}
  void scannerInvalid(){QVERIFY(!bp::scanBinary("MZbad").valid);QVERIFY(!bp::scanBinary("unknown").valid);for(int i=0;i<128;++i)bp::scanBinary(QByteArray(i,'\xff'));}
  void scannerPe(){
   QByteArray b(1024,0);b.replace(0,2,"MZ");

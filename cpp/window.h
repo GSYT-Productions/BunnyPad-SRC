@@ -8,6 +8,8 @@
 #include <functional>
 class Window:public QMainWindow {
  Q_OBJECT
+ friend class BenchmarkHarness;
+ friend class UiTests;
  QSettings prefs;
  bp::Strings strings;
  bp::Document doc;
@@ -35,6 +37,9 @@ class Window:public QMainWindow {
  void newDocument();
  void updateStatus();
  void applyTheme();
+ void customizeTheme();
+ bool applyQss(const QString &,QString *error=0);
+ QString currentQss;
  void preferences();
  void showFind();
  bool find(bool backwards=false);
