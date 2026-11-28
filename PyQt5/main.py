@@ -1198,8 +1198,8 @@ class CreditsDialog(QDialog):
         try:
             dlg = alan_walker_wia_egg(self)
             dlg.exec()
-        except Exception:
-            return None # I need to fix this later
+        except Exception as e:
+            QMessageBox.critical(self, self.tr("Print error"), self.tr(f"Failed to print document: {e}"))
 class FeatureNotReady(QDialog):
     
     def __init__(self, parent=None):
@@ -2138,8 +2138,8 @@ class Notepad(QMainWindow):
             dlg = QPrintDialog()
             if dlg.exec():
                 self.textedit.print(dlg.printer())
-        except Exception:
-            return None # I need to fix this later
+        except Exception as e:
+            QMessageBox.critical(self, self.tr("Print error"), self.tr(f"Failed to print document: {e}"))
 
     
     def update_statusbar(self):
