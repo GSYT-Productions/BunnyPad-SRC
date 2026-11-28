@@ -15,4 +15,14 @@
     <string name="external_reload">The file changed, was removed, or became unreadable. Reload from disk? Choose No to keep the editor text.</string>
     <string name="reload_discards">Reloading will discard your unsaved edits.</string>
     <string name="external_overwrite">The file on disk differs from the opened version. Save will overwrite those external changes or recreate a deleted file. Continue?</string>
+ <string name="tabs_preference">Use document tabs</string>
+ <string name="tabs_restart">Tabs stay available until BunnyPad is restarted because several documents are open.</string>
+ <string name="new_tab">New Tab</string>
+ <string name="close_tab">Close Tab</string>
+ <string name="close_other_tabs">Close Other Tabs</string>
+ <string name="next_tab">Next Tab</string>
+ <string name="previous_tab">Previous Tab</string>
+ <string name="unsaved_tabs">These documents have unsaved changes:</string>
+ <string name="tab_limit">Tab limit reached.</string>
+ <string name="tabs_session">Restored several documents, so tabs were turned on for this session.</string>
 </resources>

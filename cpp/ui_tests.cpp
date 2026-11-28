@@ -70,21 +70,21 @@ private slots:
  }
  void externalChanges(){
   QTemporaryDir dir;QString path=dir.path()+"/watched.txt",error;
-  QVERIFY(bp::atomicWrite(path,"original",&error));QVERIFY(w->open(path));QString original=w->diskHash;
+  QVERIFY(bp::atomicWrite(path,"original",&error));QVERIFY(w->open(path));QString original=w->cur->diskHash;
   QVERIFY(bp::atomicWrite(path,"external",&error));
   bool saw=false;QTimer dismiss;connect(&dismiss,&QTimer::timeout,[&saw](){
    QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
    if(box){saw=true;box->button(QMessageBox::No)->click();}
   });dismiss.start(5);
-  w->checkDisk();QVERIFY(saw);QCOMPARE(w->edit->toPlainText(),QString("original"));QCOMPARE(w->diskHash,original);
+  w->checkDisk();QVERIFY(saw);QCOMPARE(w->edit->toPlainText(),QString("original"));QCOMPARE(w->cur->diskHash,original);
   dismiss.stop();
   QTimer cancel;connect(&cancel,&QTimer::timeout,[](){if(QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))box->button(QMessageBox::Cancel)->click();});cancel.start(5);
   QVERIFY(!w->save());cancel.stop();
   bp::Document disk;QVERIFY(bp::read(path,disk,&error));QCOMPARE(disk.text,QString("external"));
-  w->edit->insertPlainText("unsaved");w->seenDiskHash.clear();
+  w->edit->insertPlainText("unsaved");w->cur->seenDiskHash.clear();
   QTimer reload;connect(&reload,&QTimer::timeout,[](){if(QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))box->button(QMessageBox::Yes)->click();});reload.start(5);
   w->checkDisk();reload.stop();QCOMPARE(w->edit->toPlainText(),QString("external"));QVERIFY(!w->edit->document()->isModified());
-  QVERIFY(w->diskHash!=original);
+  QVERIFY(w->cur->diskHash!=original);
   QVERIFY(QFile::remove(path));dismiss.start(5);w->checkDisk();dismiss.stop();
   QCOMPARE(w->edit->toPlainText(),QString("external"));cancel.start(5);QVERIFY(!w->save());cancel.stop();QVERIFY(!QFileInfo(path).exists());
  }
@@ -101,30 +101,86 @@ private slots:
  }
  void openSaveRecovery(){
   QTemporaryDir dir;QString path=dir.path()+"/doc",error;QByteArray bytes=QByteArray::fromHex("fffe61000d000a006200");
-  QVERIFY(bp::atomicWrite(path,bytes,&error));QVERIFY(w->open(path));QVERIFY(w->doc.text.isEmpty());QCOMPARE(w->doc.encoding,QString("utf-16-le"));QVERIFY(w->save());QFile f(path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),bytes);
-  w->edit->insertPlainText("x");w->snapshot();QVERIFY(w->doc.text.isEmpty());bp::Document recovered;QVERIFY(bp::loadSession(w->recoveryPath,recovered,&error));QCOMPARE(recovered.text,w->edit->toPlainText());QCOMPARE(recovered.path,path);
+  QVERIFY(bp::atomicWrite(path,bytes,&error));QVERIFY(w->open(path));QVERIFY(w->cur->doc.text.isEmpty());QCOMPARE(w->cur->doc.encoding,QString("utf-16-le"));QVERIFY(w->save());QFile f(path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),bytes);
+  w->edit->insertPlainText("x");w->snapshot();QVERIFY(w->cur->doc.text.isEmpty());bp::Document recovered;QVERIFY(bp::loadSession(w->recoveryPath,recovered,&error));QCOMPARE(recovered.text,w->edit->toPlainText());QCOMPARE(recovered.path,path);
   QVERIFY(w->save());QVERIFY(!QFileInfo(w->recoveryPath).exists());QVERIFY(w->prefs.value("recent").toStringList().contains(path));
  }
  void asynchronousSave(){
-  QTemporaryDir dir;w->doc.path=dir.path()+"/async";
+  QTemporaryDir dir;w->cur->doc.path=dir.path()+"/async";
   w->edit->setPlainText(QString(1024*1024,'a')+QString::fromUtf8("🐇\n"));
   QString snapshot=w->edit->toPlainText();
-  QVERIFY(w->save(false,true));QVERIFY(w->saveWorker);
+  QVERIFY(w->save(false,true));QVERIFY(w->cur->saveWorker);
   QVERIFY(!w->save(false,true));QVERIFY(!w->maybeSave());
-  QVERIFY(!w->open(w->doc.path));
+  QVERIFY(!w->open(w->cur->doc.path));
   QCloseEvent closing;w->closeEvent(&closing);QVERIFY(!closing.isAccepted());
   w->edit->insertPlainText("new edit");w->snapshot();
-  QTRY_VERIFY(!w->saveWorker);QVERIFY(w->lastSaveOk);
-  bp::Document disk;QString error;QVERIFY(bp::read(w->doc.path,disk,&error));QCOMPARE(disk.text,snapshot);
+  QTRY_VERIFY(!w->cur->saveWorker);QVERIFY(w->lastSaveOk);
+  bp::Document disk;QString error;QVERIFY(bp::read(w->cur->doc.path,disk,&error));QCOMPARE(disk.text,snapshot);
   QVERIFY(w->edit->document()->isModified());QVERIFY(QFileInfo(w->recoveryPath).exists());
   QVERIFY(w->menuBar()->isEnabled());QVERIFY(w->tools->isEnabled());
-  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->saveWorker);QVERIFY(w->lastSaveOk);
+  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->cur->saveWorker);QVERIFY(w->lastSaveOk);
   QVERIFY(!w->edit->document()->isModified());QVERIFY(!QFileInfo(w->recoveryPath).exists());
  }
+ void tabsDefaultOff(){
+  QVERIFY(!w->tabsOn);QVERIFY(!w->prefs.value("tabs_enabled",false).toBool());QVERIFY(w->tabs->bar()->isHidden());
+  w->newDocument();QCOMPARE(w->views.size(),1);
+ }
+ void tabsLifecycle(){
+  QVERIFY(!w->setTabsPreference(true));QVERIFY(w->tabsOn);
+  w->newTab();w->newTab();QCOMPARE(w->tabs->count(),3);
+  w->edit->setPlainText("two");
+  DocView *third=w->cur;w->tabs->setCurrentIndex(0);QVERIFY(w->cur!=third);
+  QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->button(QMessageBox::Discard)->click();});
+  w->cycleTab(-1);QCOMPARE(w->cur,third);w->cycleTab(1);QCOMPARE(w->tabs->currentIndex(),0);
+  third->edit->document()->setModified(true);
+  dismiss.start(5);QVERIFY(w->closeTab(third));dismiss.stop();QCOMPARE(w->tabs->count(),2);
+  QVERIFY(w->closeOthers(w->cur));QCOMPARE(w->tabs->count(),1);
+  w->newTab();QVERIFY(w->setTabsPreference(false));QVERIFY(w->tabsOn);QVERIFY(!w->prefs.value("tabs_enabled",true).toBool());
+ }
+ void tabsRecoveryAndOrder(){
+  QTemporaryDir dir;QString error;QString named=dir.path()+"/named.txt";QVERIFY(bp::atomicWrite(named,"clean",&error));
+  w->setTabsPreference(true);
+  w->edit->setPlainText("alpha unnamed");w->edit->document()->setModified(true);
+  QVERIFY(w->open(named));
+  DocView *c=w->newTab();c->edit->setPlainText("gamma unnamed");c->edit->document()->setModified(true);
+  QCOMPARE(w->tabs->count(),3);
+  w->tabs->bar()->moveTab(0,2);
+  QStringList before;foreach(DocView *x,w->orderedViews())before<<(x->doc.path.isEmpty()?x->edit->toPlainText():x->doc.path);
+  QCOMPARE(before.size(),3);QCOMPARE(before[0],QString(named));
+  w->tabs->setCurrentIndex(2);w->snapshot();QVERIFY(QFileInfo(w->recoveryPath).exists());
+  w->recoveryTimer.stop();delete w;w=0;
+  QTimer yes;connect(&yes,&QTimer::timeout,[](){if(QMessageBox *b=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))b->button(QMessageBox::Yes)->click();});
+  yes.start(5);w=new Window;yes.stop();
+  QVERIFY(w->tabsOn);QCOMPARE(w->tabs->count(),3);
+  QStringList after;foreach(DocView *x,w->orderedViews())after<<(x->doc.path.isEmpty()?x->edit->toPlainText():x->doc.path);
+  QCOMPARE(after,before);
+  QVERIFY(w->orderedViews()[1]->edit->document()->isModified());QVERIFY(!w->orderedViews()[0]->edit->document()->isModified());
+  QCOMPARE(w->tabs->currentIndex(),2);
+ }
+ void tabsAsyncIsolation(){
+  QTemporaryDir dir;w->setTabsPreference(true);
+  w->cur->doc.path=dir.path()+"/first";w->edit->setPlainText(QString(2*1024*1024,'a'));w->edit->document()->setModified(true);
+  DocView *first=w->cur;
+  DocView *second=w->newTab();second->edit->setPlainText("second edit");second->edit->document()->setModified(true);
+  w->tabs->setCurrentIndex(0);
+  QVERIFY(w->save(false,true));QVERIFY(first->saveWorker);
+  w->tabs->setCurrentIndex(1);QVERIFY(w->cur==second);
+  QVERIFY(w->menuBar()->isEnabled());
+  QVERIFY(!w->closeTab(first));QVERIFY(w->views.contains(first));
+  QTRY_VERIFY(!first->saveWorker);QVERIFY(w->lastSaveOk);
+  QVERIFY(!first->edit->document()->isModified());QVERIFY(second->edit->document()->isModified());
+  QVERIFY(second->doc.path.isEmpty());QCOMPARE(second->edit->toPlainText(),QString("second edit"));
+  bp::Document disk;QString err;QVERIFY(bp::read(first->doc.path,disk,&err));QCOMPARE(disk.text.size(),2*1024*1024);
+  QVERIFY(QDir(dir.path()).entryList(QDir::Files).size()==1);
+  // Closing an unrelated tab mid-save must not touch the saving document.
+  w->tabs->setCurrentIndex(0);first->edit->insertPlainText("b");QVERIFY(w->save(false,true));
+  QVERIFY(!w->closeTab(first));w->tabs->setCurrentIndex(1);
+  QTRY_VERIFY(!first->saveWorker);QTRY_VERIFY(!first->edit->document()->isModified());QVERIFY(w->closeTab(first));QCOMPARE(w->tabs->count(),1);QVERIFY(w->cur==second);
+ }
  void asynchronousSaveError(){
-  QTemporaryDir dir;w->doc.path=dir.path()+"/missing/doc";w->edit->setPlainText("keep edits");w->edit->document()->setModified(true);
+  QTemporaryDir dir;w->cur->doc.path=dir.path()+"/missing/doc";w->edit->setPlainText("keep edits");w->edit->document()->setModified(true);
   QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){foreach(QWidget *widget,QApplication::topLevelWidgets())if(QMessageBox *box=qobject_cast<QMessageBox*>(widget))box->accept();});dismiss.start(5);
-  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->saveWorker);
+  QVERIFY(w->save(false,true));QTRY_VERIFY(!w->cur->saveWorker);
   QVERIFY(!w->lastSaveOk);QVERIFY(w->edit->document()->isModified());QVERIFY(w->menuBar()->isEnabled());
  }
  void themes(){
