@@ -19,6 +19,16 @@ class Window:public QMainWindow {
  bool highlightLimited;
  void selectLanguage();
  void changeLanguage(int);
+ void zoom(int);
+ QFileSystemWatcher diskWatcher;
+ QTimer diskTimer;
+ QString diskHash,seenDiskHash;
+ bool diskPrompt;
+ QString documentHash()const;
+ void watchDocument();
+ void checkDisk();
+ bool approveOverwrite(const QString &);
+
  bp::Strings strings;
  bp::Document doc;
  Editor *edit;

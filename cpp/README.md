@@ -96,3 +96,33 @@ bounded best-effort responsiveness, not a hard real-time deadline. Regex
 compilation and a single engine operation cannot be interrupted by the timer.
 Native modules still have full user privileges; declarative rule limits do
 not sandbox plugin code.
+
+Editing conveniences now include Ctrl+D to duplicate the current line,
+Alt+Up/Down to move the current line, and Ctrl+/ to toggle line comments over
+selected blocks for a language with a known lineComment token. Comment toggles
+and line operations are single undo steps; line movement/duplication deliberately
+operate on the cursor's line, not arbitrary multi-line selections. The status
+bar reports selected UTF-16 code units. Current-line and bounded textual bracket
+matching use the editor palette; matching is not aware of strings/comments and
+scans at most 10,000 characters. Ctrl+wheel, Ctrl+=/Ctrl++ and Ctrl+- zoom between
+6 and 72 points; Ctrl+0 resets to 11 points. The existing font preference persists
+zoom. Wrap, geometry and go-to-line were already implemented and remain intact.
+Find/replace fields and the editor now have explicit accessible names.
+
+Dropping exactly one local file opens it through the ordinary unsaved-change and
+save-in-flight guards. Multiple files, directories and remote URLs are rejected,
+rather than silently selecting one or inserting a file URL. Ordinary text drops
+still work. This remains a single-document editor; tabs are deferred.
+
+File and parent-directory watches catch in-place changes, atomic replacements
+and removal/recreation. Application activation also rechecks the content hash.
+The reload prompt defaults to keeping editor text and explicitly warns when
+reload discards unsaved edits. Declining reload does not bless the new disk
+version: a later save requires a separate explicit overwrite confirmation,
+defaulting to Cancel, even if no watcher event has been delivered yet. Successful
+saves and opens establish a new baseline. Missing/unreadable/oversize files retain
+the editor buffer if reload fails. Hashes are bounded by the document size cap.
+This is not transactional locking against another process writing during the
+read/hash or confirmation/save intervals. Recovery cannot reconstruct a disk
+baseline from before a crash. It remains best-effort conflict detection, not a
+guarantee against concurrent writes.

@@ -14,10 +14,21 @@ protected:
 class Editor:public QPlainTextEdit {
  Q_OBJECT
  Gutter *gutter;
+ void decorations();
 public:
  explicit Editor(QWidget *parent=0);
  int gutterWidth()const;
  void paintGutter(QPaintEvent *);
+ void duplicateLine();
+ void moveLine(int direction);
+ void toggleComment(const QString &token);
+signals:
+ void zoomRequested(int);
+ void fileDropped(const QString &);
 protected:
  void resizeEvent(QResizeEvent *);
+ void wheelEvent(QWheelEvent *);
+ void dragEnterEvent(QDragEnterEvent *);
+ void dragMoveEvent(QDragMoveEvent *);
+ void dropEvent(QDropEvent *);
 };

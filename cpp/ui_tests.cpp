@@ -35,6 +35,56 @@ private slots:
   w->edit->setPlainText(QString(4097,'a'));w->highlighter->rehighlight();QVERIFY(w->highlighter->isLimited());
   QVERIFY(w->highlighter->setLanguage(l));w->edit->setPlainText(QString(1024*1024+1,'a'));w->highlighter->rehighlight();QVERIFY(w->highlighter->isLimited());
  }
+
+ void lineTools(){
+  w->edit->setPlainText("one\n  two\nthree");
+  QTextCursor c(w->edit->document()->findBlockByNumber(1));c.setPosition(c.position()+3);w->edit->setTextCursor(c);
+  w->edit->duplicateLine();QCOMPARE(w->edit->toPlainText(),QString("one\n  two\n  two\nthree"));
+  w->edit->undo();QCOMPARE(w->edit->toPlainText(),QString("one\n  two\nthree"));
+  w->edit->setTextCursor(QTextCursor(w->edit->document()->findBlockByNumber(1)));
+  w->edit->moveLine(-1);QCOMPARE(w->edit->toPlainText(),QString("  two\none\nthree"));QCOMPARE(w->edit->textCursor().blockNumber(),0);
+  w->edit->moveLine(1);QCOMPARE(w->edit->toPlainText(),QString("one\n  two\nthree"));
+  w->edit->selectAll();w->edit->toggleComment("~");QCOMPARE(w->edit->toPlainText(),QString("~one\n  ~two\n~three"));
+  w->edit->selectAll();w->edit->toggleComment("~");QCOMPARE(w->edit->toPlainText(),QString("one\n  two\nthree"));
+  w->edit->undo();QCOMPARE(w->edit->toPlainText(),QString("~one\n  ~two\n~three"));
+  w->edit->setPlainText("()");w->edit->moveCursor(QTextCursor::Start);
+  QCOMPARE(w->edit->extraSelections().size(),3);
+  w->edit->setPlainText("last");w->edit->moveCursor(QTextCursor::End);w->edit->duplicateLine();
+  QCOMPARE(w->edit->toPlainText(),QString("last\nlast"));
+ }
+ void zoomAndSelection(){
+  w->edit->setPlainText("hello");QTextCursor c=w->edit->textCursor();c.setPosition(1);c.setPosition(4,QTextCursor::KeepAnchor);w->edit->setTextCursor(c);
+  QVERIFY(w->statusBar()->currentMessage().contains("Selected 3"));
+  w->zoom(1);QCOMPARE(w->prefs.value("font").toString(),w->edit->font().toString());
+  for(int i=0;i<100;++i)w->zoom(-1);QCOMPARE(w->edit->font().pointSize(),6);
+  for(int i=0;i<100;++i)w->zoom(1);QCOMPARE(w->edit->font().pointSize(),72);
+  QMimeData mime;QTemporaryDir dir;QString path=dir.path()+"/drop.txt",error;QVERIFY(bp::atomicWrite(path,"dropped",&error));
+  mime.setUrls(QList<QUrl>()<<QUrl::fromLocalFile(path));QSignalSpy dropped(w->edit,SIGNAL(fileDropped(QString)));
+  w->edit->document()->setModified(false);
+  QDragEnterEvent enter(QPoint(1,1),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(w->edit->viewport(),&enter);QVERIFY(enter.isAccepted());
+  QDropEvent drop(QPointF(1,1),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(w->edit->viewport(),&drop);
+  QCOMPARE(dropped.size(),1);QCOMPARE(w->edit->toPlainText(),QString("dropped"));
+ }
+ void externalChanges(){
+  QTemporaryDir dir;QString path=dir.path()+"/watched.txt",error;
+  QVERIFY(bp::atomicWrite(path,"original",&error));QVERIFY(w->open(path));QString original=w->diskHash;
+  QVERIFY(bp::atomicWrite(path,"external",&error));
+  bool saw=false;QTimer dismiss;connect(&dismiss,&QTimer::timeout,[&saw](){
+   QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+   if(box){saw=true;box->button(QMessageBox::No)->click();}
+  });dismiss.start(5);
+  w->checkDisk();QVERIFY(saw);QCOMPARE(w->edit->toPlainText(),QString("original"));QCOMPARE(w->diskHash,original);
+  dismiss.stop();
+  QTimer cancel;connect(&cancel,&QTimer::timeout,[](){if(QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))box->button(QMessageBox::Cancel)->click();});cancel.start(5);
+  QVERIFY(!w->save());cancel.stop();
+  bp::Document disk;QVERIFY(bp::read(path,disk,&error));QCOMPARE(disk.text,QString("external"));
+  w->edit->insertPlainText("unsaved");w->seenDiskHash.clear();
+  QTimer reload;connect(&reload,&QTimer::timeout,[](){if(QMessageBox *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))box->button(QMessageBox::Yes)->click();});reload.start(5);
+  w->checkDisk();reload.stop();QCOMPARE(w->edit->toPlainText(),QString("external"));QVERIFY(!w->edit->document()->isModified());
+  QVERIFY(w->diskHash!=original);
+  QVERIFY(QFile::remove(path));dismiss.start(5);w->checkDisk();dismiss.stop();
+  QCOMPARE(w->edit->toPlainText(),QString("external"));cancel.start(5);QVERIFY(!w->save());cancel.stop();QVERIFY(!QFileInfo(path).exists());
+ }
  void editing(){
   w->edit->setPlainText("Needle needle needle");w->query->setText("needle");w->caseSensitive->setChecked(true);w->edit->moveCursor(QTextCursor::Start);
   QVERIFY(w->find());QCOMPARE(w->edit->textCursor().selectionStart(),7);
