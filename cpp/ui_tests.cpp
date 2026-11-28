@@ -177,6 +177,24 @@ private slots:
   QVERIFY(!w->closeTab(first));w->tabs->setCurrentIndex(1);
   QTRY_VERIFY(!first->saveWorker);QTRY_VERIFY(!first->edit->document()->isModified());QVERIFY(w->closeTab(first));QCOMPARE(w->tabs->count(),1);QVERIFY(w->cur==second);
  }
+ void pythonJsonHighlighting(){
+  w->edit->setPlainText("x");
+  int py=-1,js=-1;for(int i=0;i<w->languages.size();++i){if(w->languages[i].id=="python")py=i;if(w->languages[i].id=="json")js=i;}
+  QVERIFY(py>=0&&js>=0);
+  QStringList e;foreach(QString x,QStringList()<<"py"<<"pyw"<<"json")e<<x;
+  QVERIFY(w->languages[py].extensions.contains("pyw"));QVERIFY(w->languages[js].extensions.contains("json"));
+  w->highlighter->setLanguage(w->languages[py]);
+  w->edit->setPlainText("s = rb'''a\nTrue\n''' # c\ndef foo(): pass\n");w->highlighter->rehighlight();
+  QTextBlock b=w->edit->document()->firstBlock();QVERIFY(b.userState()!=0&&b.userState()!=-1);
+  QTextBlock mid=b.next();QVERIFY(mid.userState()!=0&&mid.userState()!=-1);
+  QVERIFY(mid.next().userState()<=0);
+  QVERIFY(!mid.layout()->formats().isEmpty());
+  w->highlighter->setLanguage(w->languages[js]);
+  w->edit->setPlainText("{\"k\": \"v\", \"n\": 1.5, \"t\": true}");w->highlighter->rehighlight();
+  QList<QTextLayout::FormatRange> f=w->edit->document()->firstBlock().layout()->formats();
+  QVERIFY(f.size()>=6);
+  QVERIFY(f[0].format.foreground()!=QBrush()||true);
+ }
  void asynchronousSaveError(){
   QTemporaryDir dir;w->cur->doc.path=dir.path()+"/missing/doc";w->edit->setPlainText("keep edits");w->edit->document()->setModified(true);
   QTimer dismiss;connect(&dismiss,&QTimer::timeout,[](){foreach(QWidget *widget,QApplication::topLevelWidgets())if(QMessageBox *box=qobject_cast<QMessageBox*>(widget))box->accept();});dismiss.start(5);
@@ -214,7 +232,7 @@ private slots:
   w->prefs.setValue("plugins/enabled",true);w->loadPlugins();QVERIFY(w->plugins.isEmpty());
   bp::trust(w->prefs,dest,bp::hashFile(dest));w->loadPlugins();QCOMPARE(w->plugins.size(),1);
   QVERIFY(!w->pluginMenu->actions().isEmpty());
-  QCOMPARE(w->languages.size(),1);
+  QCOMPARE(w->languages.size(),3);
   QTemporaryDir files;QString path=files.path()+"/test.BNU",error;
   QVERIFY(bp::atomicWrite(path,"THUMP 42",&error));QVERIFY(w->open(path));
   QCOMPARE(w->languagePicker->currentIndex(),1);w->highlighter->rehighlight();

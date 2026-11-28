@@ -28,6 +28,7 @@ endif()
 set(BUNNYPAD_GUI_SOURCES
     editor.cpp
     highlighter.cpp
+    builtin_languages.cpp
     resources.qrc
     window.cpp
 )

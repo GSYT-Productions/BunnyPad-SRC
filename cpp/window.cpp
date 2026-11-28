@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The BunnyPad Contributors
 #include "window.h"
+#include "builtin_languages.h"
 #include <QDesktopServices>
 #include <QTextBlock>
 #include <QRegularExpression>
@@ -56,7 +57,7 @@ Window::Window():highlighter(0),languagePicker(0),edit(0),tools(0),tabs(0),cur(0
   if(chosen==close)closeTab(target);else if(chosen==others)closeOthers(target);
  });
  addView();
- menus();tabMenus();
+ menus();tabMenus();offerLanguages(builtinLanguages());
  tabsOn=prefs.value("tabs_enabled",false).toBool();applyTabs(tabsOn);
  applyTheme();restoreGeometry(prefs.value("geometry").toByteArray());
  tools->setVisible(prefs.value("toolbar",true).toBool());statusBar()->setVisible(prefs.value("statusbar",true).toBool());
@@ -614,14 +615,7 @@ bool Window::enablePlugin(const QString &path,bool interactive){
  plugins.append(plugin);
  BunnyPadHighlightPlugin *syntax=qobject_cast<BunnyPadHighlightPlugin*>(object);
  if(syntax){
-  const QList<BunnyPadLanguage> offered=syntax->languages();
-  if(offered.size()<=32)foreach(const BunnyPadLanguage &language,offered){
-   bool duplicate=false;foreach(const BunnyPadLanguage &known,languages)if(known.id==language.id)duplicate=true;
-   if(duplicate||language.id.isEmpty()||language.id.size()>64||language.name.isEmpty()||language.name.size()>80||
-      language.extensions.size()>32||language.lineComment.size()>8)continue;
-   if(!highlighter->setLanguage(language))continue;
-   languages.append(language);languagePicker->addItem(language.name);
-  }
+  offerLanguages(syntax->languages());
   changeLanguage(languagePicker->currentIndex());cur->languagePath.clear();selectLanguage();
  }
 
@@ -670,6 +664,16 @@ void Window::pluginManager(){
 }
 
 
+void Window::offerLanguages(const QList<BunnyPadLanguage> &offered){
+ if(offered.size()>32)return;
+ foreach(const BunnyPadLanguage &language,offered){
+  bool duplicate=false;foreach(const BunnyPadLanguage &known,languages)if(known.id==language.id)duplicate=true;
+  if(duplicate||language.id.isEmpty()||language.id.size()>64||language.name.isEmpty()||language.name.size()>80||
+     language.extensions.size()>32||language.lineComment.size()>8)continue;
+  if(!highlighter->setLanguage(language))continue;
+  languages.append(language);languagePicker->addItem(language.name);
+ }
+}
 void Window::applyLanguage(DocView *v,int index){
  v->language=index;v->highlightLimited=false;
  BunnyPadLanguage language;

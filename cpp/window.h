@@ -37,6 +37,7 @@ class Window:public QMainWindow {
  QComboBox *languagePicker;
  QList<BunnyPadLanguage> languages;
  void selectLanguage(DocView *v=0);
+ void offerLanguages(const QList<BunnyPadLanguage> &);
  void applyLanguage(DocView *,int);
  void changeLanguage(int);
  void zoom(int);
