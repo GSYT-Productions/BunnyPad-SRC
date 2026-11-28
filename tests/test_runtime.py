@@ -106,6 +106,13 @@ class RuntimeRegressions(unittest.TestCase):
         self.assertEqual([call.kwargs['txt'] for call in pdf.multi_cell.call_args_list],
                          ['  hello  world', ' ', 'last\tline', ' '])
 
+    def test_pdf_failures_are_visible(self):
+        with patch.object(self.m.QFileDialog, 'getSaveFileName', return_value=('note.pdf', '')), \
+             patch.object(self.m, 'save_as_pdf', return_value=False), \
+             patch.object(self.m.QMessageBox, 'critical') as critical:
+            self.window.print_to_pdf()
+            critical.assert_called_once()
+
     def test_real_pdf_export(self):
         if self.m.FPDF is None:
             self.skipTest('fpdf is not installed')

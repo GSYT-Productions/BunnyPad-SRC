@@ -1754,8 +1754,9 @@ class Notepad(QMainWindow):
     
     def print_to_pdf(self):
         path, _ = QFileDialog.getSaveFileName(self, tr("Print to PDF [Save as]"), "", FILE_FILTERS["pdf"])
-        if path:
-            save_as_pdf(self.textedit.toPlainText(), path)
+        if path and not save_as_pdf(self.textedit.toPlainText(), path):
+            QMessageBox.critical(self, tr("PDF export error"),
+                                 tr("Could not export PDF. Check the destination, PDF support and document characters."))
 
     
     def date_and_time(self):
