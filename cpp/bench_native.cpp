@@ -25,6 +25,7 @@ class BenchmarkHarness:public QObject{
   row("idle_rss","none",0,rss(false),"KiB");
   foreach(QString format,QStringList()<<"utf8"<<"utf16"<<"crlf"){
    foreach(int size,QList<int>()<<1<<15){
+    if(!qgetenv("BP_BENCH_FORMAT").isEmpty() && (format!=QString::fromLatin1(qgetenv("BP_BENCH_FORMAT")) || size!=qgetenv("BP_BENCH_SIZE").toInt()))continue;
     QString fixture=root+"/"+format+"_"+QString::number(size)+".txt";
     QFile file(fixture);if(!file.open(QIODevice::ReadOnly))qFatal("Missing fixture");
     QByteArray bytes=file.readAll();QString error;bp::Document d;

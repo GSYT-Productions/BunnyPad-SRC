@@ -1,40 +1,70 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The BunnyPad Contributors
 #include "core.h"
+#include <functional>
 namespace bp {
 static bool fail(QString *e,const QString &s){if(e)*e=s;return false;}
 bool decode(const QByteArray &bytes,Document &out,QString *e){
  if(bytes.size()>MaxBytes)return fail(e,"This file exceeds the 16 MiB limit.");
- Document d;QByteArray b=bytes,codec="UTF-8";bool bom=false;
- if(b.startsWith("\xef\xbb\xbf")){d.encoding="utf-8-bom";b.remove(0,3);bom=true;}
- else if(b.startsWith("\xff\xfe")){d.encoding="utf-16-le";codec="UTF-16LE";b.remove(0,2);bom=true;}
- else if(b.startsWith("\xfe\xff")){d.encoding="utf-16-be";codec="UTF-16BE";b.remove(0,2);bom=true;}
+ Document d;QByteArray codec="UTF-8";int offset=0;bool bom=false;
+ const QByteArray &b=bytes;
+ if(b.startsWith("\xef\xbb\xbf")){d.encoding="utf-8-bom";offset=3;bom=true;}
+ else if(b.startsWith("\xff\xfe")){d.encoding="utf-16-le";codec="UTF-16LE";offset=2;bom=true;}
+ else if(b.startsWith("\xfe\xff")){d.encoding="utf-16-be";codec="UTF-16BE";offset=2;bom=true;}
  QTextCodec::ConverterState state;
- d.text=QTextCodec::codecForName(codec)->toUnicode(b.constData(),b.size(),&state);
+ d.text=QTextCodec::codecForName(codec)->toUnicode(b.constData()+offset,b.size()-offset,&state);
  if(state.invalidChars||state.remainingChars){
   if(bom)return fail(e,"Invalid encoded text.");
   d.encoding="latin-1";d.text=QString::fromLatin1(b);
  }
  if(d.text.contains(QChar(0)))return fail(e,"Binary NUL characters are not supported.");
  d.ending=d.text.contains("\r\n")?"\r\n":d.text.contains('\r')?"\r":"\n";
- d.text.replace("\r\n","\n");d.text.replace('\r','\n');out=d;return true;
+ // Compact CRLF/CR in the decoder's unique buffer, without replace() temporaries.
+ if(d.text.contains('\r')){
+  QChar *data=d.text.data();int written=0;
+  for(int i=0;i<d.text.size();++i){
+   if(data[i]=='\r'){data[written++]='\n';if(i+1<d.text.size()&&data[i+1]=='\n')++i;}
+   else data[written++]=data[i];
+  }
+  d.text.resize(written);
+ }
+ out=d;return true;
+}
+// Bound conversion scratch space regardless of document size. A stateful codec
+// preserves surrogate pairs at chunk boundaries and reports lossy conversions.
+static bool encodeTo(const Document &d,const std::function<bool(const QByteArray &)> &write,QString *e){
+ if(d.ending!="\n"&&d.ending!="\r\n"&&d.ending!="\r")return fail(e,"Invalid line ending.");
+ const char *codec=d.encoding=="utf-8"||d.encoding=="utf-8-bom"?"UTF-8":
+  d.encoding=="utf-16-le"?"UTF-16LE":d.encoding=="utf-16-be"?"UTF-16BE":d.encoding=="latin-1"?"ISO-8859-1":0;
+ if(!codec)return fail(e,"Unsupported encoding.");
+ QTextCodec *converter=QTextCodec::codecForName(codec);
+ QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
+ qint64 total=0;
+ auto emitBytes=[&](const QByteArray &b){
+  total+=b.size();if(total>MaxBytes)return fail(e,"This document exceeds the 16 MiB limit.");
+  return write(b);
+ };
+ if(d.encoding=="utf-8-bom"&&!emitBytes(QByteArray("\xef\xbb\xbf",3)))return false;
+ if(d.encoding=="utf-16-le"&&!emitBytes(QByteArray("\xff\xfe",2)))return false;
+ if(d.encoding=="utf-16-be"&&!emitBytes(QByteArray("\xfe\xff",2)))return false;
+ const int chunk=32768;
+ for(int at=0;at<d.text.size();){
+  int count=qMin(chunk,int(d.text.size()-at));
+  // Keep pairs together, including codecs that do not buffer a high surrogate.
+  if(at+count<d.text.size()&&d.text.at(at+count-1).isHighSurrogate())--count;
+  QString text=d.text.mid(at,count);at+=count;
+  if(text.contains(QChar(0)))return fail(e,"Binary NUL characters are not supported.");
+  if(d.ending!="\n")text.replace("\n",d.ending);
+  QByteArray b=converter->fromUnicode(text.constData(),text.size(),&state);
+  if(state.invalidChars)return fail(e,"Encoding cannot represent the document. Choose UTF-8.");
+  if(!emitBytes(b))return false;
+ }
+ if(state.remainingChars)return fail(e,"Incomplete Unicode character.");
+ return true;
 }
 bool encode(const Document &d,QByteArray &out,QString *e){
- if(d.text.contains(QChar(0)))return fail(e,"Binary NUL characters are not supported.");
- if(d.ending!="\n"&&d.ending!="\r\n"&&d.ending!="\r")return fail(e,"Invalid line ending.");
- QString t=d.text;t.replace("\n",d.ending);QByteArray b;
- if(d.encoding=="utf-8"||d.encoding=="utf-8-bom"){
-  b=t.toUtf8();if(d.encoding=="utf-8-bom")b.prepend("\xef\xbb\xbf");
- }else{
-  const char *codec=d.encoding=="utf-16-le"?"UTF-16LE":d.encoding=="utf-16-be"?"UTF-16BE":d.encoding=="latin-1"?"ISO-8859-1":0;
-  if(!codec)return fail(e,"Unsupported encoding.");
-  QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
-  b=QTextCodec::codecForName(codec)->fromUnicode(t.constData(),t.size(),&state);
-  if(state.invalidChars)return fail(e,"Encoding cannot represent the document. Choose UTF-8.");
-  if(d.encoding=="utf-16-le")b.prepend("\xff\xfe");
-  if(d.encoding=="utf-16-be")b.prepend("\xfe\xff");
- }
- if(b.size()>MaxBytes)return fail(e,"This document exceeds the 16 MiB limit.");
+ QByteArray b;
+ if(!encodeTo(d,[&](const QByteArray &chunk){b.append(chunk);return true;},e))return false;
  out=b;return true;
 }
 bool read(const QString &path,Document &d,QString *e){
@@ -50,7 +80,15 @@ bool atomicWrite(const QString &path,const QByteArray &b,QString *e){
  if(f.write(b)!=b.size())return fail(e,f.errorString());
  if(!f.commit())return fail(e,f.errorString());return true;
 }
-bool save(const Document &d,QString *e){QByteArray b;return encode(d,b,e)&&atomicWrite(d.path,b,e);}
+bool save(const Document &d,QString *e){
+ if(QFileInfo(d.path).isSymLink())return fail(e,"Refusing to replace a symbolic link. Use Save As.");
+ QSaveFile f(d.path);f.setDirectWriteFallback(false);
+ if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
+ if(!encodeTo(d,[&](const QByteArray &chunk){
+  if(f.write(chunk)!=chunk.size())return fail(e,f.errorString());return true;
+ },e))return false;
+ if(!f.commit())return fail(e,f.errorString());return true;
+}
 bool saveSession(const QString &path,const Document &d,QString *e){
  QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
  return atomicWrite(path,QJsonDocument(o).toJson(QJsonDocument::Compact),e);

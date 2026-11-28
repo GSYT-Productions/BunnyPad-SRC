@@ -27,6 +27,7 @@ def run():
     row("idle_rss","none",0,rss(),"KiB")
     for fmt in ["utf8","utf16","crlf"]:
         for mib in [1,15]:
+            if os.environ.get("BP_BENCH_FORMAT") and (fmt!=os.environ["BP_BENCH_FORMAT"] or mib!=int(os.environ["BP_BENCH_SIZE"])):continue
             path=pathlib.Path(fixture_root)/f"{fmt}_{mib}.txt";data=path.read_bytes()
             t=time.monotonic()
             for _ in range(3): normalized,enc,ending=m.read_text.__globals__["decode_text"](data)

@@ -12,6 +12,47 @@ private slots:
  }
  void lineEndings(){foreach(QString ending,QStringList()<<"\n"<<"\r"<<"\r\n"){bp::Document d;QString e;QVERIFY(bp::decode(("a"+ending+"b").toUtf8(),d,&e));QCOMPARE(d.ending,ending);QCOMPARE(d.text,QString("a\nb"));}}
  void reject(){bp::Document d;QString e;QVERIFY(!bp::decode(QByteArray(bp::MaxBytes+1,'a'),d,&e));QVERIFY(!bp::decode(QByteArray("a\0b",3),d,&e));QVERIFY(!bp::decode(QByteArray::fromHex("fffe61"),d,&e));d.encoding="latin-1";d.text=QString::fromUtf8("🐇");QByteArray b;QVERIFY(!bp::encode(d,b,&e));}
+ void chunkedRoundtrip(){
+  QTemporaryDir dir;QString error;
+  foreach(QString enc,QStringList()<<"utf-8"<<"utf-8-bom"<<"utf-16-le"<<"utf-16-be"<<"latin-1"){
+   foreach(QString ending,QStringList()<<"\n"<<"\r"<<"\r\n"){
+    bp::Document d;d.encoding=enc;d.ending=ending;d.path=dir.path()+"/doc";
+    d.text=QString(32767,'a')+(enc=="latin-1"?QString::fromUtf8("é"):QString::fromUtf8("🐇"));
+    d.text+="\n"+QString(32768,'b')+"\n\n";
+    QByteArray expected;
+    QString expanded=d.text;expanded.replace("\n",ending);
+    if(enc=="utf-8"||enc=="utf-8-bom"){expected=expanded.toUtf8();if(enc=="utf-8-bom")expected.prepend("\xef\xbb\xbf");}
+    else {
+     QTextCodec::ConverterState state(QTextCodec::IgnoreHeader);
+     expected=QTextCodec::codecForName(enc=="latin-1"?"ISO-8859-1":enc=="utf-16-le"?"UTF-16LE":"UTF-16BE")->fromUnicode(expanded.constData(),expanded.size(),&state);
+     if(enc=="utf-16-le")expected.prepend("\xff\xfe");
+     if(enc=="utf-16-be")expected.prepend("\xfe\xff");
+    }
+    QByteArray encoded;QVERIFY2(bp::encode(d,encoded,&error),qPrintable(error));QCOMPARE(encoded,expected);
+    QVERIFY2(bp::save(d,&error),qPrintable(error));QFile f(d.path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),expected);
+    bp::Document back;QVERIFY2(bp::read(d.path,back,&error),qPrintable(error));QCOMPARE(back.text,d.text);QCOMPARE(back.encoding,d.encoding);QCOMPARE(back.ending,d.ending);
+   }
+  }
+ }
+ void streamFailureKeepsOriginal(){
+  QTemporaryDir dir;QString error;bp::Document d;d.path=dir.path()+"/doc";
+  QVERIFY(bp::atomicWrite(d.path,"original",&error));
+  QList<bp::Document> bad;
+  d.encoding="latin-1";d.text=QString(65536,'a')+QString::fromUtf8("🐇");bad<<d;
+  d.encoding="utf-8";d.text=QString(65536,'a')+QChar(0);bad<<d;
+  d.text=QString(bp::MaxBytes,'a')+"b";bad<<d;
+  d.text="a";d.ending="wrong";bad<<d;
+  foreach(const bp::Document &x,bad){
+   QByteArray bytes("unchanged");QVERIFY(!bp::encode(x,bytes,&error));QCOMPARE(bytes,QByteArray("unchanged"));
+   QVERIFY(!bp::save(x,&error));QFile f(x.path);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("original"));
+  }
+ }
+ void mixedEndingsAndBom(){
+  bp::Document d;QString error;QVERIFY(bp::decode("a\r\nb\rc\nd\r",d,&error));QCOMPARE(d.text,QString("a\nb\nc\nd\n"));QCOMPARE(d.ending,QString("\r\n"));
+  foreach(QByteArray b,QList<QByteArray>()<<QByteArray::fromHex("efbbbf")<<QByteArray::fromHex("fffe")<<QByteArray::fromHex("feff")){
+   QByteArray original=b;QVERIFY(bp::decode(b,d,&error));QCOMPARE(b,original);QByteArray out;QVERIFY(bp::encode(d,out,&error));QCOMPARE(out,b);
+  }
+ }
  void atomic(){
   QTemporaryDir dir;QString p=dir.path()+"/doc",e;QVERIFY(bp::atomicWrite(p,"old",&e));QVERIFY(bp::atomicWrite(p,"new",&e));QFile f(p);QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));f.close();
   QVERIFY(!bp::atomicWrite(p+"/bad","oops",&e));QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),QByteArray("new"));
