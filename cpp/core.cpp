@@ -8,6 +8,7 @@
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
 #include <io.h>
+#include "windowsfiles.h"
 #endif
 namespace bp {
 static bool fail(QString *e,const QString &s){if(e)*e=s;return false;}
@@ -122,12 +123,21 @@ bool saveSession(const QString &path,const Document &d,QString *e){
  if(!encodeTo(d,[](const QByteArray &){return true;},e))return false;
  QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
  if(QFileInfo(path).isSymLink())return fail(e,"Refusing recovery symbolic link.");
+ QByteArray bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);
+#ifdef Q_OS_WIN
+ QString native=QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
+ QString temp=native+"."+QUuid::createUuid().toString().remove('{').remove('}')+".tmp";
+ if(!writePrivateWindowsFile(reinterpret_cast<const wchar_t*>(native.utf16()),
+    reinterpret_cast<const wchar_t*>(temp.utf16()),bytes.constData(),DWORD(bytes.size())))
+  return fail(e,"Cannot write private recovery file.");
+ return true;
+#else
  QSaveFile f(path);f.setDirectWriteFallback(false);
  if(!f.open(QIODevice::WriteOnly))return fail(e,f.errorString());
  if(!f.setPermissions(QFile::ReadOwner|QFile::WriteOwner))return fail(e,"Cannot make recovery private.");
- QByteArray bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);
  if(f.write(bytes)!=bytes.size())return fail(e,f.errorString());
  return commitSynced(f,path,e);
+#endif
 }
 bool loadSession(const QString &path,Document &d,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());

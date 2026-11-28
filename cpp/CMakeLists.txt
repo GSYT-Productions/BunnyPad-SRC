@@ -19,6 +19,11 @@ if(BUNNYPAD_QT STREQUAL "6")
     target_link_libraries(bunnypad_core PUBLIC Qt6::Core5Compat)
 endif()
 
+if(WIN32)
+    # Owner-only recovery DACL creation uses XP-era token/security APIs.
+    target_link_libraries(bunnypad_core PUBLIC advapi32)
+endif()
+
 # Sources shared by the application, GUI tests and benchmark executable.
 set(BUNNYPAD_GUI_SOURCES
     editor.cpp
