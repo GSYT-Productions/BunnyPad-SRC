@@ -5,12 +5,17 @@
 #include <QTextCodec>
 namespace bp {
 const int MaxBytes=16*1024*1024;
+const int MaxSessionDocuments=32;
+const qint64 MaxSessionChars=2*qint64(MaxBytes);
 struct Document { QString text,path,encoding,ending; Document():encoding("utf-8"),ending("\n"){} };
 bool decode(const QByteArray &,Document &,QString *);
 bool encode(const Document &,QByteArray &,QString *);
 bool read(const QString &,Document &,QString *);
 bool atomicWrite(const QString &,const QByteArray &,QString *);
 bool save(const Document &,QString *);
+struct SessionEntry { Document document;bool dirty;SessionEntry():dirty(false){} };
+bool saveSessions(const QString &,const QList<SessionEntry> &,int active,QString *);
+bool loadSessions(const QString &,QList<SessionEntry> &,int &active,QString *);
 bool saveSession(const QString &,const Document &,QString *);
 bool loadSession(const QString &,Document &,QString *);
 class Strings {

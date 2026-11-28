@@ -67,6 +67,41 @@ private slots:
   QVERIFY(!(p&(QFile::ReadGroup|QFile::WriteGroup|QFile::ReadOther|QFile::WriteOther)));
 #endif
  }
+
+ void sessionsRoundTrip(){
+  QTemporaryDir dir;QString p=dir.path()+"/sessions",e;QList<bp::SessionEntry> in,out;int active=-1;
+  bp::SessionEntry a;a.dirty=true;a.document.text=QString::fromUtf8("one \xf0\x9f\x90\x87\n");a.document.path="/tmp/a.py";a.document.encoding="utf-16-le";a.document.ending="\r\n";
+  bp::SessionEntry b;b.dirty=false;b.document.path="/tmp/b.json";
+  bp::SessionEntry c;c.dirty=true;c.document.text="third";
+  in<<a<<b<<c;
+  QVERIFY(bp::saveSessions(p,in,2,&e));QVERIFY(bp::loadSessions(p,out,active,&e));
+  QCOMPARE(out.size(),3);QCOMPARE(active,2);
+  QCOMPARE(out[0].document.text,a.document.text);QCOMPARE(out[0].document.encoding,QString("utf-16-le"));QCOMPARE(out[0].document.ending,QString("\r\n"));QVERIFY(out[0].dirty);
+  QVERIFY(!out[1].dirty);QVERIFY(out[1].document.text.isEmpty());QCOMPARE(out[1].document.path,QString("/tmp/b.json"));
+  bp::Document first;QVERIFY(bp::loadSession(p,first,&e));QCOMPARE(first.path,QString("/tmp/a.py"));
+  // Version 1 files still load as one dirty document with active index 0.
+  bp::Document one;one.text="legacy";one.path="/x";QVERIFY(bp::saveSession(p,one,&e));QVERIFY(bp::loadSessions(p,out,active,&e));
+  QCOMPARE(out.size(),1);QCOMPARE(active,0);QVERIFY(out[0].dirty);QCOMPARE(out[0].document.text,QString("legacy"));
+ }
+ void sessionsRejectBad(){
+  QTemporaryDir dir;QString p=dir.path()+"/bad",e;QList<bp::SessionEntry> out,none;int active=0;
+  QVERIFY(!bp::saveSessions(p,none,0,&e));
+  QList<bp::SessionEntry> many;for(int i=0;i<=bp::MaxSessionDocuments;++i){bp::SessionEntry x;x.dirty=true;x.document.text="x";many<<x;}
+  QVERIFY(!bp::saveSessions(p,many,0,&e));
+  QList<bp::SessionEntry> big;for(int i=0;i<3;++i){bp::SessionEntry x;x.dirty=true;x.document.text=QString(bp::MaxBytes,'a');big<<x;}
+  QVERIFY(!bp::saveSessions(p,big,0,&e));
+  struct Case{const char *json;};
+  const char *bad[]={"{}","{\"version\":2}","{\"version\":2,\"active\":0,\"documents\":[]}",
+   "{\"version\":2,\"active\":0,\"documents\":[{\"path\":\"\",\"dirty\":false,\"text\":\"\",\"encoding\":\"utf-8\",\"ending\":\"\\n\"}]}",
+   "{\"version\":2,\"active\":0,\"documents\":[{\"path\":\"a\",\"dirty\":false,\"text\":\"leak\",\"encoding\":\"utf-8\",\"ending\":\"\\n\"}]}",
+   "{\"version\":2,\"active\":0,\"documents\":[{\"path\":\"a\",\"dirty\":true,\"text\":\"t\",\"encoding\":\"ebcdic\",\"ending\":\"\\n\"}]}",
+   "{\"version\":2,\"active\":0,\"documents\":[{\"path\":\"a\",\"dirty\":true,\"text\":\"t\",\"encoding\":\"utf-8\",\"ending\":\"x\"}]}",
+   "{\"version\":2,\"active\":0,\"documents\":[{\"path\":\"a\",\"dirty\":\"yes\",\"text\":\"t\",\"encoding\":\"utf-8\",\"ending\":\"\\n\"}]}","not json"};
+  for(unsigned i=0;i<sizeof(bad)/sizeof(bad[0]);++i){QString err;QVERIFY(bp::atomicWrite(p,bad[i],&err));QVERIFY2(!bp::loadSessions(p,out,active,&e),bad[i]);}
+  // An out of range active index is clamped to the first document.
+  QVERIFY(bp::atomicWrite(p,"{\"version\":2,\"active\":9,\"documents\":[{\"path\":\"a\",\"dirty\":true,\"text\":\"t\",\"encoding\":\"utf-8\",\"ending\":\"\\n\"}]}",&e));
+  QVERIFY(bp::loadSessions(p,out,active,&e));QCOMPARE(active,0);
+ }
  void recovery(){QTemporaryDir dir;bp::Document d,r;d.text=QString::fromUtf8("hello 🐇\n\n");d.path="/nonexistent";QString e,p=dir.path()+"/session";QVERIFY(bp::saveSession(p,d,&e));QVERIFY(bp::loadSession(p,r,&e));QCOMPARE(r.text,d.text);QCOMPARE(r.path,d.path);}
  void recoveryBeforeChangingEncoding(){
   QTemporaryDir dir;bp::Document d,back;QString error,path=dir.path()+"/session";

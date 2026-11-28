@@ -130,11 +130,8 @@ bool save(const Document &d,QString *e){
  },e))return false;
  return commitSynced(f,d.path,e);
 }
-bool saveSession(const QString &path,const Document &d,QString *e){
- if(d.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
- QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
+static bool writeSessionBytes(const QString &path,const QByteArray &bytes,QString *e){
  if(QFileInfo(path).isSymLink())return fail(e,"Refusing recovery symbolic link.");
- QByteArray bytes=QJsonDocument(o).toJson(QJsonDocument::Compact);
 #ifdef Q_OS_WIN
  QString native=QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
  QString temp=native+"."+QUuid::createUuid().toString().remove('{').remove('}')+".tmp";
@@ -150,19 +147,63 @@ bool saveSession(const QString &path,const Document &d,QString *e){
  return commitSynced(f,path,e);
 #endif
 }
-bool loadSession(const QString &path,Document &d,QString *e){
- QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
- QByteArray b=f.read(MaxBytes*8+1);if(b.size()>MaxBytes*8)return fail(e,"Recovery file too large.");
- QJsonParseError pe;QJsonObject o=QJsonDocument::fromJson(b,&pe).object();
- if(pe.error||o["version"].toInt()!=1||!o["text"].isString()||!o["path"].isString())return fail(e,"Invalid recovery file.");
- Document x;x.text=o["text"].toString();x.path=o["path"].toString();x.encoding=o["encoding"].toString();x.ending=o["ending"].toString();
+bool saveSession(const QString &path,const Document &d,QString *e){
+ if(d.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
+ QJsonObject o;o["version"]=1;o["path"]=d.path;o["text"]=d.text;o["encoding"]=d.encoding;o["ending"]=d.ending;
+ return writeSessionBytes(path,QJsonDocument(o).toJson(QJsonDocument::Compact),e);
+}
+bool saveSessions(const QString &path,const QList<SessionEntry> &entries,int active,QString *e){
+ if(entries.isEmpty()||entries.size()>MaxSessionDocuments)return fail(e,"Invalid recovery document count.");
+ qint64 total=0;QJsonArray docs;
+ foreach(const SessionEntry &entry,entries){
+  const Document &d=entry.document;
+  if(entry.dirty){total+=d.text.size();if(d.text.size()>MaxBytes||total>MaxSessionChars)return fail(e,"Recovery text exceeds the character limit.");}
+  QJsonObject o;o["path"]=d.path;o["dirty"]=entry.dirty;o["text"]=entry.dirty?d.text:QString();o["encoding"]=d.encoding;o["ending"]=d.ending;docs.append(o);
+ }
+ QJsonObject root;root["version"]=2;root["active"]=qBound(0,active,entries.size()-1);root["documents"]=docs;
+ return writeSessionBytes(path,QJsonDocument(root).toJson(QJsonDocument::Compact),e);
+}
+static bool validSessionDocument(const Document &x,QString *e){
  if(x.text.size()>MaxBytes)return fail(e,"Recovery text exceeds the character limit.");
  if(x.encoding!="utf-8"&&x.encoding!="utf-8-bom"&&x.encoding!="utf-16-le"&&x.encoding!="utf-16-be"&&x.encoding!="latin-1")
   return fail(e,"Invalid recovery encoding.");
  if(x.ending!="\n"&&x.ending!="\r"&&x.ending!="\r\n")return fail(e,"Invalid recovery line ending.");
  // Unsaved edits can legitimately be unrepresentable in the selected encoding.
- // Recovery must preserve them so the user can choose UTF-8 on the next save.
- d=x;return true;
+ return true;
+}
+bool loadSessions(const QString &path,QList<SessionEntry> &out,int &active,QString *e){
+ QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
+ QByteArray b=f.read(MaxBytes*16+1);if(b.size()>MaxBytes*16)return fail(e,"Recovery file too large.");
+ QJsonParseError pe;QJsonObject o=QJsonDocument::fromJson(b,&pe).object();
+ if(pe.error)return fail(e,"Invalid recovery file.");
+ QList<SessionEntry> list;
+ if(o["version"].toInt()==1){
+  if(!o["text"].isString()||!o["path"].isString())return fail(e,"Invalid recovery file.");
+  SessionEntry x;x.dirty=true;x.document.text=o["text"].toString();x.document.path=o["path"].toString();x.document.encoding=o["encoding"].toString();x.document.ending=o["ending"].toString();
+  if(!validSessionDocument(x.document,e))return false;
+  list.append(x);out=list;active=0;return true;
+ }
+ if(o["version"].toInt()!=2||!o["documents"].isArray()||!o["active"].isDouble())return fail(e,"Invalid recovery file.");
+ QJsonArray docs=o["documents"].toArray();
+ if(docs.isEmpty()||docs.size()>MaxSessionDocuments)return fail(e,"Invalid recovery document count.");
+ qint64 total=0;
+ for(int i=0;i<docs.size();++i){
+  QJsonObject d=docs.at(i).toObject();
+  if(!d["text"].isString()||!d["path"].isString()||!d["dirty"].isBool())return fail(e,"Invalid recovery file.");
+  SessionEntry x;x.dirty=d["dirty"].toBool();x.document.text=d["text"].toString();x.document.path=d["path"].toString();
+  x.document.encoding=d["encoding"].toString();x.document.ending=d["ending"].toString();
+  if(!x.dirty&&(!x.document.text.isEmpty()||x.document.path.isEmpty()))return fail(e,"Invalid recovery file.");
+  total+=x.document.text.size();if(total>MaxSessionChars)return fail(e,"Recovery text exceeds the character limit.");
+  if(!validSessionDocument(x.document,e))return false;
+  list.append(x);
+ }
+ int a=o["active"].toInt();if(a<0||a>=list.size())a=0;
+ out=list;active=a;return true;
+}
+bool loadSession(const QString &path,Document &d,QString *e){
+ QList<SessionEntry> list;int active=0;
+ if(!loadSessions(path,list,active,e))return false;
+ d=list.first().document;return true;
 }
 bool Strings::parse(const QString &path,QMap<QString,QString> &out,QString *e){
  QFile f(path);if(!f.open(QIODevice::ReadOnly))return fail(e,f.errorString());
