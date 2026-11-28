@@ -463,8 +463,9 @@ def save_as_pdf(text: str, file_path: str) -> bool:
         pdf = FPDF()
         pdf.add_page()
         pdf.set_font("Arial", size=12)
-        for line in textwrap.wrap(text, width=180):
-            pdf.multi_cell(0, 6, txt=line)
+        # Let PDF layout wrap each original line without collapsing whitespace.
+        for line in text.split("\n"):
+            pdf.multi_cell(0, 6, txt=line or " ")
         pdf.output(file_path)
         return True
     except Exception:
