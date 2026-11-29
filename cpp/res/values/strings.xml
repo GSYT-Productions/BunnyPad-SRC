@@ -312,4 +312,10 @@ JEEEEEEEEEEEEEEEEEEEEEEEEEEEEEENKINS!</string>
  <string name="unsaved_tabs">These documents have unsaved changes:</string>
  <string name="tab_limit">Tab limit reached.</string>
  <string name="tabs_session">Restored several documents, so tabs were turned on for this session.</string>
+  <string name="no_plugins">No plugins loaded</string>
+  <string name="gradient_background">Gradient background</string>
+  <string name="gradient_mid">Middle colour (optional)</string>
+  <string name="gradient_mid_none">No middle colour</string>
+  <string name="gradient_end">End colour</string>
+  <string name="gradient_angle">Angle</string>
 </resources>

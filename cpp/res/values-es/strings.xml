@@ -25,4 +25,10 @@
  <string name="unsaved_tabs">These documents have unsaved changes:</string>
  <string name="tab_limit">Tab limit reached.</string>
  <string name="tabs_session">Restored several documents, so tabs were turned on for this session.</string>
+  <string name="no_plugins">No hay complementos cargados</string>
+  <string name="gradient_background">Fondo con degradado</string>
+  <string name="gradient_mid">Color intermedio (opcional)</string>
+  <string name="gradient_mid_none">Sin color intermedio</string>
+  <string name="gradient_end">Color final</string>
+  <string name="gradient_angle">Ángulo</string>
 </resources>

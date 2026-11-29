@@ -13,7 +13,7 @@ private slots:
  void initTestCase(){
   QCoreApplication::setOrganizationName("BunnyPadTests");QCoreApplication::setApplicationName("BunnyPad_"+QUuid::createUuid().toString().remove('{').remove('}'));
   QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings.path());
-  QStandardPaths::setTestModeEnabled(true);userDir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  QStandardPaths::setTestModeEnabled(true);userDir=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)+"/BunnyPad";
  }
  void init(){QSettings s;s.clear();QFile::remove(userDir+"/recovery.json");w=new Window;}
  void cleanup(){w->recoveryTimer.stop();delete w;QDir(userDir).removeRecursively();}

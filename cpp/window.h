@@ -116,7 +116,7 @@ class Window:public QMainWindow {
  void credits();
  void downloads();
  void support();
- void about();
+ void about();void sysinfo();
 protected:
  void closeEvent(QCloseEvent *);
  bool eventFilter(QObject *,QEvent *);

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The BunnyPad Contributors
 #include "window.h"
+#include <QtMath>
+#include <QSet>
+#include <QGroupBox>
+#include <QStorageInfo>
+#include <QScreen>
+#include <QGuiApplication>
 #include "builtin_languages.h"
 #include <QDesktopServices>
 #include <QTextBlock>
@@ -26,6 +32,17 @@ static QString edition(){
 #endif
 }
 QString Window::trKey(const QString &k)const{return strings.get(k);}
+static QString appDataDir(){
+ // Org and app are both "BunnyPad"; avoid the doubled .../BunnyPad/BunnyPad path and migrate old data once.
+ QString base=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+ QString dir=base+"/BunnyPad",old=base+"/BunnyPad/BunnyPad";
+ if(QFileInfo(old).isDir()&&!QFileInfo(old).isSymLink()){
+  QDir d(old);foreach(QString n,d.entryList(QDir::NoDotAndDotDot|QDir::AllEntries|QDir::System|QDir::Hidden)){
+   if(!QFileInfo(dir+"/"+n).exists())QDir().rename(old+"/"+n,dir+"/"+n);}
+  QDir().rmdir(old);
+ }
+ return dir;
+}
 QAction *Window::action(QMenu *m,const QString &k,const QKeySequence &s,const std::function<void()> &fn,const QString &icon){
  QAction *a=m->addAction(trKey(k));a->setShortcut(s);
  if(!icon.isEmpty())a->setIcon(QIcon(":/icons/"+icon+".png"));
@@ -61,7 +78,7 @@ Window::Window():highlighter(0),languagePicker(0),tabs(0),cur(0),tabsOn(false),n
  tabsOn=prefs.value("tabs_enabled",false).toBool();applyTabs(tabsOn);
  applyTheme();restoreGeometry(prefs.value("geometry").toByteArray());
  tools->setVisible(prefs.value("toolbar",true).toBool());statusBar()->setVisible(prefs.value("statusbar",true).toBool());
- QString dir=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(dir);
+ QString dir=appDataDir();QDir().mkpath(dir);
  recoveryPath=dir+"/recovery.json";sessionLock=new QLockFile(dir+"/session.lock");
  if(!sessionLock->tryLock(0)){recoveryPath.clear();QMessageBox::warning(this,"BunnyPad",trKey("recovery_locked"));}
  else recover();
@@ -195,19 +212,19 @@ void Window::menus(){
  tools->addAction(action(file,"print",QKeySequence::Print,[this](){printDocument(false);},"printer"));
  file->addSeparator();action(file,"exit",QKeySequence::Quit,[this](){close();},"exit");
  QMenu *e=menuBar()->addMenu(trKey("edit"));
- action(e,"undo",QKeySequence::Undo,[this](){edit->undo();},"undo");action(e,"redo",QKeySequence::Redo,[this](){edit->redo();},"redo");e->addSeparator();
- action(e,"cut",QKeySequence::Cut,[this](){edit->cut();},"cut");action(e,"copy",QKeySequence::Copy,[this](){edit->copy();},"copy");action(e,"paste",QKeySequence::Paste,[this](){edit->paste();},"paste");
+ QAction *aUndo=action(e,"undo",QKeySequence::Undo,[this](){edit->undo();},"undo");QAction *aRedo=action(e,"redo",QKeySequence::Redo,[this](){edit->redo();},"redo");e->addSeparator();
+ QAction *aCut=action(e,"cut",QKeySequence::Cut,[this](){edit->cut();},"cut");QAction *aCopy=action(e,"copy",QKeySequence::Copy,[this](){edit->copy();},"copy");QAction *aPaste=action(e,"paste",QKeySequence::Paste,[this](){edit->paste();},"paste");
  action(e,"delete",QKeySequence::Delete,[this](){edit->textCursor().deleteChar();},"delete");
  action(e,"select_all",QKeySequence::SelectAll,[this](){edit->selectAll();});e->addSeparator();
  action(e,"date_time",QKeySequence("F5"),[this](){edit->insertPlainText(QLocale().toString(QDateTime::currentDateTime(),QLocale::ShortFormat));},"datetime");
- action(e,"find",QKeySequence::Find,[this](){showFind();},"find");action(e,"replace",QKeySequence("Ctrl+H"),[this](){showFind();replacement->setFocus();},"replace");
+ QAction *aFind=action(e,"find",QKeySequence::Find,[this](){showFind();},"find");QAction *aReplace=action(e,"replace",QKeySequence("Ctrl+H"),[this](){showFind();replacement->setFocus();},"replace");
  action(e,"duplicate_line",QKeySequence("Ctrl+D"),[this](){edit->duplicateLine();});
  action(e,"move_line_up",QKeySequence("Alt+Up"),[this](){edit->moveLine(-1);});
  action(e,"move_line_down",QKeySequence("Alt+Down"),[this](){edit->moveLine(1);});
  action(e,"toggle_comment",QKeySequence("Ctrl+/"),[this](){int i=languagePicker->currentIndex();if(i>0&&i<=languages.size())edit->toggleComment(languages[i-1].lineComment);});
  action(e,"go_to",QKeySequence("Ctrl+G"),[this](){bool ok;int n=QInputDialog::getInt(this,trKey("go_to"),trKey("line"),1,1,edit->blockCount(),1,&ok);if(ok){edit->setTextCursor(QTextCursor(edit->document()->findBlockByNumber(n-1)));edit->centerCursor();}});
  QMenu *format=menuBar()->addMenu(trKey("format"));QAction *wrap=action(format,"wrap",QKeySequence(),[this](){bool w=edit->lineWrapMode()==QPlainTextEdit::NoWrap;edit->setLineWrapMode(w?QPlainTextEdit::WidgetWidth:QPlainTextEdit::NoWrap);prefs.setValue("wrap",w);});wrap->setCheckable(true);wrap->setChecked(prefs.value("wrap",true).toBool());
- action(format,"font",QKeySequence(),[this](){bool ok;QFont f=QFontDialog::getFont(&ok,edit->font(),this);if(ok){edit->setFont(f);prefs.setValue("font",f.toString());}},"font");
+ QAction *aFont=action(format,"font",QKeySequence(),[this](){bool ok;QFont f=QFontDialog::getFont(&ok,edit->font(),this);if(ok){edit->setFont(f);prefs.setValue("font",f.toString());}},"font");
  QMenu *enc=format->addMenu(trKey("encoding"));
  foreach(QString name,QStringList()<<"utf-8"<<"utf-8-bom"<<"utf-16-le"<<"utf-16-be"<<"latin-1"){QAction *a=enc->addAction(name);connect(a,&QAction::triggered,this,[this,name](){bp::Document d=cur->doc;d.text=edit->toPlainText();d.encoding=name;QByteArray b;QString error;if(!bp::encode(d,b,&error)){QMessageBox::warning(this,"BunnyPad",error);return;}cur->doc.encoding=name;edit->document()->setModified(true);updateStatus();});}
  QMenu *ends=format->addMenu(trKey("line_ending"));QStringList labels;labels<<"LF"<<"CRLF"<<"CR";QStringList values;values<<"\n"<<"\r\n"<<"\r";
@@ -227,11 +244,12 @@ void Window::menus(){
  action(view,"zoom_reset",QKeySequence("Ctrl+0"),[this](){QFont font=edit->font();font.setPointSize(11);edit->setFont(font);prefs.setValue("font",font.toString());});
  action(view,"preferences",QKeySequence(),[this](){preferences();});
  action(view,"customize_theme",QKeySequence(),[this](){customizeTheme();});
- QMenu *t=menuBar()->addMenu(trKey("tools"));action(t,"downloads",QKeySequence(),[this](){downloads();});action(t,"plugins",QKeySequence(),[this](){pluginManager();});
- pluginMenu=t->addMenu(trKey("plugin_actions"));
+ QMenu *t=menuBar()->addMenu(trKey("tools"));action(t,"downloads",QKeySequence(),[this](){downloads();},"share");action(t,"plugins",QKeySequence(),[this](){pluginManager();},"document");
+ pluginMenu=t->addMenu(QIcon(":/icons/document.png"),trKey("plugin_actions"));{QAction *none=pluginMenu->addAction(trKey("no_plugins"));none->setObjectName("no_plugins");none->setEnabled(false);}
  QMenu *h=menuBar()->addMenu(trKey("help"));helpMenu=h;action(h,"about",QKeySequence(),[this](){about();},"info");
- action(h,"system_info",QKeySequence(),[this](){dialog(trKey("system_info"),QSysInfo::prettyProductName()+"\n"+QSysInfo::currentCpuArchitecture()+"\nQt "+qVersion()+"\n"+QCoreApplication::applicationDirPath());});
- action(h,"credits",QKeySequence(),[this](){credits();},"team");action(h,"cake",QKeySequence(),[this](){cake();},"cake");
+ action(h,"system_info",QKeySequence(),[this](){sysinfo();},"info");
+ action(h,"credits",QKeySequence(),[this](){credits();},"team");QAction *aCake=action(h,"cake",QKeySequence(),[this](){cake();},"cake");
+ tools->addSeparator();tools->addAction(aCut);tools->addAction(aCopy);tools->addAction(aPaste);tools->addSeparator();tools->addAction(aUndo);tools->addAction(aRedo);tools->addSeparator();tools->addAction(aFind);tools->addAction(aReplace);tools->addSeparator();tools->addAction(aFont);tools->addSeparator();tools->addAction(aCake);
  action(h,"support",QKeySequence(),[this](){support();},"support");
  action(h,"updates",QKeySequence(),[](){QDesktopServices::openUrl(QUrl("https://github.com/GSYT-Productions/BunnyPad-SRC/releases"));},"update");
 }
@@ -410,7 +428,7 @@ void Window::closeEvent(QCloseEvent *e){
  if(!recoveryPath.isEmpty())QFile::remove(recoveryPath);
  e->accept();
 }
-static QString assetsDir(){return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/assets";}
+static QString assetsDir(){return appDataDir()+"/assets";}
 static QString themesDir(){return assetsDir()+"/qss";}
 static QString activeQss(){return themesDir()+"/stylesheet.qss";}
 static QString installAsset(const QString &relative){
@@ -460,45 +478,102 @@ void Window::applyTheme(){
   }
  }
 }
-static QString customQss(QString base,const QMap<QString,QColor> &c,const QFont &font){
+struct ThemeGradient{bool on;QColor mid,end;int angle;QSet<QString> touched;ThemeGradient():on(false),angle(45){}};
+static QString gradientFill(const QMap<QString,QColor> &c,const ThemeGradient &g){
+ if(!g.on)return c["window"].name();
+ double a=g.angle*3.14159265358979/180.0,dx=qCos(a),dy=qSin(a);
+ QString f="qlineargradient(x1:"+QString::number(0.5-0.5*dx,'f',3)+",y1:"+QString::number(0.5-0.5*dy,'f',3)+",x2:"+QString::number(0.5+0.5*dx,'f',3)+",y2:"+QString::number(0.5+0.5*dy,'f',3)+",stop:0 "+c["window"].name();
+ if(g.mid.isValid())f+=",stop:0.5 "+g.mid.name();
+ return f+",stop:1 "+g.end.name()+")";
+}
+// Read the first gradient from a stylesheet (our default theme is a diagonal gradient).
+static bool parseGradient(const QString &qss,QMap<QString,QColor> &c,ThemeGradient &g){
+ QString plain=qss;plain.remove(QRegularExpression("/\\*.*?\\*/",QRegularExpression::DotMatchesEverythingOption));
+ QRegularExpression head("qlineargradient\\(([^)]*)\\)");QRegularExpressionMatch m=head.match(plain);if(!m.hasMatch())return false;
+ QString body=m.captured(1);QRegularExpression num("([xy][12])\\s*:\\s*(-?[0-9.]+)");QMap<QString,double> v;
+ QRegularExpressionMatchIterator it=num.globalMatch(body);while(it.hasNext()){QRegularExpressionMatch n=it.next();v[n.captured(1)]=n.captured(2).toDouble();}
+ QRegularExpression stop("stop\\s*:\\s*([0-9.]+)\\s+(#[0-9A-Fa-f]{6})");QList<QColor> cols;
+ it=stop.globalMatch(body);while(it.hasNext()){QRegularExpressionMatch n=it.next();cols<<QColor(n.captured(2));}
+ if(cols.size()<2||cols.size()>3)return false;
+ c["window"]=cols.first();g.end=cols.last();g.mid=cols.size()==3?cols[1]:QColor();
+ double dx=v.value("x2",1)-v.value("x1",0),dy=v.value("y2",1)-v.value("y1",0);
+ g.angle=int(qRound(qAtan2(dy,dx)*180.0/3.14159265358979));if(g.angle<0)g.angle+=360;g.on=true;return true;
+}
+static int luminance(const QColor &q){return q.red()*299+q.green()*587+q.blue()*114;}
+// Keep the editor text colour when it contrasts with the selection; otherwise use black or white.
+static QString selectionText(const QMap<QString,QColor> &c){
+ int sel=luminance(c["selection"]),fg=luminance(c["editor_fg"]);
+ if(qAbs(sel-fg)>=100000)return c["editor_fg"].name();
+ return sel>150000?"#000000":"#ffffff";
+}
+static QString customQss(QString base,const QMap<QString,QColor> &c,const QFont &font,const ThemeGradient &grad=ThemeGradient()){
  int start=base.indexOf("/* BUNNYPAD CUSTOM BEGIN */"),end=base.indexOf("/* BUNNYPAD CUSTOM END */");
  if(start>=0&&end>start)base.remove(start,end-start+QString("/* BUNNYPAD CUSTOM END */").size());
  QString family=font.family();family.replace('\\',"\\\\");family.replace('"',"\\\"");family.remove('\n');family.remove('\r');
  QString rules="\n/* BUNNYPAD CUSTOM BEGIN */\n";
- rules+="QWidget, QMainWindow, QDialog, QMainWindow *, QDialog *, QToolBar, QMenu, QMenuBar, QStatusBar { background-color: "+c["window"].name()+"; color: "+c["text"].name()+"; }\n";
- rules+="QPlainTextEdit, QMainWindow QPlainTextEdit, QDialog QPlainTextEdit { background-color: "+c["editor_bg"].name()+"; color: "+c["editor_fg"].name()+"; alternate-background-color: "+c["gutter"].name()+"; selection-background-color: "+c["selection"].name()+"; ";
- QColor selected=c["selection"];int lum=selected.red()*299+selected.green()*587+selected.blue()*114;
- rules+="selection-color: "+QString(lum>150000?"#000000":"#ffffff")+"; font-family: \""+family+"\"; font-size: "+QString::number(qMax(1,font.pointSize()))+"pt; font-weight: "+(font.bold()?QString("bold"):QString("normal"))+"; font-style: "+(font.italic()?QString("italic"):QString("normal"))+"; }\n";
- rules+="QPushButton:hover, QLineEdit:focus { border: 1px solid "+c["accent"].name()+"; }\n";
+ // Only emit rules for what the user actually changed, so an untouched theme (gradients included) stays as shipped.
+ QString fill=gradientFill(c,grad);const QSet<QString> &t=grad.touched;
+ bool win=t.contains("window")||t.contains("gradient"),txt=t.contains("text");
+ if(win||txt){
+  QString tc=txt?" color: "+c["text"].name()+";":QString();
+  if(grad.on&&win){
+   rules+="QMainWindow, QDialog, QToolBar, QMenu { background: "+fill+";"+tc+" }\n";
+   rules+="QMainWindow *, QDialog *, QMenuBar, QStatusBar { background: transparent;"+tc+" }\n";
+  }else if(win)rules+="QMainWindow, QDialog, QMainWindow *, QDialog *, QToolBar, QMenu, QMenuBar, QStatusBar { background-color: "+c["window"].name()+";"+tc+" }\n";
+  else rules+="QMainWindow *, QDialog *, QToolBar, QMenu, QMenuBar, QStatusBar { "+tc+" }\n";
+ }
+ if(win)rules+="QComboBox QAbstractItemView, QToolTip { background: "+fill+";"+(txt?" color: "+c["text"].name()+";":QString())+" }\n";
+ QString ed;
+ if(t.contains("editor_bg"))ed+="background: "+c["editor_bg"].name()+"; ";
+ if(t.contains("editor_fg"))ed+="color: "+c["editor_fg"].name()+"; ";
+ if(t.contains("gutter"))ed+="alternate-background-color: "+c["gutter"].name()+"; ";
+ if(t.contains("selection")||t.contains("editor_fg"))ed+="selection-background-color: "+c["selection"].name()+"; selection-color: "+selectionText(c)+"; ";
+ if(t.contains("font"))ed+="font-family: \""+family+"\"; font-size: "+QString::number(qMax(1,font.pointSize()))+"pt; font-weight: "+(font.bold()?QString("bold"):QString("normal"))+"; font-style: "+(font.italic()?QString("italic"):QString("normal"))+"; ";
+ if(!ed.isEmpty())rules+="QPlainTextEdit, QMainWindow QPlainTextEdit, QDialog QPlainTextEdit { "+ed+"}\n";
+ if(t.contains("accent"))rules+="QPushButton:hover, QLineEdit:focus { border: 1px solid "+c["accent"].name()+"; }\n";
  rules+="/* BUNNYPAD CUSTOM END */\n";return base+rules;
 }
 void Window::customizeTheme(){
  QDialog d(this);d.setWindowTitle(trKey("customize_theme"));QFormLayout layout(&d);
  QString base=currentQss,original=currentQss;QFont font=edit->font(),oldFont=edit->font();
  QMap<QString,QColor> colors;QPalette p=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=p.color(QPalette::Base);colors["editor_fg"]=p.color(QPalette::Text);colors["selection"]=p.color(QPalette::Highlight);colors["gutter"]=p.color(QPalette::AlternateBase);colors["accent"]=p.color(QPalette::Link);
+ThemeGradient grad;parseGradient(currentQss,colors,grad);
  QLineEdit name("My theme");layout.addRow(trKey("theme_name"),&name);
  QMap<QString,QPushButton*> colorButtons;
- auto preview=[&](){QString error;if(!applyQss(customQss(base,colors,font),&error))QMessageBox::warning(&d,trKey("theme"),error);};
+ auto preview=[&](){QString error;if(!applyQss(customQss(base,colors,font,grad),&error))QMessageBox::warning(&d,trKey("theme"),error);};
  foreach(QString k,colorRoles()){
   QPushButton *b=new QPushButton(colors[k].name());colorButtons[k]=b;layout.addRow(trKey("color_"+k),b);
-  connect(b,&QPushButton::clicked,&d,[&,k,b](){QColor c=QColorDialog::getColor(colors[k],&d,trKey("color_"+k));if(c.isValid()){colors[k]=c;b->setText(c.name());preview();}});
+  connect(b,&QPushButton::clicked,&d,[&,k,b](){QColor c=QColorDialog::getColor(colors[k],&d,trKey("color_"+k));if(c.isValid()){colors[k]=c;grad.touched.insert(k);b->setText(c.name());preview();}});
  }
- QPushButton fontButton(trKey("font"));layout.addRow(&fontButton);connect(&fontButton,&QPushButton::clicked,&d,[&](){bool ok;QFont f=QFontDialog::getFont(&ok,font,&d);if(ok){font=f;preview();}});
+QCheckBox gradBox(trKey("gradient_background"));gradBox.setChecked(grad.on);layout.addRow(&gradBox);
+ QPushButton midButton,endButton;QSpinBox angleBox;angleBox.setRange(0,359);angleBox.setSuffix(QString::fromUtf8("\u00b0"));angleBox.setValue(grad.angle);
+ midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));endButton.setText(grad.end.isValid()?grad.end.name():QColor("#000000").name());if(!grad.end.isValid())grad.end=QColor("#000000");
+ layout.addRow(trKey("gradient_mid"),&midButton);layout.addRow(trKey("gradient_end"),&endButton);layout.addRow(trKey("gradient_angle"),&angleBox);
+ connect(&gradBox,&QCheckBox::toggled,&d,[&](bool on){grad.on=on;grad.touched.insert("gradient");preview();});
+ connect(&endButton,&QPushButton::clicked,&d,[&](){QColor q=QColorDialog::getColor(grad.end,&d,trKey("gradient_end"));if(q.isValid()){grad.end=q;grad.touched.insert("gradient");endButton.setText(q.name());preview();}});
+ connect(&midButton,&QPushButton::clicked,&d,[&](){QColor q=QColorDialog::getColor(grad.mid.isValid()?grad.mid:grad.end,&d,trKey("gradient_mid"));if(q.isValid()){grad.mid=q;grad.touched.insert("gradient");midButton.setText(q.name());preview();}});
+ connect(&angleBox,static_cast<void(QSpinBox::*)(int)>(&QSpinBox::valueChanged),&d,[&](int v){grad.angle=v;grad.touched.insert("gradient");preview();});
+ QPushButton fontButton(trKey("font"));layout.addRow(&fontButton);connect(&fontButton,&QPushButton::clicked,&d,[&](){bool ok;QFont f=QFontDialog::getFont(&ok,font,&d);if(ok){font=f;grad.touched.insert("font");preview();}});
  QPushButton importButton(trKey("import_theme")),exportButton(trKey("export_theme"));layout.addRow(&importButton,&exportButton);
- connect(&importButton,&QPushButton::clicked,&d,[&](){QString path=QFileDialog::getOpenFileName(&d,trKey("import_theme"),QString(),"Qt stylesheets (*.qss)");if(path.isEmpty())return;QString qss,error;if(!readQss(path,qss,&error)||!applyQss(qss,&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}base=qss;font=edit->font();QPalette p=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=p.color(QPalette::Base);colors["editor_fg"]=p.color(QPalette::Text);colors["selection"]=p.color(QPalette::Highlight);colors["gutter"]=p.color(QPalette::AlternateBase);colors["accent"]=p.color(QPalette::Link);foreach(QString k,colorRoles())colorButtons[k]->setText(colors[k].name());name.setText(QFileInfo(path).completeBaseName());});
+ connect(&importButton,&QPushButton::clicked,&d,[&](){QString path=QFileDialog::getOpenFileName(&d,trKey("import_theme"),QString(),"Qt stylesheets (*.qss)");if(path.isEmpty())return;QString qss,error;if(!readQss(path,qss,&error)||!applyQss(qss,&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}base=qss;font=edit->font();QPalette p=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=p.color(QPalette::Base);colors["editor_fg"]=p.color(QPalette::Text);colors["selection"]=p.color(QPalette::Highlight);colors["gutter"]=p.color(QPalette::AlternateBase);colors["accent"]=p.color(QPalette::Link);grad=ThemeGradient();parseGradient(currentQss,colors,grad);if(!grad.end.isValid())grad.end=QColor("#000000");gradBox.setChecked(grad.on);angleBox.setValue(grad.angle);endButton.setText(grad.end.name());midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));foreach(QString k,colorRoles())colorButtons[k]->setText(colors[k].name());name.setText(QFileInfo(path).completeBaseName());});
  connect(&exportButton,&QPushButton::clicked,&d,[&](){QString path=QFileDialog::getSaveFileName(&d,trKey("export_theme"),QString(),"Qt stylesheets (*.qss)");if(path.isEmpty())return;
   // Export copies never overwrite a shipped or installed file, even if selected manually.
   QString target=QFileInfo(path).absoluteFilePath(),install=QFileInfo(QCoreApplication::applicationDirPath()).canonicalFilePath()+"/";QString canonical=QFileInfo(path).canonicalFilePath();
   if(target.startsWith(install)||(!canonical.isEmpty()&&canonical.startsWith(install))){QMessageBox::warning(&d,trKey("theme"),trKey("theme_readonly"));return;}
   if(!path.endsWith(".qss",Qt::CaseInsensitive))path+=".qss";
-  QString error;if(!bp::atomicWrite(path,customQss(base,colors,font).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);
+  QString error;if(!bp::atomicWrite(path,customQss(base,colors,font,grad).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);
  });
- QPushButton saveCopy(trKey("save_theme_copy"));layout.addRow(&saveCopy);connect(&saveCopy,&QPushButton::clicked,&d,[&](){QString id="theme_"+name.text();id.replace(QRegularExpression("[^A-Za-z0-9_]"),"_");id=id.left(60)+"_"+QUuid::createUuid().toString().remove('{').remove('}').remove('-');QString error;if(!bp::atomicWrite(themesDir()+"/"+id+".qss",customQss(base,colors,font).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);});
+ QPushButton saveCopy(trKey("save_theme_copy"));layout.addRow(&saveCopy);connect(&saveCopy,&QPushButton::clicked,&d,[&](){QString id="theme_"+name.text();id.replace(QRegularExpression("[^A-Za-z0-9_]"),"_");id=id.left(60)+"_"+QUuid::createUuid().toString().remove('{').remove('}').remove('-');QString error;if(!bp::atomicWrite(themesDir()+"/"+id+".qss",customQss(base,colors,font,grad).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);});
+ QPushButton resetButton(trKey("reset_theme"));layout.addRow(&resetButton);
+ connect(&resetButton,&QPushButton::clicked,&d,[&](){QString qss,error;if(!readQss(installAsset("qss/stylesheet.qss"),qss,&error)||!applyQss(qss,&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
+  base=qss;font=edit->font();QPalette q=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=q.color(QPalette::Base);colors["editor_fg"]=q.color(QPalette::Text);colors["selection"]=q.color(QPalette::Highlight);colors["gutter"]=q.color(QPalette::AlternateBase);colors["accent"]=q.color(QPalette::Link);
+  grad=ThemeGradient();parseGradient(currentQss,colors,grad);if(!grad.end.isValid())grad.end=QColor("#000000");gradBox.setChecked(grad.on);angleBox.setValue(grad.angle);endButton.setText(grad.end.name());midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));foreach(QString k,colorRoles())colorButtons[k]->setText(colors[k].name());
+  });
  QLabel info(trKey("theme_preview"));info.setWordWrap(true);layout.addRow(&info);
  QDialogButtonBox buttons(QDialogButtonBox::Save|QDialogButtonBox::Cancel);layout.addRow(&buttons);
  connect(&buttons,&QDialogButtonBox::rejected,&d,&QDialog::reject);
  connect(&buttons,&QDialogButtonBox::accepted,&d,[&](){
-  QString error,qss=customQss(base,colors,font);if(!applyQss(qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
+  QString error,qss=customQss(base,colors,font,grad);if(!applyQss(qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
   d.accept();
  });
  if(d.exec()!=QDialog::Accepted){edit->setFont(oldFont);applyQss(original);}
@@ -614,17 +689,40 @@ void Window::printDocument(bool pdf){
  QPrinter p(QPrinter::HighResolution);QPrintDialog d(&p,this);if(d.exec()!=QDialog::Accepted)return;
  edit->document()->print(&p);if(p.printerState()==QPrinter::Error)QMessageBox::critical(this,trKey("print"),trKey("print_error"));
 }
+static QString osDescription(){
+#ifdef Q_OS_LINUX
+ return QString("Linux ")+QSysInfo::prettyProductName()+" - Kernel: "+QSysInfo::kernelVersion();
+#else
+ return QSysInfo::prettyProductName()+" - Kernel: "+QSysInfo::kernelVersion();
+#endif
+}
 void Window::dialog(const QString &title,const QString &text,const QString &icon,const std::function<void()> &click){
  QDialog d(this);d.setWindowTitle(title);QVBoxLayout l(&d);
- QPushButton logo;logo.setFlat(true);logo.setIcon(QIcon(":/"+(icon.isEmpty()?QString("branding/bunnypad"):icon)+".png"));logo.setIconSize(QSize(96,96));l.addWidget(&logo,0,Qt::AlignHCenter);
- if(click)connect(&logo,&QPushButton::clicked,&d,[click](){click();});else logo.setEnabled(false);
- QLabel chararom("<a href=\"https://chararom.xyz\">From the developer of CharaROM</a>");chararom.setOpenExternalLinks(true);if(title==trKey("about")||title==trKey("credits"))l.addWidget(&chararom);
- QLabel body(text);body.setTextFormat(Qt::PlainText);body.setWordWrap(true);body.setTextInteractionFlags(Qt::TextSelectableByMouse);l.addWidget(&body);
- QDialogButtonBox b(QDialogButtonBox::Ok);l.addWidget(&b);connect(&b,&QDialogButtonBox::accepted,&d,&QDialog::accept);d.resize(440,260);d.exec();
+ // A clickable QLabel keeps the full-colour logo; a disabled QPushButton icon was drawn grey.
+ QPushButton logo;logo.setFlat(true);logo.setFocusPolicy(click?Qt::StrongFocus:Qt::NoFocus);
+ QPixmap pix(":/"+(icon.isEmpty()?QString("branding/bunnypad"):icon)+".png");
+ if(!pix.isNull()){QPixmap scaled=pix.scaled(QSize(160,160),Qt::KeepAspectRatio,Qt::SmoothTransformation);logo.setIcon(QIcon(scaled));logo.setIconSize(scaled.size());logo.setFixedSize(scaled.size()+QSize(12,12));}
+ logo.setStyleSheet("QPushButton,QPushButton:hover,QPushButton:pressed{border:none;background:transparent;}");
+ l.addWidget(&logo,0,Qt::AlignHCenter);
+ if(click)connect(&logo,&QPushButton::clicked,&d,[click](){click();});
+ QLabel chararom("<a href=\"https://chararom.xyz\">From the developer of CharaROM</a>");chararom.setOpenExternalLinks(true);chararom.setAlignment(Qt::AlignHCenter);if(title==trKey("about")||title==trKey("credits"))l.addWidget(&chararom);
+ QLabel body(text);body.setTextFormat(Qt::PlainText);body.setWordWrap(true);body.setAlignment(Qt::AlignHCenter);body.setTextInteractionFlags(Qt::TextSelectableByMouse);l.addWidget(&body);
+ QDialogButtonBox b(QDialogButtonBox::Ok);l.addWidget(&b);connect(&b,&QDialogButtonBox::accepted,&d,&QDialog::accept);d.resize(480,260);d.exec();
+}
+void Window::sysinfo(){
+ QString text="OS: "+osDescription()+"\nCPU architecture: "+QSysInfo::currentCpuArchitecture()+"\nQt "+qVersion()+"\n";
+ QScreen *sc=QGuiApplication::primaryScreen();if(sc)text+="Screen Resolution: "+QString::number(sc->geometry().width())+"x"+QString::number(sc->geometry().height())+"\n";
+ QStorageInfo st=QStorageInfo::root();if(st.isValid())text+="Disk: "+QString::number(st.bytesTotal()/(1024LL*1024*1024))+" GB total, "+QString::number(st.bytesAvailable()/(1024LL*1024*1024))+" GB free\n";
+ text+="Installation Directory: "+QCoreApplication::applicationDirPath();
+ dialog(trKey("system_info"),text,"icons/info");
 }
 void Window::about(){
  QStringList phrases;for(int i=0;i<22;++i)phrases<<trKey("about_phrase_"+QString::number(i));
- dialog(trKey("about"),QString::fromUtf8("BunnyPad™\n")+edition()+"\nQt "+qVersion()+"\n\n"+trKey("description")+"\n\nCopyright 2023-2026 GSYT Productions, LLC\nCopyright 2024-2026 The BunnyPad Contributors\nApache License 2.0\n\n"+phrases.at(int(QDateTime::currentMSecsSinceEpoch()%phrases.size())));
+ QString build=edition()+", "+QString(__DATE__);
+ dialog(trKey("about"),QString::fromUtf8("BunnyPad\u2122\n\n")+trKey("description")+"\n\nCopyright 2023-2026 GSYT Productions, LLC\nCopyright 2024-2026 The BunnyPad Contributors\nBunnyPad is licensed under the Apache 2.0 License\n\n"+
+  phrases.at(int(QDateTime::currentMSecsSinceEpoch()%phrases.size()))+
+  "\n\nDeveloper Information:\nBuild: "+build+"\nInternal Name: Codename PBbunnypower Notepad Variant Bun Valley (FPL 1)\nEngine: PrettyFonts\n\nYou are running BunnyPad on "+osDescription()+
+  "\nBunnyPad is installed at "+QCoreApplication::applicationDirPath());
 }
 void Window::credits(){
  dialog(trKey("credits"),"Chara: Lead Developer\nPBbunnypower: Main icon designer\nH34TW4V3: Encoding and line-ending logic\nKat: C++ rewrite","branding/gsyt",[this](){
@@ -642,14 +740,22 @@ void Window::support(){
 }
 void Window::downloads(){
  QDialog d(this);d.setWindowTitle(trKey("downloads"));QVBoxLayout l(&d);
- const char *names[]={"Latest Stable Release","Latest Stable Source","BunnyPad Donation","Customizer","Tech Stuff Website","CharaROM Download","Donate to Tech Stuff","Join the Legacy Enthusiasm Discord"};
- const char *urls[]={"https://garrystraityt.itch.io/bunnypad","https://github.com/GSYT-Productions/BunnyPad-SRC/","https://throne.com/bunnypad","https://gsyt-productions.github.io/BunnyPadCustomizer/","https://teknixstuff.com","https://github.com/chararomandroid","https://teknixstuff.com/Network/Donate/","https://discord.gg/QKnmynMYjy"};
- for(int i=0;i<8;++i){QString u=QString::fromLatin1(urls[i]);QPushButton *b=new QPushButton(QString::fromLatin1(names[i]));l.addWidget(b);connect(b,&QPushButton::clicked,&d,[u](){QDesktopServices::openUrl(QUrl(u));});}
- QLCDNumber lcd;lcd.display(2026);l.addWidget(&lcd);QDialogButtonBox b(QDialogButtonBox::Close);l.addWidget(&b);connect(&b,&QDialogButtonBox::rejected,&d,&QDialog::reject);d.exec();
+ struct Item{const char *name,*url;};
+ struct Group{const char *title;Item items[3];int n;};
+ const Group groups[]={
+  {"BunnyPad",{{"Latest Stable Release","https://garrystraityt.itch.io/bunnypad"},{"Latest Stable Source","https://github.com/GSYT-Productions/BunnyPad-SRC/"},{"Customizer","https://gsyt-productions.github.io/BunnyPadCustomizer/"}},3},
+  {"Tech Stuff",{{"Tech Stuff Website","https://teknixstuff.com"},{"CharaROM Download","https://github.com/chararomandroid"},{"",""}},2},
+  {"Community and support",{{"Join the Legacy Enthusiasm Discord","https://discord.gg/QKnmynMYjy"},{"BunnyPad Donation","https://throne.com/bunnypad"},{"Donate to Tech Stuff","https://teknixstuff.com/Network/Donate/"}},3}};
+ for(unsigned g=0;g<sizeof(groups)/sizeof(groups[0]);++g){
+  QGroupBox *box=new QGroupBox(QString::fromLatin1(groups[g].title));QVBoxLayout *bl=new QVBoxLayout(box);
+  for(int i=0;i<groups[g].n;++i){QString u=QString::fromLatin1(groups[g].items[i].url);QPushButton *b=new QPushButton(QString::fromLatin1(groups[g].items[i].name));bl->addWidget(b);connect(b,&QPushButton::clicked,&d,[u](){QDesktopServices::openUrl(QUrl(u));});}
+  l.addWidget(box);
+ }
+ QDialogButtonBox b(QDialogButtonBox::Close);l.addWidget(&b);connect(&b,&QDialogButtonBox::rejected,&d,&QDialog::reject);d.exec();
 }
 
 // Plugins execute native code with the user's full privileges. Metadata is read without loading.
-static QString pluginDir(){return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/plugins";}
+static QString pluginDir(){return appDataDir()+"/plugins";}
 void Window::loadPlugins(){
  if(QCoreApplication::arguments().contains("--safe-mode")||!prefs.value("plugins/enabled",false).toBool())return;
  QDir dir(pluginDir());dir.mkpath(".");
@@ -700,6 +806,7 @@ bool Window::enablePlugin(const QString &path,bool interactive){
   changeLanguage(languagePicker->currentIndex());cur->languagePath.clear();selectLanguage();
  }
 
+ foreach(QAction *n,pluginMenu->actions())if(n->objectName()=="no_plugins")pluginMenu->removeAction(n);
  for(int i=0;i<names.size();++i){QAction *a=pluginMenu->addAction(manifest["name"].toString()+": "+names[i]);connect(a,&QAction::triggered,this,[this,plugin,i](){
   BunnyPadToolPlugin *tool=qobject_cast<BunnyPadToolPlugin*>(dynamic_cast<QObject*>(plugin));
   if(tool){tool->runTool(i,edit->toPlainText(),this);return;}
