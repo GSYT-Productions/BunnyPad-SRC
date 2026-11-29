@@ -36,22 +36,40 @@ static QString edition(){
 }
 QString Window::trKey(const QString &k)const{return strings.get(k);}
 static QString appDataDir(){
- // Org and app are both "BunnyPad"; avoid the doubled .../BunnyPad/BunnyPad path and migrate old data once.
- QString base=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
- QString dir=base+"/BunnyPad",old=base+"/BunnyPad/BunnyPad";
- if(QFileInfo(old).isDir()&&!QFileInfo(old).isSymLink()){
-  QDir d(old);foreach(QString n,d.entryList(QDir::NoDotAndDotDot|QDir::AllEntries|QDir::System|QDir::Hidden)){
-   if(!QFileInfo(dir+"/"+n).exists())QDir().rename(old+"/"+n,dir+"/"+n);}
-  QDir().rmdir(old);
+ // One location on every OS: ~/.bunnypad (QDir::homePath()/.bunnypad), same as the Python edition.
+ // BUNNYPAD_HOME overrides it for tests and portable use.
+ QByteArray over=qgetenv("BUNNYPAD_HOME");
+ if(!over.isEmpty())return QDir::cleanPath(QString::fromLocal8Bit(over));
+ return QDir::homePath()+"/.bunnypad";
+}
+static void copyTree(const QString &from,const QString &to){
+ QDir().mkpath(to);QDir d(from);
+ foreach(QFileInfo i,d.entryInfoList(QDir::NoDotAndDotDot|QDir::AllEntries|QDir::System|QDir::Hidden)){
+  if(i.isSymLink()||i.fileName()=="session.lock")continue;
+  QString t=to+"/"+i.fileName();
+  if(i.isDir())copyTree(i.absoluteFilePath(),t);
+  else if(!QFileInfo(t).exists())QFile::copy(i.absoluteFilePath(),t);
  }
- return dir;
+}
+static QString settingsFilePath(){
+ QString dir=appDataDir(),conf=dir+"/BunnyPad.conf";QDir().mkpath(dir);
+ if(qgetenv("BUNNYPAD_HOME").isEmpty()&&!QFileInfo(dir+"/.migrated").exists()){
+  // One-time copy from the old Qt standard locations. Old files are left in place.
+  QString data=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)+"/BunnyPad";
+  QString cfg=QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)+"/BunnyPad/BunnyPad.conf";
+  if(QFileInfo(data+"/BunnyPad").isDir())copyTree(data+"/BunnyPad",dir);
+  if(QFileInfo(data).isDir())copyTree(data,dir);
+  if(!QFileInfo(conf).exists()&&QFileInfo(cfg).isFile())QFile::copy(cfg,conf);
+  QFile m(dir+"/.migrated");if(m.open(QIODevice::WriteOnly))m.write("1\n");
+ }
+ return conf;
 }
 QAction *Window::action(QMenu *m,const QString &k,const QKeySequence &s,const std::function<void()> &fn,const QString &icon){
  QAction *a=m->addAction(trKey(k));a->setShortcut(s);
  if(!icon.isEmpty())a->setIcon(QIcon(":/icons/"+icon+".png"));
  connect(a,&QAction::triggered,this,[fn](bool){fn();});return a;
 }
-Window::Window():highlighter(0),languagePicker(0),tabs(0),cur(0),tabsOn(false),newTabAction(0),closeTabAction(0),closeOthersAction(0),nextTabAction(0),previousTabAction(0),edit(0),tools(0),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
+Window::Window():prefs(settingsFilePath(),QSettings::IniFormat),highlighter(0),languagePicker(0),tabs(0),cur(0),tabsOn(false),newTabAction(0),closeTabAction(0),closeOthersAction(0),nextTabAction(0),previousTabAction(0),edit(0),tools(0),sessionLock(0),systemPalette(qApp->palette()),recoveryWarned(false),lastSaveUiMs(0),lastSaveTotalMs(0),lastSaveOk(false){
  QString error;QString locale=prefs.value("locale","system").toString();if(locale=="system")locale=QLocale::system().name();
  if(!strings.load(":/res",locale,&error))qWarning("%s",qPrintable(error));
  setWindowIcon(QIcon(":/branding/bunnypad.png"));resize(900,650);
