@@ -353,6 +353,16 @@ private slots:
   QMetaObject::invokeMethod(w->tools,"topLevelChanged",Qt::DirectConnection,Q_ARG(bool,true));QCOMPARE(w->tools->objectName(),QString("FloatingWindow"));
   QMetaObject::invokeMethod(w->tools,"topLevelChanged",Qt::DirectConnection,Q_ARG(bool,false));QVERIFY(w->tools->objectName().isEmpty());
  }
+ void resetThemeDeletesUserStylesheet(){
+  QString path=userDir+"/assets/qss/stylesheet.qss",error;
+  QVERIFY(bp::atomicWrite(path,"QPlainTextEdit { color: #123456; }\n",&error));
+  w->prefs.setValue("system_theme",true);w->applyTheme();
+  QVERIFY(w->resetTheme(&error));
+  QFile pristine(":/qss/stylesheet.qss");QVERIFY(pristine.open(QIODevice::ReadOnly));
+  QFile cur(path);QVERIFY(cur.open(QIODevice::ReadOnly));QCOMPARE(cur.readAll(),pristine.readAll());
+  QVERIFY(!w->prefs.value("system_theme",false).toBool());
+  QVERIFY(!w->currentQss.contains("123456"));
+ }
  void pluginDirectoryIsolation(){
 #ifdef Q_OS_UNIX
   QTemporaryDir elsewhere;QString dir=userDir+"/plugins";QDir(dir).removeRecursively();

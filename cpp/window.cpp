@@ -487,6 +487,15 @@ static QString nativeStyleName(){
 #endif
  return g_initialStyle;
 }
+bool Window::resetTheme(QString *error){
+ // Delete the user stylesheet so the pristine install copy is regenerated, and leave native mode.
+ QFile::remove(activeQss());
+ prefs.setValue("system_theme",false);prefs.sync();
+ applyTheme();
+ QFileInfo regenerated(activeQss());
+ if(!regenerated.isFile()){if(error)*error="Could not restore the default stylesheet.";return false;}
+ return true;
+}
 void Window::applyNative(bool on){
  if(g_initialStyle.isEmpty())g_initialStyle=qApp->style()->objectName();
  if(on){
@@ -609,7 +618,9 @@ QCheckBox gradBox(trKey("gradient_background"));gradBox.setChecked(grad.on);layo
  });
  QPushButton saveCopy(trKey("save_theme_copy"));layout.addRow(&saveCopy);connect(&saveCopy,&QPushButton::clicked,&d,[&](){QString id="theme_"+name.text();id.replace(QRegularExpression("[^A-Za-z0-9_]"),"_");id=id.left(60)+"_"+QUuid::createUuid().toString().remove('{').remove('}').remove('-');QString error;if(!bp::atomicWrite(themesDir()+"/"+id+".qss",customQss(base,colors,font,grad).toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);});
  QPushButton resetButton(trKey("reset_theme"));layout.addRow(&resetButton);
- connect(&resetButton,&QPushButton::clicked,&d,[&](){QString qss,error;if(!readQss(installAsset("qss/stylesheet.qss"),qss,&error)||!applyQss(qss,&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
+ bool resetDone=false;
+ connect(&resetButton,&QPushButton::clicked,&d,[&](){QString qss,error;if(!resetTheme(&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
+  resetDone=true;qss=currentQss;sysBox.blockSignals(true);sysBox.setChecked(false);sysBox.blockSignals(false);
   base=qss;font=edit->font();QPalette q=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=q.color(QPalette::Base);colors["editor_fg"]=q.color(QPalette::Text);colors["selection"]=q.color(QPalette::Highlight);colors["gutter"]=q.color(QPalette::AlternateBase);colors["accent"]=q.color(QPalette::Link);
   grad=ThemeGradient();parseGradient(currentQss,colors,grad);if(!grad.end.isValid())grad.end=QColor("#000000");gradBox.setChecked(grad.on);angleBox.setValue(grad.angle);endButton.setText(grad.end.name());midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));foreach(QString k,colorRoles())colorButtons[k]->setText(colors[k].name());
   });
@@ -622,7 +633,7 @@ QCheckBox gradBox(trKey("gradient_background"));gradBox.setChecked(grad.on);layo
   QString error,qss=customQss(base,colors,font,grad);if(!applyQss(qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
   d.accept();
  });
- if(d.exec()!=QDialog::Accepted){edit->setFont(oldFont);if(prefs.value("system_theme",false).toBool())applyNative(true);else{applyNative(false);applyQss(original);}}
+ if(d.exec()!=QDialog::Accepted&&!resetDone){edit->setFont(oldFont);if(prefs.value("system_theme",false).toBool())applyNative(true);else{applyNative(false);applyQss(original);}}
 }
 void Window::preferences(){
  QDialog d(this);d.setWindowTitle(trKey("preferences"));QFormLayout l(&d);
@@ -634,7 +645,7 @@ void Window::preferences(){
   QString file=theme.itemData(i).toString();if(file.isEmpty())return;QString qss,error;QString path=file.startsWith("theme_")?themesDir()+"/"+file:installAsset("qss/"+file);
   if(!readQss(path,qss,&error)||!applyQss(qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);
  });
- QPushButton reset(trKey("reset_theme"));l.addRow(&reset);connect(&reset,&QPushButton::clicked,&d,[this,&d](){QString qss,error;if(!readQss(installAsset("qss/stylesheet.qss"),qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error))QMessageBox::warning(&d,trKey("theme"),error);applyTheme();});
+ QPushButton reset(trKey("reset_theme"));l.addRow(&reset);connect(&reset,&QPushButton::clicked,&d,[this,&d](){QString error;if(!resetTheme(&error))QMessageBox::warning(&d,trKey("theme"),error);});
  QComboBox lang;lang.addItems(QStringList()<<"system"<<"en"<<"de"<<"es");lang.setCurrentText(prefs.value("locale","system").toString());l.addRow(trKey("language"),&lang);
  QSpinBox seconds;seconds.setRange(5,300);seconds.setValue(prefs.value("recovery_seconds",15).toInt());l.addRow(trKey("recovery_seconds"),&seconds);
  QCheckBox tabsBox(trKey("tabs_preference"));tabsBox.setChecked(prefs.value("tabs_enabled",false).toBool());l.addRow(&tabsBox);

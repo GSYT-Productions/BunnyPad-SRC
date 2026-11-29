@@ -97,6 +97,7 @@ class Window:public QMainWindow {
  void updateStatus();
  void applyTheme();
  void applyNative(bool on);
+ bool resetTheme(QString *error=0);
  void customizeTheme();
  bool applyQss(const QString &,QString *error=0);
  QString currentQss;
