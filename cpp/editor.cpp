@@ -16,9 +16,13 @@ Editor::Editor(QWidget *p):QPlainTextEdit(p),gutter(new Gutter(this)){
 }
 int Editor::gutterWidth()const{return 18+fontMetrics().boundingRect(QString::number(qMax(1,blockCount()))).width();}
 void Editor::changeEvent(QEvent *e){QPlainTextEdit::changeEvent(e);if(e->type()==QEvent::PaletteChange||e->type()==QEvent::StyleChange){decorations();gutter->update();}}
-void Editor::resizeEvent(QResizeEvent *e){QPlainTextEdit::resizeEvent(e);QRect r=contentsRect();gutter->setGeometry(r.left(),r.top(),gutterWidth(),r.height());}
+void Editor::resizeEvent(QResizeEvent *e){QPlainTextEdit::resizeEvent(e);QRect r=contentsRect();gutter->setGeometry(r.left(),r.top(),gutterWidth(),viewport()->height());}
 void Editor::paintGutter(QPaintEvent *e){
- QPainter p(gutter);QColor gb=palette().alternateBase().color();gb.setAlpha(60);p.fillRect(e->rect(),gb);QColor gt=palette().color(QPalette::Text);gt.setAlpha(190);p.setPen(gt);
+ QPainter p(gutter);p.setClipRect(e->rect());
+ // Paint the editor's own styled background underneath first, so the tint never depends on how the platform composites child widgets (and can never stack into a black block).
+ if(qApp->styleSheet().isEmpty())p.fillRect(e->rect(),palette().base());
+ else{QStyleOption opt;opt.initFrom(this);opt.rect=rect();p.save();p.translate(-gutter->pos());style()->drawPrimitive(QStyle::PE_Widget,&opt,&p,this);p.restore();}
+ QColor gb=palette().alternateBase().color();gb.setAlpha(60);p.fillRect(e->rect(),gb);QColor gt=palette().color(QPalette::Text);gt.setAlpha(190);p.setPen(gt);
  QTextBlock b=firstVisibleBlock();int i=b.blockNumber();qreal top=blockBoundingGeometry(b).translated(contentOffset()).top();
  while(b.isValid()&&top<=e->rect().bottom()){
   qreal height=blockBoundingRect(b).height();
