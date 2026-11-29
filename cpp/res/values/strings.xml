@@ -224,6 +224,7 @@ Copyright © 2024 The BunnyPad Contributors</string>
   <string name="theme_name">Theme name</string>
   <string name="import_theme">Import QSS</string>
   <string name="export_theme">Export QSS</string>
+  <string name="follow_system_theme">Follow system theme</string>
   <string name="theme_preview">Live QSS preview. Save updates your user stylesheet.qss only. Installed assets stay pristine; Cancel restores the previous appearance.</string>
   <string name="color_window">Window background</string>
   <string name="color_text">Interface text</string>

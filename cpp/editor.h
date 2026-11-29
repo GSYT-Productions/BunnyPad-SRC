@@ -27,6 +27,7 @@ signals:
  void fileDropped(const QString &);
 protected:
  void resizeEvent(QResizeEvent *);
+ void changeEvent(QEvent *);
  void wheelEvent(QWheelEvent *);
  void dragEnterEvent(QDragEnterEvent *);
  void dragMoveEvent(QDragMoveEvent *);

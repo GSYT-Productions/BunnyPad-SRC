@@ -9,6 +9,9 @@
 #include <QGuiApplication>
 #include "builtin_languages.h"
 #include <QDesktopServices>
+#include <QStyleFactory>
+#include <QStyle>
+#include <QStyleHints>
 #include <QTextBlock>
 #include <QRegularExpression>
 #include <functional>
@@ -207,7 +210,7 @@ void Window::menus(){
  tools->addAction(action(file,"open",QKeySequence::Open,[this](){QString p=QFileDialog::getOpenFileName(this,trKey("open"),prefs.value("directory").toString());if(!p.isEmpty())open(p);},"open"));
  tools->addAction(action(file,"save",QKeySequence::Save,[this](){save(false,true);},"save"));
  action(file,"save_as",QKeySequence::SaveAs,[this](){save(true,true);},"saveas");
- recentMenu=file->addMenu(trKey("recent"));recent();
+ recentMenu=file->addMenu(QIcon(":/icons/document.png"),trKey("recent"));recent();
  file->addSeparator();action(file,"pdf",QKeySequence(),[this](){printDocument(true);},"pdf");
  tools->addAction(action(file,"print",QKeySequence::Print,[this](){printDocument(false);},"printer"));
  file->addSeparator();action(file,"exit",QKeySequence::Quit,[this](){close();},"exit");
@@ -215,12 +218,12 @@ void Window::menus(){
  QAction *aUndo=action(e,"undo",QKeySequence::Undo,[this](){edit->undo();},"undo");QAction *aRedo=action(e,"redo",QKeySequence::Redo,[this](){edit->redo();},"redo");e->addSeparator();
  QAction *aCut=action(e,"cut",QKeySequence::Cut,[this](){edit->cut();},"cut");QAction *aCopy=action(e,"copy",QKeySequence::Copy,[this](){edit->copy();},"copy");QAction *aPaste=action(e,"paste",QKeySequence::Paste,[this](){edit->paste();},"paste");
  action(e,"delete",QKeySequence::Delete,[this](){edit->textCursor().deleteChar();},"delete");
- action(e,"select_all",QKeySequence::SelectAll,[this](){edit->selectAll();});e->addSeparator();
+ action(e,"select_all",QKeySequence::SelectAll,[this](){edit->selectAll();},"selectall");e->addSeparator();
  action(e,"date_time",QKeySequence("F5"),[this](){edit->insertPlainText(QLocale().toString(QDateTime::currentDateTime(),QLocale::ShortFormat));},"datetime");
  QAction *aFind=action(e,"find",QKeySequence::Find,[this](){showFind();},"find");QAction *aReplace=action(e,"replace",QKeySequence("Ctrl+H"),[this](){showFind();replacement->setFocus();},"replace");
- action(e,"duplicate_line",QKeySequence("Ctrl+D"),[this](){edit->duplicateLine();});
- action(e,"move_line_up",QKeySequence("Alt+Up"),[this](){edit->moveLine(-1);});
- action(e,"move_line_down",QKeySequence("Alt+Down"),[this](){edit->moveLine(1);});
+ action(e,"duplicate_line",QKeySequence("Ctrl+D"),[this](){edit->duplicateLine();},"copy");
+ action(e,"move_line_up",QKeySequence("Alt+Up"),[this](){edit->moveLine(-1);},"arrow_up");
+ action(e,"move_line_down",QKeySequence("Alt+Down"),[this](){edit->moveLine(1);},"arrow_down");
  action(e,"toggle_comment",QKeySequence("Ctrl+/"),[this](){int i=languagePicker->currentIndex();if(i>0&&i<=languages.size())edit->toggleComment(languages[i-1].lineComment);});
  action(e,"go_to",QKeySequence("Ctrl+G"),[this](){bool ok;int n=QInputDialog::getInt(this,trKey("go_to"),trKey("line"),1,1,edit->blockCount(),1,&ok);if(ok){edit->setTextCursor(QTextCursor(edit->document()->findBlockByNumber(n-1)));edit->centerCursor();}});
  QMenu *format=menuBar()->addMenu(trKey("format"));QAction *wrap=action(format,"wrap",QKeySequence(),[this](){bool w=edit->lineWrapMode()==QPlainTextEdit::NoWrap;edit->setLineWrapMode(w?QPlainTextEdit::WidgetWidth:QPlainTextEdit::NoWrap);prefs.setValue("wrap",w);});wrap->setCheckable(true);wrap->setChecked(prefs.value("wrap",true).toBool());
@@ -233,17 +236,17 @@ void Window::menus(){
  languagePicker=new QComboBox;languagePicker->setAccessibleName(trKey("syntax_language"));
  languagePicker->addItem(trKey("plain_text"));statusBar()->addPermanentWidget(languagePicker);
  connect(languagePicker,static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged),this,&Window::changeLanguage);
- QAction *choose=action(view,"syntax_language",QKeySequence(),[this](){languagePicker->setFocus();languagePicker->showPopup();});
+ QAction *choose=action(view,"syntax_language",QKeySequence(),[this](){languagePicker->setFocus();languagePicker->showPopup();},"font");
  Q_UNUSED(choose);
 
- QAction *status=action(view,"statusbar",QKeySequence(),[this](){bool b=!statusBar()->isVisible();statusBar()->setVisible(b);prefs.setValue("statusbar",b);});status->setCheckable(true);status->setChecked(prefs.value("statusbar",true).toBool());
- QAction *bar=action(view,"toolbar",QKeySequence(),[this](){bool b=!tools->isVisible();tools->setVisible(b);prefs.setValue("toolbar",b);});bar->setCheckable(true);bar->setChecked(prefs.value("toolbar",true).toBool());
- QAction *zoomIn=action(view,"zoom_in",QKeySequence::ZoomIn,[this](){zoom(1);});
+ QAction *status=action(view,"statusbar",QKeySequence(),[this](){bool b=!statusBar()->isVisible();statusBar()->setVisible(b);prefs.setValue("statusbar",b);},"status");status->setCheckable(true);status->setChecked(prefs.value("statusbar",true).toBool());
+ QAction *bar=action(view,"toolbar",QKeySequence(),[this](){bool b=!tools->isVisible();tools->setVisible(b);prefs.setValue("toolbar",b);},"toolbar");bar->setCheckable(true);bar->setChecked(prefs.value("toolbar",true).toBool());
+ QAction *zoomIn=action(view,"zoom_in",QKeySequence::ZoomIn,[this](){zoom(1);},"find");
  zoomIn->setShortcuts(QList<QKeySequence>()<<QKeySequence::ZoomIn<<QKeySequence("Ctrl+="));
- action(view,"zoom_out",QKeySequence::ZoomOut,[this](){zoom(-1);});
- action(view,"zoom_reset",QKeySequence("Ctrl+0"),[this](){QFont font=edit->font();font.setPointSize(11);edit->setFont(font);prefs.setValue("font",font.toString());});
- action(view,"preferences",QKeySequence(),[this](){preferences();});
- action(view,"customize_theme",QKeySequence(),[this](){customizeTheme();});
+ action(view,"zoom_out",QKeySequence::ZoomOut,[this](){zoom(-1);},"find");
+ action(view,"zoom_reset",QKeySequence("Ctrl+0"),[this](){QFont font=edit->font();font.setPointSize(11);edit->setFont(font);prefs.setValue("font",font.toString());},"replace");
+ action(view,"preferences",QKeySequence(),[this](){preferences();},"info");
+ action(view,"customize_theme",QKeySequence(),[this](){customizeTheme();},"cake");
  QMenu *t=menuBar()->addMenu(trKey("tools"));action(t,"downloads",QKeySequence(),[this](){downloads();},"share");action(t,"plugins",QKeySequence(),[this](){pluginManager();},"document");
  pluginMenu=t->addMenu(QIcon(":/icons/document.png"),trKey("plugin_actions"));{QAction *none=pluginMenu->addAction(trKey("no_plugins"));none->setObjectName("no_plugins");none->setEnabled(false);}
  QMenu *h=menuBar()->addMenu(trKey("help"));helpMenu=h;action(h,"about",QKeySequence(),[this](){about();},"info");
@@ -350,7 +353,7 @@ void Window::updateStatus(){
  if(!cur)return;
  setWindowTitle((cur->doc.path.isEmpty()?trKey("untitled"):QFileInfo(cur->doc.path).fileName())+(edit->document()->isModified()?" *":"")+" | BunnyPad");
  QTextCursor c=edit->textCursor();QString end=cur->doc.ending=="\r\n"?"CRLF":cur->doc.ending=="\r"?"CR":"LF";
- statusBar()->showMessage(QString("%1 %2   %3 %4   |   %5   %6").arg(trKey("line")).arg(c.blockNumber()+1).arg(trKey("column")).arg(c.positionInBlock()+1).arg(cur->doc.encoding,end)+(edit->textCursor().hasSelection()?QString("   |   %1 %2").arg(trKey("selected")).arg(qAbs(c.position()-c.anchor())):QString())+(cur->highlightLimited?("   |   "+trKey("syntax_limited")):QString()));
+ statusBar()->showMessage(QString("Ln %1, Col %2 | %3 | %4").arg(c.blockNumber()+1).arg(c.positionInBlock()+1).arg(cur->doc.encoding.toUpper(),end)+(edit->textCursor().hasSelection()?QString(" | %1 %2").arg(trKey("selected")).arg(qAbs(c.position()-c.anchor())):QString())+(cur->highlightLimited?(" | "+trKey("syntax_limited")):QString()));
 }
 // One session file holds every dirty tab plus clean named tabs, in tab order.
 void Window::writeSession(){
@@ -468,7 +471,46 @@ bool Window::applyQss(const QString &qss,QString *error){
  if(qssParseFailed){qApp->setStyleSheet(previous);if(error)*error="Qt could not parse this stylesheet.";return false;}
  currentQss=qss;foreach(DocView *x,views)x->highlighter->refreshColors();return true;
 }
+// Native look: Windows uses its own style (windows11 on new Qt6, windowsvista on Qt5, which also covers XP);
+// other platforms keep whatever style and palette the platform theme gave us at startup.
+static QString g_initialStyle;
+static QString nativeStyleName(){
+#ifdef Q_OS_WIN
+ QStringList want;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+ want<<"windows11"<<"windowsvista"<<"Windows";
+#else
+ want<<"windowsvista"<<"windowsxp"<<"Windows";
+#endif
+ const QStringList keys=QStyleFactory::keys();
+ foreach(QString n,want)foreach(QString k,keys)if(k.compare(n,Qt::CaseInsensitive)==0)return k;
+#endif
+ return g_initialStyle;
+}
+void Window::applyNative(bool on){
+ if(g_initialStyle.isEmpty())g_initialStyle=qApp->style()->objectName();
+ if(on){
+  qApp->setStyleSheet(QString());
+  QString n=nativeStyleName();
+  if(!n.isEmpty()&&qApp->style()->objectName().compare(n,Qt::CaseInsensitive)!=0){QStyle *st=QStyleFactory::create(n);if(st)qApp->setStyle(st);}
+  currentQss.clear();
+ }else{
+  QString n=g_initialStyle;
+  if(!n.isEmpty()&&qApp->style()->objectName().compare(n,Qt::CaseInsensitive)!=0){QStyle *st=QStyleFactory::create(n);if(st)qApp->setStyle(st);}
+ }
+ foreach(QWidget *widget,qApp->allWidgets())widget->update();
+ foreach(DocView *x,views){x->highlighter->refreshColors();}
+}
 void Window::applyTheme(){
+ if(g_initialStyle.isEmpty())g_initialStyle=qApp->style()->objectName();
+ static bool hooked=false;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+ if(!hooked){hooked=true;connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,[this](Qt::ColorScheme){if(prefs.value("system_theme",false).toBool())applyNative(true);});}
+#else
+ hooked=true;
+#endif
+ if(prefs.value("system_theme",false).toBool()){applyNative(true);return;}
+ applyNative(false);
  ensureUserAssets();QString qss,error;
  if(!readQss(activeQss(),qss,&error)||!applyQss(qss,&error)){
   qWarning("Invalid user stylesheet; using pristine install default: %s",qPrintable(error));
@@ -538,9 +580,10 @@ void Window::customizeTheme(){
  QString base=currentQss,original=currentQss;QFont font=edit->font(),oldFont=edit->font();
  QMap<QString,QColor> colors;QPalette p=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=p.color(QPalette::Base);colors["editor_fg"]=p.color(QPalette::Text);colors["selection"]=p.color(QPalette::Highlight);colors["gutter"]=p.color(QPalette::AlternateBase);colors["accent"]=p.color(QPalette::Link);
 ThemeGradient grad;parseGradient(currentQss,colors,grad);
+ QCheckBox sysBox(trKey("follow_system_theme"));sysBox.setChecked(prefs.value("system_theme",false).toBool());layout.addRow(&sysBox);
  QLineEdit name("My theme");layout.addRow(trKey("theme_name"),&name);
  QMap<QString,QPushButton*> colorButtons;
- auto preview=[&](){QString error;if(!applyQss(customQss(base,colors,font,grad),&error))QMessageBox::warning(&d,trKey("theme"),error);};
+ auto preview=[&](){if(sysBox.isChecked())return;QString error;if(!applyQss(customQss(base,colors,font,grad),&error))QMessageBox::warning(&d,trKey("theme"),error);};
  foreach(QString k,colorRoles()){
   QPushButton *b=new QPushButton(colors[k].name());colorButtons[k]=b;layout.addRow(trKey("color_"+k),b);
   connect(b,&QPushButton::clicked,&d,[&,k,b](){QColor c=QColorDialog::getColor(colors[k],&d,trKey("color_"+k));if(c.isValid()){colors[k]=c;grad.touched.insert(k);b->setText(c.name());preview();}});
@@ -549,6 +592,7 @@ QCheckBox gradBox(trKey("gradient_background"));gradBox.setChecked(grad.on);layo
  QPushButton midButton,endButton;QSpinBox angleBox;angleBox.setRange(0,359);angleBox.setSuffix(QString::fromUtf8("\u00b0"));angleBox.setValue(grad.angle);
  midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));endButton.setText(grad.end.isValid()?grad.end.name():QColor("#000000").name());if(!grad.end.isValid())grad.end=QColor("#000000");
  layout.addRow(trKey("gradient_mid"),&midButton);layout.addRow(trKey("gradient_end"),&endButton);layout.addRow(trKey("gradient_angle"),&angleBox);
+ connect(&sysBox,&QCheckBox::toggled,&d,[&](bool on){if(on)applyNative(true);else{applyNative(false);QString e;applyQss(customQss(base,colors,font,grad),&e);}});
  connect(&gradBox,&QCheckBox::toggled,&d,[&](bool on){grad.on=on;grad.touched.insert("gradient");preview();});
  connect(&endButton,&QPushButton::clicked,&d,[&](){QColor q=QColorDialog::getColor(grad.end,&d,trKey("gradient_end"));if(q.isValid()){grad.end=q;grad.touched.insert("gradient");endButton.setText(q.name());preview();}});
  connect(&midButton,&QPushButton::clicked,&d,[&](){QColor q=QColorDialog::getColor(grad.mid.isValid()?grad.mid:grad.end,&d,trKey("gradient_mid"));if(q.isValid()){grad.mid=q;grad.touched.insert("gradient");midButton.setText(q.name());preview();}});
@@ -569,14 +613,16 @@ QCheckBox gradBox(trKey("gradient_background"));gradBox.setChecked(grad.on);layo
   base=qss;font=edit->font();QPalette q=edit->palette();colors["window"]=palette().color(QPalette::Window);colors["text"]=palette().color(QPalette::WindowText);colors["editor_bg"]=q.color(QPalette::Base);colors["editor_fg"]=q.color(QPalette::Text);colors["selection"]=q.color(QPalette::Highlight);colors["gutter"]=q.color(QPalette::AlternateBase);colors["accent"]=q.color(QPalette::Link);
   grad=ThemeGradient();parseGradient(currentQss,colors,grad);if(!grad.end.isValid())grad.end=QColor("#000000");gradBox.setChecked(grad.on);angleBox.setValue(grad.angle);endButton.setText(grad.end.name());midButton.setText(grad.mid.isValid()?grad.mid.name():trKey("gradient_mid_none"));foreach(QString k,colorRoles())colorButtons[k]->setText(colors[k].name());
   });
- QLabel info(trKey("theme_preview"));info.setWordWrap(true);layout.addRow(&info);
+ QLabel info(trKey("theme_preview"));info.setWordWrap(true);info.setMinimumHeight(64);d.setMinimumWidth(480);layout.addRow(&info);
  QDialogButtonBox buttons(QDialogButtonBox::Save|QDialogButtonBox::Cancel);layout.addRow(&buttons);
  connect(&buttons,&QDialogButtonBox::rejected,&d,&QDialog::reject);
  connect(&buttons,&QDialogButtonBox::accepted,&d,[&](){
+  if(sysBox.isChecked()){prefs.setValue("system_theme",true);applyNative(true);d.accept();return;}
+  prefs.setValue("system_theme",false);
   QString error,qss=customQss(base,colors,font,grad);if(!applyQss(qss,&error)||!bp::atomicWrite(activeQss(),qss.toUtf8(),&error)){QMessageBox::warning(&d,trKey("theme"),error);return;}
   d.accept();
  });
- if(d.exec()!=QDialog::Accepted){edit->setFont(oldFont);applyQss(original);}
+ if(d.exec()!=QDialog::Accepted){edit->setFont(oldFont);if(prefs.value("system_theme",false).toBool())applyNative(true);else{applyNative(false);applyQss(original);}}
 }
 void Window::preferences(){
  QDialog d(this);d.setWindowTitle(trKey("preferences"));QFormLayout l(&d);
@@ -705,9 +751,9 @@ void Window::dialog(const QString &title,const QString &text,const QString &icon
  logo.setStyleSheet("QPushButton,QPushButton:hover,QPushButton:pressed{border:none;background:transparent;}");
  l.addWidget(&logo,0,Qt::AlignHCenter);
  if(click)connect(&logo,&QPushButton::clicked,&d,[click](){click();});
- QLabel chararom("<a href=\"https://chararom.xyz\">From the developer of CharaROM</a>");chararom.setOpenExternalLinks(true);chararom.setAlignment(Qt::AlignHCenter);if(title==trKey("about")||title==trKey("credits"))l.addWidget(&chararom);
+ QLabel chararom("<a href=\"https://chararom.xyz\">From the developer of CharaROM</a>");chararom.setOpenExternalLinks(true);chararom.setAlignment(Qt::AlignHCenter);{QPalette lp=chararom.palette();lp.setColor(QPalette::Link,QColor("#ffffff"));lp.setColor(QPalette::LinkVisited,QColor("#ffffff"));chararom.setPalette(lp);}if(title==trKey("about")||title==trKey("credits"))l.addWidget(&chararom);
  QLabel body(text);body.setTextFormat(Qt::PlainText);body.setWordWrap(true);body.setAlignment(Qt::AlignHCenter);body.setTextInteractionFlags(Qt::TextSelectableByMouse);l.addWidget(&body);
- QDialogButtonBox b(QDialogButtonBox::Ok);l.addWidget(&b);connect(&b,&QDialogButtonBox::accepted,&d,&QDialog::accept);d.resize(480,260);d.exec();
+ QDialogButtonBox b(QDialogButtonBox::Ok);l.addWidget(&b);connect(&b,&QDialogButtonBox::accepted,&d,&QDialog::accept);d.setMinimumWidth(620);d.resize(620,260);d.exec();
 }
 void Window::sysinfo(){
  QString text="OS: "+osDescription()+"\nCPU architecture: "+QSysInfo::currentCpuArchitecture()+"\nQt "+qVersion()+"\n";

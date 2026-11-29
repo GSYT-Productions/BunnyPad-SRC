@@ -15,9 +15,10 @@ Editor::Editor(QWidget *p):QPlainTextEdit(p),gutter(new Gutter(this)){
  setViewportMargins(gutterWidth(),0,0,0);
 }
 int Editor::gutterWidth()const{return 18+fontMetrics().boundingRect(QString::number(qMax(1,blockCount()))).width();}
+void Editor::changeEvent(QEvent *e){QPlainTextEdit::changeEvent(e);if(e->type()==QEvent::PaletteChange||e->type()==QEvent::StyleChange){decorations();gutter->update();}}
 void Editor::resizeEvent(QResizeEvent *e){QPlainTextEdit::resizeEvent(e);QRect r=contentsRect();gutter->setGeometry(r.left(),r.top(),gutterWidth(),r.height());}
 void Editor::paintGutter(QPaintEvent *e){
- QPainter p(gutter);p.fillRect(e->rect(),palette().alternateBase());p.setPen(palette().color(QPalette::Disabled,QPalette::Text));
+ QPainter p(gutter);QColor gb=palette().alternateBase().color();gb.setAlpha(60);p.fillRect(e->rect(),gb);QColor gt=palette().color(QPalette::Text);gt.setAlpha(190);p.setPen(gt);
  QTextBlock b=firstVisibleBlock();int i=b.blockNumber();qreal top=blockBoundingGeometry(b).translated(contentOffset()).top();
  while(b.isValid()&&top<=e->rect().bottom()){
   qreal height=blockBoundingRect(b).height();
@@ -81,7 +82,7 @@ void Editor::toggleComment(const QString &token){
 void Editor::decorations(){
  QList<QTextEdit::ExtraSelection> selections;QTextCursor cursor=textCursor();
  QTextEdit::ExtraSelection line;line.cursor=cursor;line.cursor.clearSelection();
- line.format.setBackground(QColor(255,255,255,45));line.format.setProperty(QTextFormat::FullWidthSelection,true);selections<<line;
+ QColor hl=palette().color(QPalette::Text);hl.setAlpha(34);line.format.setBackground(hl);line.format.setProperty(QTextFormat::FullWidthSelection,true);selections<<line;
  // Textual bracket matching is bounded, and does not parse language semantics.
  const QString opens="([{",closes=")]}";int pos=cursor.position(),index=-1,direction=1;
  QChar ch=document()->characterAt(pos);

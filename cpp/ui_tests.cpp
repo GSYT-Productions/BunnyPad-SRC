@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "window.h"
 #include <QtTest>
+#include <QStyleFactory>
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #endif
@@ -19,6 +20,18 @@ private slots:
  void cleanup(){w->recoveryTimer.stop();delete w;QDir(userDir).removeRecursively();}
  void cleanupTestCase(){QDir(userDir).removeRecursively();}
 
+
+ void systemThemeFollowsPalette(){
+  QStyle *fusion=QStyleFactory::create("Fusion");QVERIFY(fusion);qApp->setStyle(fusion);
+  QPalette dark;dark.setColor(QPalette::Window,QColor(32,32,32));dark.setColor(QPalette::WindowText,Qt::white);dark.setColor(QPalette::Base,QColor(20,20,20));dark.setColor(QPalette::Text,Qt::white);dark.setColor(QPalette::AlternateBase,QColor(45,45,45));
+  qApp->setPalette(dark);
+  w->prefs.setValue("system_theme",true);w->applyTheme();
+  QVERIFY(qApp->styleSheet().isEmpty());
+  QCOMPARE(w->edit->palette().color(QPalette::Base).lightness()<60,true);
+  QVERIFY(w->edit->palette().color(QPalette::Text).lightness()>200);
+  w->prefs.setValue("system_theme",false);w->applyTheme();
+  QVERIFY(!qApp->styleSheet().isEmpty());
+ }
  void highlighting(){
   BunnyPadLanguage l;l.rules<<BunnyPadHighlightRule("/\\*","comment","\\*/",1)
    <<BunnyPadHighlightRule("\\bTHUMP\\b","keyword");
