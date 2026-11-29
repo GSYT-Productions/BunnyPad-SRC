@@ -9,6 +9,11 @@ private slots:
   QVERIFY2(r.error.isEmpty(),qPrintable(r.error));
   QCOMPARE(r.output,QString("LUMENOVANIA :: chara's theme\n*knife swarm*\n*knife swarm*\n*knife swarm*\n(\\_/) hop!\n"));
  }
+ void emptyDocument(){
+  QStringList docs;docs<<""<<"   \n\n"<<"~ only a comment";
+  foreach(QString d,docs){auto r=bnu::run(d);QCOMPARE(r.error,QString("Nothing to burrow, the file is empty"));}
+  auto r=bnu::run("THUMP 1");QCOMPARE(r.error,QString("Line 1: expected BURROW header"));
+ }
  void arithmetic(){auto r=bnu::run("BURROW \"x\"\nTHUMP -2 + 3 * (4 + 1)\nTHUMP \"x\" + 2\nTHUMP 4 >= 3\nTHUMP \"a\" < \"b\"");QVERIFY(r.error.isEmpty());QCOMPARE(r.output,QString("13\nx2\n1\n1\n"));}
  void branches(){auto r=bnu::run("BURROW \"x\"\nCARROT x = 0\nSNIFF x\nFOUND? THUMP \"bad\"\nNOPE?\nSNIFF 1\nFOUND? THUMP \"yes\"\nUNSNIFF\nUNSNIFF");QVERIFY2(r.error.isEmpty(),qPrintable(r.error));QCOMPARE(r.output,QString("yes\n"));}
  void loops(){auto r=bnu::run("BURROW \"x\"\nHOP i FROM 2 TO 1\nHOP j FROM 1 TO 2\nTHUMP i * j\nLANDED\nLANDED");QVERIFY(r.error.isEmpty());QCOMPARE(r.output,QString("2\n4\n1\n2\n"));}

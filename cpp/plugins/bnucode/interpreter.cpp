@@ -119,6 +119,7 @@ Result run(const QString &source,const Input &input,const Limits &limits){
   e.lines=source.split('\n');
   for(int i=0;i<e.lines.size();++i)e.lines[i]=e.lines[i].trimmed();
   int start=0;while(start<e.lines.size()&&(e.lines[start].isEmpty()||e.lines[start].startsWith("~")))++start;
+  if(start>=e.lines.size())throw std::runtime_error("Nothing to burrow, the file is empty");
   e.line=start;
   if(start>=e.lines.size()||!e.lines[start].startsWith("BURROW "))e.fail("expected BURROW header");
   QString title=e.lines[start].mid(7).trimmed();
