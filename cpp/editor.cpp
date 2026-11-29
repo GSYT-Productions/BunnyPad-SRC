@@ -81,7 +81,7 @@ void Editor::toggleComment(const QString &token){
 void Editor::decorations(){
  QList<QTextEdit::ExtraSelection> selections;QTextCursor cursor=textCursor();
  QTextEdit::ExtraSelection line;line.cursor=cursor;line.cursor.clearSelection();
- line.format.setBackground(palette().alternateBase());line.format.setProperty(QTextFormat::FullWidthSelection,true);selections<<line;
+ line.format.setBackground(QColor(255,255,255,45));line.format.setProperty(QTextFormat::FullWidthSelection,true);selections<<line;
  // Textual bracket matching is bounded, and does not parse language semantics.
  const QString opens="([{",closes=")]}";int pos=cursor.position(),index=-1,direction=1;
  QChar ch=document()->characterAt(pos);
