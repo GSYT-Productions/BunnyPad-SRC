@@ -44,6 +44,8 @@ underscore and continue with letters, digits or underscores. THUMP expression
 prints one line. NIBBLE name asks for a line of text; cancelling stops execution.
 Input is always a string, not automatically a number.
 
+POPUP title text shows a modal message box with an OK button. Title and text are two expressions side by side, for example POPUP "Hi " + name "Welcome". Text is shown as plain text, the title is cut at 80 characters and the body at 1000. At most 3 popups run per program, a fourth stops it with an error. Popup time waiting for you is excluded from the time budget. Outside the GUI, popups print as [popup] title: text.
+
 Strings use double quotes and support backslash escapes for a quote, a backslash,
 newline (\n) and tab (\t). Numbers are finite decimal floating point values.
 Scientific notation is not part of the syntax. Unary + and -, parentheses, *,

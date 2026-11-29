@@ -28,7 +28,7 @@ public:
   BunnyPadLanguage l;l.id="bnucode";l.name="bnucode";l.extensions<<"bnu"<<"bnucode";l.lineComment="~";
   l.rules<<BunnyPadHighlightRule("^\\s*~.*","comment")
    <<BunnyPadHighlightRule("\"(?:\\\\.|[^\"\\\\])*\"","string")
-   <<BunnyPadHighlightRule("\\b(?:BURROW|CARROT|THUMP|SNIFF|UNSNIFF|HOP|FROM|TO|LANDED|NIBBLE|BINKY|FLOP)\\b|\\b(?:FOUND|NOPE)\\?","keyword")
+   <<BunnyPadHighlightRule("\\b(?:BURROW|CARROT|THUMP|POPUP|SNIFF|UNSNIFF|HOP|FROM|TO|LANDED|NIBBLE|BINKY|FLOP)\\b|\\b(?:FOUND|NOPE)\\?","keyword")
    <<BunnyPadHighlightRule("\\b[0-9]+(?:\\.[0-9]+)?\\b","number")
    <<BunnyPadHighlightRule("[+*/=<>!-]","operator");
   return QList<BunnyPadLanguage>()<<l;
@@ -57,6 +57,10 @@ public:
    QLineEdit *line=dialog.findChild<QLineEdit*>();if(line)line->setMaxLength(65536);
    if(dialog.exec()!=QDialog::Accepted)return false;
    value=dialog.textValue();return true;
+  },bnu::Limits(),[parent](const QString &title,const QString &text){
+   // Plain text only, modal, one OK button. The interpreter caps this at 3 per run.
+   QMessageBox box(QMessageBox::NoIcon,title,text,QMessageBox::Ok,parent);
+   box.setTextFormat(Qt::PlainText);box.exec();
   });
   QString output=result.output;
   if(!result.error.isEmpty())output+="\n"+label("error").arg(result.error);

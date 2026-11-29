@@ -16,7 +16,7 @@ struct Value {
  bool truth()const{return text?!string.isEmpty():number!=0;}
 };
 struct Engine {
- Limits lim; Result result; Input input; QElapsedTimer clock; qint64 waiting=0;
+ Limits lim; Result result; Input input; Popup popup; int popups=0; QElapsedTimer clock; qint64 waiting=0;
  QStringList lines; QMap<QString,Value> vars; int line=0,depth=0;
  void fail(const QString &s){throw std::runtime_error(QString("Line %1: %2").arg(line+1).arg(s).toUtf8().constData());}
  void tick(){if(++result.steps>lim.steps)fail("hop limit reached");if(clock.elapsed()-waiting>lim.milliseconds)fail("time limit reached");}
@@ -82,6 +82,15 @@ struct Engine {
   for(int i=begin;i<end;++i){line=i;tick();QString s=lines[i];if(s.isEmpty()||s.startsWith("~"))continue;
    if(s=="FLOP"){--depth;return false;}
    if(s=="BINKY"){print("(\\_/) hop!");continue;}
+   if(s.startsWith("POPUP ")){
+    Expr x(*this,s.mid(6));Value t=x.compare(),m=x.compare();
+    if(x.quoted||!x.token.isEmpty())fail("expected POPUP title text");
+    if(++popups>lim.popups)fail(QString("too many popups, at most %1 per run").arg(lim.popups));
+    QString title=t.str().left(lim.popupTitle),body=m.str().left(lim.popupText);
+    if(!popup)print("[popup] "+title+": "+body);
+    else{tick();qint64 before=clock.elapsed();popup(title,body);waiting+=clock.elapsed()-before;}
+    continue;
+   }
    if(s.startsWith("THUMP ")){print(eval(s.mid(6)).str());continue;}
    if(s.startsWith("CARROT ")){int eq=s.indexOf('=',7);if(eq<0)fail("expected =");QString name=s.mid(7,eq-7).trimmed();Value v=eval(s.mid(eq+1));put(name,v);continue;}
    if(s.startsWith("NIBBLE ")){QString value;tick();qint64 before=clock.elapsed();if(!input||!input(s.mid(7).trimmed(),value))fail("nibble cancelled");waiting+=clock.elapsed()-before;put(s.mid(7).trimmed(),Value(value));continue;}
@@ -112,8 +121,8 @@ struct Engine {
  }
 };
 }
-Result run(const QString &source,const Input &input,const Limits &limits){
- Engine e;e.lim=limits;e.input=input;e.clock.start();
+Result run(const QString &source,const Input &input,const Limits &limits,const Popup &popup){
+ Engine e;e.lim=limits;e.input=input;e.popup=popup;e.clock.start();
  try{
   if(source.size()>limits.source)e.fail("source too large");
   e.lines=source.split('\n');

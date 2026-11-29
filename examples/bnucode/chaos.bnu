@@ -1,0 +1,111 @@
+~ chaos.bnu, the most chaotic burrow BunnyPad can run.
+~ It uses every bnucode feature at once. Comments are whole lines starting
+~ with a tilde. Run it from Tools > Plugin actions > bnucode: Run bnucode.
+~ It asks for two carrots (NIBBLE), shows 3 popups (the maximum per run),
+~ and ends with FLOP, which stops the whole program from deep inside a loop.
+BURROW "CHAOS BUNNY"
+
+~ Popup 1 of 3: title and text, both expressions.
+POPUP "CHAOS BUNNY" "Welcome to the burrow.\nOnly 3 popups per run, so I will spend them wisely."
+
+~ NIBBLE asks for input. The answer is always text.
+NIBBLE name
+SNIFF name == ""
+FOUND? CARROT name = "mystery bun"
+UNSNIFF
+THUMP "hello, " + name + "! tab:\there, quote: \"hi\", backslash: \\"
+NIBBLE mood
+
+~ Nested SNIFF inside NOPE?, with inline statements on the markers.
+SNIFF mood == "happy"
+FOUND? THUMP "the carrots rejoice"
+NOPE?
+  SNIFF mood == "sad"
+  FOUND?
+    THUMP "have a carrot hug"
+  NOPE? THUMP "unknown mood, assuming chaos"
+  UNSNIFF
+UNSNIFF
+
+~ Arithmetic: precedence, parentheses, unary minus, division, comparisons.
+THUMP 2 + 3 * 4
+THUMP (10 - 4) / 3 * -2
+THUMP 7 / 2
+THUMP "a" < "b"
+THUMP 3 != 3
+THUMP 4 >= 4
+THUMP 1 + 1 == 2
+
+~ A running total with a threshold flag.
+CARROT total = 0
+CARROT big = "no"
+HOP i FROM 1 TO 10
+  CARROT total = total + i
+  SNIFF total > 20
+  FOUND? CARROT big = "yes"
+  UNSNIFF
+LANDED
+THUMP "sum 1..10 = " + total + ", over 20 at some point? " + big
+
+~ Descending loop, then a bunny hop.
+HOP t FROM 5 TO 1
+  THUMP "countdown " + t
+LANDED
+BINKY
+
+~ Nested loops building a multiplication table, one text row at a time.
+HOP r FROM 1 TO 4
+  CARROT row = ""
+  HOP c FROM 1 TO 5
+    CARROT row = row + r * c + " "
+  LANDED
+  THUMP row
+LANDED
+
+~ Fibonacci with three carrots.
+CARROT a = 0
+CARROT b = 1
+CARROT fib = ""
+HOP k FROM 1 TO 12
+  CARROT fib = fib + a + " "
+  CARROT next = a + b
+  CARROT a = b
+  CARROT b = next
+LANDED
+THUMP "fibonacci: " + fib
+
+~ Primes up to 25 with no modulo: n is composite if some p * q equals n.
+CARROT primes = ""
+HOP n FROM 2 TO 25
+  CARROT prime = 1
+  HOP p FROM 2 TO 5
+    HOP q FROM 2 TO 12
+      SNIFF p * q == n
+      FOUND? CARROT prime = 0
+      UNSNIFF
+    LANDED
+  LANDED
+  SNIFF prime
+  FOUND? CARROT primes = primes + n + " "
+  UNSNIFF
+LANDED
+THUMP "primes: " + primes
+
+~ Popup 2 of 3: a summary built from carrots.
+POPUP "Chaos report for " + name "mood: " + mood + "\nsum: " + total + "\nprimes: " + primes
+
+~ Boss fight. FLOP stops the entire program from inside two blocks.
+HOP boss FROM 1 TO 100
+  THUMP "boss hit " + boss
+  SNIFF boss == 3
+  FOUND?
+    SNIFF mood == "sad"
+    FOUND? THUMP "the boss feels bad about this"
+    NOPE? THUMP "the boss never saw it coming"
+    UNSNIFF
+    ~ Popup 3 of 3, the last one allowed.
+    POPUP "FLOP" "Boss defeated in " + boss + " hits. Flopping out now."
+    FLOP
+  UNSNIFF
+LANDED
+THUMP "never printed, FLOP already stopped the program"
