@@ -1179,7 +1179,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
                     .shadow(color: Color.white.opacity(0.9), radius: 0, x: 0, y: 1)
 
-                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "5")")
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "7")")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color(red: 0.45, green: 0.45, blue: 0.48))
                     .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
@@ -1527,7 +1527,7 @@ struct AboutView: View {
                                 .foregroundStyle(Color(red: 0.15, green: 0.15, blue: 0.18))
                                 .shadow(color: Color.white.opacity(0.9), radius: 0, x: 0, y: 1)
 
-                            Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "5")")
+                            Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "7")")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Color(red: 0.45, green: 0.45, blue: 0.48))
                                 .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)

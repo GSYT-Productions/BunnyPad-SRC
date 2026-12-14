@@ -43,6 +43,10 @@ struct BunnyPadShortcuts: AppShortcutsProvider {
 
 @MainActor
 func updatePlatformAppIcon(for theme: String) {
+    if let groupDefaults = UserDefaults(suiteName: "group.com.charasoft.bunnypad") {
+        groupDefaults.set(theme, forKey: "appTheme")
+        groupDefaults.synchronize()
+    }
     #if os(macOS)
     let bundlePath = Bundle.main.bundlePath
     if theme == "skeuomorphic" {
@@ -620,6 +624,18 @@ struct iOSHomeView: View {
 
     private func checkPendingControlActions() {
         let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
+
+        if suite.bool(forKey: "appClipHasPreservedWork"),
+           let text = suite.string(forKey: "appClipPreservedNoteText"), !text.isEmpty {
+            suite.removeObject(forKey: "appClipHasPreservedWork")
+            let title = suite.string(forKey: "appClipPreservedNoteTitle") ?? "Preserved App Clip Note.txt"
+            let doc = NoteDocument()
+            doc.content = TextSnapshot(text: text)
+            doc.suggestedFilename = title.hasSuffix(".txt") ? title : "\(title).txt"
+            activeWrapper = NoteDocumentWrapper(document: doc)
+            return
+        }
+
         if let path = suite.string(forKey: "controlOpenDocumentPath") ?? UserDefaults.standard.string(forKey: "controlOpenDocumentPath"), !path.isEmpty {
             suite.removeObject(forKey: "controlOpenDocumentPath")
             UserDefaults.standard.removeObject(forKey: "controlOpenDocumentPath")
