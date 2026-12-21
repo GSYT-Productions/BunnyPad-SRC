@@ -105,14 +105,34 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
 
     @Published var content = TextSnapshot(text: "")
     var suggestedFilename = "BunnyPad Note.txt"
+    var durableDraftID: String?
+    var lastSavedText: String = ""
+
+    var hasUnsavedChanges: Bool {
+        content.text != lastSavedText
+    }
 
     init() {}
+
+    init(
+        initialContent: TextSnapshot,
+        suggestedFilename: String = "BunnyPad Note.txt",
+        durableDraftID: String? = nil,
+        lastSavedText: String = ""
+    ) {
+        self.content = initialContent
+        self.suggestedFilename = suggestedFilename
+        self.durableDraftID = durableDraftID
+        self.lastSavedText = lastSavedText
+    }
 
     required init(configuration: ReadConfiguration) throws {
         guard let data = configuration.file.regularFileContents else {
             throw TextFileError.unsupported
         }
-        self.content = try TextSnapshot.decode(data)
+        let decoded = try TextSnapshot.decode(data)
+        self.content = decoded
+        self.lastSavedText = decoded.text
         suggestedFilename = configuration.file.preferredFilename ?? configuration.file.filename ?? suggestedFilename
     }
 

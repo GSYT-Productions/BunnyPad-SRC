@@ -1,10 +1,3 @@
-//
-//  BunnyPadClipApp.swift
-//  BunnyPadClip
-//
-//  Created by Daniel Mcvittie on 17/11/2026.
-//
-
 import SwiftUI
 
 @main

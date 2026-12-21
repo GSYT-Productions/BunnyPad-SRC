@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @ObservedObject var document: NoteDocument
+    var documentURL: URL? = nil
     var onBack: (() -> Void)? = nil
+    var onNewQuickNote: (() -> Void)? = nil
     @State private var session = EditorSession()
     @AppStorage("wordWrap") private var wordWrap = true
     @AppStorage("fontSize") private var fontSize = 16.0
@@ -112,6 +114,12 @@ struct ContentView: View {
             switch result {
             case .success(let url):
                 document.suggestedFilename = url.lastPathComponent
+                document.lastSavedText = document.content.text
+                if let draftID = document.durableDraftID {
+                    LocalDraftStore.shared.deleteDraft(id: draftID)
+                    document.durableDraftID = nil
+                }
+                RecentFilesStore.shared.recordOpenedFile(url: url)
             case .failure(let error):
                 saveError = error.localizedDescription
                 showSaveError = true
@@ -122,10 +130,19 @@ struct ContentView: View {
         } message: {
             Text(saveError)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .createQuickNoteRequested)) { _ in
-            let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-            document.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+        #if os(macOS)
+        .onChange(of: documentURL) { _, newURL in
+            if let newURL {
+                RecentFilesStore.shared.recordOpenedFile(url: newURL)
+            }
         }
+        #else
+        .onChange(of: document.content.text) { _, _ in
+            if document.durableDraftID != nil {
+                LocalDraftStore.shared.saveDocumentAsDraft(document, wasActiveOnExit: true)
+            }
+        }
+        #endif
         .sheet(isPresented: $session.showGoToLine) {
             GoToLineView(session: session)
         }
@@ -136,16 +153,14 @@ struct ContentView: View {
                     onDismiss: { showSettings = false },
                     onQuickNote: {
                         showSettings = false
-                        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                        document.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+                        onNewQuickNote?()
                     }
                 )
             } else {
                 NavigationStack {
                     SettingsView(onQuickNote: {
                         showSettings = false
-                        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                        document.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+                        onNewQuickNote?()
                     })
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
@@ -161,16 +176,14 @@ struct ContentView: View {
                     onDismiss: { showSettings = false },
                     onQuickNote: {
                         showSettings = false
-                        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                        document.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+                        AppActionCoordinator.shared.requestNewQuickNote()
                     }
                 )
             } else {
                 NavigationStack {
                     SettingsView(onQuickNote: {
                         showSettings = false
-                        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                        document.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+                        AppActionCoordinator.shared.requestNewQuickNote()
                     })
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
@@ -217,6 +230,11 @@ struct ContentView: View {
             #endif
         }
         .onAppear {
+            #if os(macOS)
+            if let documentURL {
+                RecentFilesStore.shared.recordOpenedFile(url: documentURL)
+            }
+            #endif
             #if os(iOS)
             session.onPencilDoubleTap = {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {

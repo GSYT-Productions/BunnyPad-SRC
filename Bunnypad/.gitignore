@@ -47,3 +47,32 @@ AppStore/
 # Readme Files
 *[rR][eE][aA][dD][mM][eE]*
 
+# AI Assistants & Agent Components
+skills/
+**/skills/
+SKILL.md
+.agent/
+.agents/
+.antigravity/
+.gemini/
+GEMINI.md
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.codex/
+AGENTS.md
+AGENTS.override.md
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.cline/
+.clinerules
+.roo/
+.roorules
+.aider*
+.copilot/
+.github/copilot-instructions.md
+.mcp.json
+mcp.json

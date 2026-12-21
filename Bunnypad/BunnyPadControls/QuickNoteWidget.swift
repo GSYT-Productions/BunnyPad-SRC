@@ -3,9 +3,13 @@ import SwiftUI
 import WidgetKit
 
 struct RecentFileItem: Identifiable, Hashable, Codable {
-    var id: String { path.isEmpty ? name : path }
+    let id: String
     let name: String
-    let path: String
+}
+
+private struct WidgetStatePayload: Codable {
+    let theme: String
+    let recentFiles: [RecentFileItem]
 }
 
 struct QuickNoteEntry: TimelineEntry {
@@ -24,24 +28,32 @@ struct QuickNoteEntry: TimelineEntry {
 
 private enum WidgetDataLoader {
     static let sharedSuite = "group.com.charasoft.bunnypad"
-    static let sharedFilePath = "/Users/Shared/com.charasoft.bunnypad/widget_state.json"
+    static let stateFilename = "widget_state.json"
 
     static func load() -> (theme: String, recentFiles: [RecentFileItem]) {
         var theme = "gradient"
         var recentFiles: [RecentFileItem] = []
 
-        if let data = try? Data(contentsOf: URL(fileURLWithPath: sharedFilePath)),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            if let t = json["theme"] as? String, !t.isEmpty {
-                theme = t
-            }
-            if let files = json["recentFiles"] as? [[String: String]] {
-                recentFiles = files.compactMap { dict in
-                    guard let name = dict["name"], let path = dict["path"] else { return nil }
-                    return RecentFileItem(name: name, path: path)
+        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: sharedSuite) {
+            let stateURL = containerURL.appendingPathComponent(stateFilename)
+            let coordinator = NSFileCoordinator(filePresenter: nil)
+            var coordinatorError: NSError?
+            var loadedPayload: WidgetStatePayload?
+            coordinator.coordinate(readingItemAt: stateURL, options: [], error: &coordinatorError) { coordinatedURL in
+                if let data = try? Data(contentsOf: coordinatedURL),
+                   let payload = try? JSONDecoder().decode(WidgetStatePayload.self, from: data) {
+                    loadedPayload = payload
                 }
             }
-            return (theme, recentFiles)
+            if coordinatorError != nil,
+               let data = try? Data(contentsOf: stateURL),
+               let payload = try? JSONDecoder().decode(WidgetStatePayload.self, from: data) {
+                loadedPayload = payload
+            }
+            if let payload = loadedPayload {
+                let resolvedTheme = payload.theme.isEmpty ? theme : payload.theme
+                return (resolvedTheme, payload.recentFiles)
+            }
         }
 
         if let groupDefaults = UserDefaults(suiteName: sharedSuite) {
@@ -49,11 +61,8 @@ private enum WidgetDataLoader {
                 theme = t
             }
             if let data = groupDefaults.data(forKey: "recentFiles"),
-               let files = try? JSONDecoder().decode([[String: String]].self, from: data) {
-                recentFiles = files.compactMap { dict in
-                    guard let name = dict["name"], let path = dict["path"] else { return nil }
-                    return RecentFileItem(name: name, path: path)
-                }
+               let files = try? JSONDecoder().decode([RecentFileItem].self, from: data) {
+                recentFiles = files
             }
         }
 
@@ -71,8 +80,8 @@ struct QuickNoteProvider: TimelineProvider {
             date: Date(),
             theme: "gradient",
             recentFiles: [
-                RecentFileItem(name: "Welcome.txt", path: ""),
-                RecentFileItem(name: "Ideas.md", path: "")
+                RecentFileItem(id: "placeholder-1", name: "Welcome.txt"),
+                RecentFileItem(id: "placeholder-2", name: "Ideas.md")
             ]
         )
     }
@@ -83,9 +92,11 @@ struct QuickNoteProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<QuickNoteEntry>) -> Void) {
+        let now = Date()
         let (theme, files) = WidgetDataLoader.load()
-        let entry = QuickNoteEntry(date: Date(), theme: theme, recentFiles: files)
-        let timeline = Timeline(entries: [entry], policy: .never)
+        let entry = QuickNoteEntry(date: now, theme: theme, recentFiles: files)
+        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now.addingTimeInterval(1800)
+        let timeline = Timeline(entries: [entry], policy: .after(nextRefresh))
         completion(timeline)
     }
 }
@@ -262,7 +273,7 @@ struct QuickNoteWidgetView: View {
 
                 VStack(spacing: 4) {
                     ForEach(Array(entry.recentFiles.prefix(3)), id: \.id) { file in
-                        Button(intent: OpenQuickNoteIntent(filePath: file.path)) {
+                        Button(intent: OpenQuickNoteIntent(recentFileID: file.id)) {
                             HStack(spacing: 6) {
                                 Image(systemName: "doc.text.fill")
                                     .font(.system(size: 11))

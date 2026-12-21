@@ -10,6 +10,18 @@ enum QuickNoteDestination: String, AppEnum {
     ]
 }
 
+private struct ExtensionControlMailboxRequest: Codable {
+    enum Kind: String, Codable {
+        case newQuickNote
+        case openRecentFile
+    }
+
+    let id: String
+    let kind: Kind
+    let recentFileID: String?
+    let createdAt: Date
+}
+
 struct OpenQuickNoteIntent: OpenIntent {
     static let title: LocalizedStringResource = "New Quick Note"
     static let description = IntentDescription("Opens BunnyPad with a new quick note or opens a recent note.")
@@ -18,29 +30,65 @@ struct OpenQuickNoteIntent: OpenIntent {
     @Parameter(title: "Destination")
     var target: QuickNoteDestination
 
-    @Parameter(title: "File Path")
-    var filePath: String?
+    @Parameter(title: "Recent File ID")
+    var recentFileID: String?
 
     init() {
         target = .newNote
-        filePath = nil
+        recentFileID = nil
     }
 
-    init(filePath: String?) {
+    init(recentFileID: String?) {
         target = .newNote
-        self.filePath = filePath
+        self.recentFileID = recentFileID
     }
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {
-            let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
-            if let filePath, !filePath.isEmpty {
-                suite.set(filePath, forKey: "controlOpenDocumentPath")
-                UserDefaults.standard.set(filePath, forKey: "controlOpenDocumentPath")
+            let appGroupID = "group.com.charasoft.bunnypad"
+            let suite = UserDefaults(suiteName: appGroupID) ?? UserDefaults.standard
+            let request: ExtensionControlMailboxRequest
+            if let recentFileID, !recentFileID.isEmpty {
+                request = ExtensionControlMailboxRequest(
+                    id: UUID().uuidString,
+                    kind: .openRecentFile,
+                    recentFileID: recentFileID,
+                    createdAt: Date.now
+                )
             } else {
-                suite.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
-                UserDefaults.standard.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
+                request = ExtensionControlMailboxRequest(
+                    id: UUID().uuidString,
+                    kind: .newQuickNote,
+                    recentFileID: nil,
+                    createdAt: Date.now
+                )
             }
+
+            if let encoded = try? JSONEncoder().encode(request) {
+                if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+                    let mailboxURL = containerURL.appendingPathComponent("control_mailbox.json")
+                    let coordinator = NSFileCoordinator(filePresenter: nil)
+                    var coordinatorError: NSError?
+                    coordinator.coordinate(writingItemAt: mailboxURL, options: .forReplacing, error: &coordinatorError) { coordinatedURL in
+                        try? encoded.write(to: coordinatedURL, options: .atomic)
+                        suite.set(encoded, forKey: "controlMailboxRequest")
+                    }
+                    if coordinatorError != nil {
+                        try? encoded.write(to: mailboxURL, options: .atomic)
+                        suite.set(encoded, forKey: "controlMailboxRequest")
+                    }
+                } else {
+                    suite.set(encoded, forKey: "controlMailboxRequest")
+                }
+            }
+
+            CFNotificationCenterPostNotification(
+                CFNotificationCenterGetDarwinNotifyCenter(),
+                CFNotificationName("com.charasoft.bunnypad.controlMailboxUpdated" as CFString),
+                nil,
+                nil,
+                true
+            )
         }
         return .result()
     }

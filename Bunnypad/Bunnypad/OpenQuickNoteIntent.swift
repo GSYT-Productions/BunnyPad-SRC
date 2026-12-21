@@ -1,8 +1,5 @@
 import AppIntents
 import Foundation
-#if os(macOS)
-import AppKit
-#endif
 
 enum QuickNoteDestination: String, AppEnum {
     case newNote
@@ -21,41 +18,22 @@ struct OpenQuickNoteIntent: OpenIntent {
     @Parameter(title: "Destination")
     var target: QuickNoteDestination
 
-    @Parameter(title: "File Path")
-    var filePath: String?
+    @Parameter(title: "Recent File ID")
+    var recentFileID: String?
 
     init() {
         target = .newNote
-        filePath = nil
+        recentFileID = nil
     }
 
-    init(filePath: String?) {
+    init(recentFileID: String?) {
         target = .newNote
-        self.filePath = filePath
+        self.recentFileID = recentFileID
     }
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {
-            #if os(macOS)
-            NSApp.activate(ignoringOtherApps: true)
-            if let filePath, !filePath.isEmpty {
-                let url = URL(fileURLWithPath: filePath)
-                NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
-            } else {
-                NSDocumentController.shared.newDocument(nil)
-            }
-            #else
-            let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
-            if let filePath, !filePath.isEmpty {
-                suite.set(filePath, forKey: "controlOpenDocumentPath")
-                UserDefaults.standard.set(filePath, forKey: "controlOpenDocumentPath")
-                NotificationCenter.default.post(name: .openDocumentRequested, object: filePath)
-            } else {
-                suite.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
-                UserDefaults.standard.set(UUID().uuidString, forKey: "controlQuickNoteRequest")
-                NotificationCenter.default.post(name: .createQuickNoteRequested, object: nil)
-            }
-            #endif
+            AppActionCoordinator.shared.performAppIntent(recentFileID: recentFileID)
         }
         return .result()
     }

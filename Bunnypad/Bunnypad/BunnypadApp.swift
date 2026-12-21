@@ -16,14 +16,9 @@ struct CreateQuickNoteIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        NotificationCenter.default.post(name: .createQuickNoteRequested, object: nil)
+        AppActionCoordinator.shared.requestNewQuickNote()
         return .result()
     }
-}
-
-extension NSNotification.Name {
-    static let createQuickNoteRequested = NSNotification.Name("createQuickNoteRequested")
-    static let openDocumentRequested = NSNotification.Name("openDocumentRequested")
 }
 
 struct BunnyPadShortcuts: AppShortcutsProvider {
@@ -43,10 +38,7 @@ struct BunnyPadShortcuts: AppShortcutsProvider {
 
 @MainActor
 func updatePlatformAppIcon(for theme: String) {
-    if let groupDefaults = UserDefaults(suiteName: "group.com.charasoft.bunnypad") {
-        groupDefaults.set(theme, forKey: "appTheme")
-        groupDefaults.synchronize()
-    }
+    RecentFilesStore.shared.publishThemeToWidget(theme)
     #if os(macOS)
     let bundlePath = Bundle.main.bundlePath
     if theme == "skeuomorphic" {
@@ -104,8 +96,13 @@ struct BunnypadApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        DocumentGroup(newDocument: { NoteDocument() }) { configuration in
-            ContentView(document: configuration.document)
+        DocumentGroup(newDocument: {
+            if let quickNote = AppActionCoordinator.shared.consumeNextNewDocumentSnapshot() {
+                return NoteDocument(initialContent: quickNote)
+            }
+            return NoteDocument()
+        }) { configuration in
+            ContentView(document: configuration.document, documentURL: configuration.fileURL)
         }
         .defaultSize(width: 860, height: 620)
         .commands {
@@ -162,9 +159,12 @@ private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
         MenuBarLoginItem.configure(isVisible: showMenuBarItem)
         let theme = UserDefaults.standard.string(forKey: "appTheme") ?? "gradient"
         updatePlatformAppIcon(for: theme)
+        AppActionCoordinator.shared.startObservingExtensionMailbox()
+        AppActionCoordinator.shared.isAppFinishedLaunching = true
         DispatchQueue.main.async {
+            let handledPendingAction = AppActionCoordinator.shared.drainPendingRequests()
             let controller = NSDocumentController.shared
-            guard controller.documents.isEmpty else { return }
+            guard !handledPendingAction, controller.documents.isEmpty else { return }
             controller.newDocument(nil)
         }
     }
@@ -175,10 +175,12 @@ private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         MenuBarLoginItem.refreshStatus()
+        _ = AppActionCoordinator.shared.drainPendingRequests()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        var didRestoreWindow = false
+        let handledPendingAction = AppActionCoordinator.shared.drainPendingRequests()
+        var didRestoreWindow = handledPendingAction
         for window in sender.windows {
             if window.isMiniaturized {
                 window.deminiaturize(nil)
@@ -318,6 +320,8 @@ private struct NoteDocumentWrapper: Identifiable, Hashable {
 
 struct iOSHomeView: View {
     @State private var activeWrapper: NoteDocumentWrapper? = nil
+    @State private var savedDrafts: [DurableDraft] = []
+    @State private var hasPerformedInitialRestore = false
     @State private var showSettings = false
     @State private var showAbout = false
     @State private var showFileImporter = false
@@ -430,6 +434,11 @@ struct iOSHomeView: View {
                         }
                         .padding(.horizontal, 24)
 
+                        if !savedDrafts.isEmpty {
+                            savedDraftsSection
+                                .padding(.horizontal, 24)
+                        }
+
                         HStack(spacing: 20) {
                             Button {
                                 showSettings = true
@@ -491,7 +500,19 @@ struct iOSHomeView: View {
             }
             .onAppear {
                 updatePlatformAppIcon(for: appTheme)
-                checkPendingControlActions()
+                AppActionCoordinator.shared.onPendingActionsAvailable = {
+                    drainPendingActions()
+                }
+                AppActionCoordinator.shared.startObservingExtensionMailbox()
+                refreshSavedDrafts()
+                let handledExternalAction = drainPendingActions()
+                if !hasPerformedInitialRestore {
+                    hasPerformedInitialRestore = true
+                    if !handledExternalAction, activeWrapper == nil,
+                       let interruptedDraft = savedDrafts.first(where: { $0.wasActiveOnExit }) {
+                        openDurableDraft(interruptedDraft)
+                    }
+                }
                 let args = ProcessInfo.processInfo.arguments
                 if args.contains("-screenshotEditor") {
                     let sampleDoc = NoteDocument()
@@ -524,10 +545,14 @@ struct iOSHomeView: View {
                     guard let url = try result.get().first else { return }
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    let doc = NoteDocument()
-                    doc.content = try TextSnapshot.decode(Data(contentsOf: url))
-                    doc.suggestedFilename = url.lastPathComponent
-                    activeWrapper = NoteDocumentWrapper(document: doc)
+                    let snapshot = try TextSnapshot.decode(Data(contentsOf: url))
+                    RecentFilesStore.shared.recordOpenedFile(url: url, alreadyAccessingSecurityScope: true)
+                    let doc = NoteDocument(
+                        initialContent: snapshot,
+                        suggestedFilename: url.lastPathComponent,
+                        lastSavedText: snapshot.text
+                    )
+                    presentDocument(doc)
                 } catch {
                     fileError = error.localizedDescription
                     showFileError = true
@@ -539,19 +564,27 @@ struct iOSHomeView: View {
                 Text(fileError ?? "The file could not be opened.")
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                checkPendingControlActions()
+                refreshSavedDrafts()
+                _ = drainPendingActions()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .createQuickNoteRequested)) { _ in
-                createNewQuickNote()
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                persistActiveDocumentIfNeeded(wasActiveOnExit: true)
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openDocumentRequested)) { notification in
-                if let path = notification.object as? String {
-                    openDocument(fromPath: path)
-                }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                persistActiveDocumentIfNeeded(wasActiveOnExit: true)
             }
             .navigationDestination(item: $activeWrapper) { wrapper in
-                ContentView(document: wrapper.document, onBack: { activeWrapper = nil })
-                    .navigationBarBackButtonHidden(true)
+                ContentView(
+                    document: wrapper.document,
+                    onBack: {
+                        handleBackFromEditor(wrapper.document)
+                    },
+                    onNewQuickNote: {
+                        createNewQuickNote()
+                    }
+                )
+                .id(wrapper.id)
+                .navigationBarBackButtonHidden(true)
             }
             .sheet(isPresented: $showSettings) {
                 if appTheme == "skeuomorphic" {
@@ -559,20 +592,14 @@ struct iOSHomeView: View {
                         onDismiss: { showSettings = false },
                         onQuickNote: {
                             showSettings = false
-                            let doc = NoteDocument()
-                            let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                            doc.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
-                            activeWrapper = NoteDocumentWrapper(document: doc)
+                            createNewQuickNote()
                         }
                     )
                 } else {
                     NavigationStack {
                         SettingsView(onQuickNote: {
                             showSettings = false
-                            let doc = NoteDocument()
-                            let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-                            doc.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
-                            activeWrapper = NoteDocumentWrapper(document: doc)
+                            createNewQuickNote()
                         })
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
@@ -604,49 +631,217 @@ struct iOSHomeView: View {
         }
     }
 
-    private func createNewQuickNote() {
-        let doc = NoteDocument()
-        let timestamp = Date.now.formatted(date: .abbreviated, time: .shortened)
-        doc.content = TextSnapshot(text: "--- Quick Note (\(timestamp)) ---\n\n")
+    private var savedDraftsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Saved Drafts", systemImage: "tray.full.fill")
+                    .font(.caption.bold())
+                    .foregroundStyle(BunnyTheme.gold)
+                Spacer()
+            }
+
+            VStack(spacing: 8) {
+                ForEach(savedDrafts) { draft in
+                    HStack(spacing: 10) {
+                        Button {
+                            openDurableDraft(draft)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(draft.displayTitle)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+                                    if draft.source == .appClip {
+                                        Text("BunnyPad Mini")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.black)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(BunnyTheme.gold, in: Capsule())
+                                    }
+                                }
+                                Text(draft.previewText)
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.75))
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(role: .destructive) {
+                            LocalDraftStore.shared.deleteDraft(id: draft.id)
+                            refreshSavedDrafts()
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.7))
+                                .padding(8)
+                        }
+                        .accessibilityLabel("Discard Draft")
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(
+                        appTheme == "skeuomorphic"
+                            ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85))
+                            : AnyShapeStyle(Color.white.opacity(0.14)),
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(.white.opacity(0.2), lineWidth: 1)
+                    )
+                }
+            }
+        }
+    }
+
+    private func refreshSavedDrafts() {
+        savedDrafts = LocalDraftStore.shared.loadAllDrafts()
+    }
+
+    private func persistActiveDocumentIfNeeded(wasActiveOnExit: Bool) {
+        guard let current = activeWrapper?.document else { return }
+        let hasText = !current.content.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if current.durableDraftID != nil || (current.hasUnsavedChanges && hasText) {
+            if hasText {
+                LocalDraftStore.shared.saveDocumentAsDraft(current, wasActiveOnExit: wasActiveOnExit)
+            } else if let draftID = current.durableDraftID {
+                LocalDraftStore.shared.deleteDraft(id: draftID)
+                current.durableDraftID = nil
+            }
+            refreshSavedDrafts()
+        }
+    }
+
+    private func handleBackFromEditor(_ document: NoteDocument) {
+        let hasText = !document.content.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if let draftID = document.durableDraftID {
+            if hasText {
+                LocalDraftStore.shared.saveDocumentAsDraft(document, wasActiveOnExit: false)
+            } else {
+                LocalDraftStore.shared.deleteDraft(id: draftID)
+                document.durableDraftID = nil
+            }
+        } else if document.hasUnsavedChanges && hasText {
+            LocalDraftStore.shared.saveDocumentAsDraft(document, wasActiveOnExit: false)
+        }
+        refreshSavedDrafts()
+        activeWrapper = nil
+    }
+
+    private func presentDocument(_ doc: NoteDocument) {
+        persistActiveDocumentIfNeeded(wasActiveOnExit: false)
         activeWrapper = NoteDocumentWrapper(document: doc)
     }
 
-    private func openDocument(fromPath path: String) {
-        let url = URL(fileURLWithPath: path)
-        if let data = try? Data(contentsOf: url),
-           let snapshot = try? TextSnapshot.decode(data) {
-            let doc = NoteDocument()
-            doc.content = snapshot
-            doc.suggestedFilename = url.lastPathComponent
-            activeWrapper = NoteDocumentWrapper(document: doc)
+    private func openDurableDraft(_ draft: DurableDraft) {
+        persistActiveDocumentIfNeeded(wasActiveOnExit: false)
+        LocalDraftStore.shared.markActiveState(id: draft.id, isActive: true)
+        let doc = NoteDocument(
+            initialContent: draft.textSnapshot,
+            suggestedFilename: draft.title,
+            durableDraftID: draft.id,
+            lastSavedText: ""
+        )
+        refreshSavedDrafts()
+        activeWrapper = NoteDocumentWrapper(document: doc)
+    }
+
+    private func createNewQuickNote() {
+        let doc = NoteDocument(initialContent: AppActionCoordinator.makeQuickNoteSnapshot())
+        presentDocument(doc)
+    }
+
+    private func openRecentFile(id: String) {
+        switch RecentFilesStore.shared.openRecentFileOnIOS(id: id) {
+        case .success(let opened):
+            let doc = NoteDocument(
+                initialContent: opened.snapshot,
+                suggestedFilename: opened.filename,
+                lastSavedText: opened.snapshot.text
+            )
+            presentDocument(doc)
+        case .failure(let error):
+            fileError = error.localizedDescription
+            showFileError = true
         }
     }
 
-    private func checkPendingControlActions() {
-        let suite = UserDefaults(suiteName: "group.com.charasoft.bunnypad") ?? UserDefaults.standard
+    @discardableResult
+    private func importPendingAppClipDraftIfNeeded() -> Bool {
+        guard let clipDraft = AppClipHandoffStore.readPendingDraft() else {
+            return false
+        }
 
-        if suite.bool(forKey: "appClipHasPreservedWork"),
-           let text = suite.string(forKey: "appClipPreservedNoteText"), !text.isEmpty {
-            suite.removeObject(forKey: "appClipHasPreservedWork")
-            let title = suite.string(forKey: "appClipPreservedNoteTitle") ?? "Preserved App Clip Note.txt"
-            let doc = NoteDocument()
-            doc.content = TextSnapshot(text: text)
-            doc.suggestedFilename = title.hasSuffix(".txt") ? title : "\(title).txt"
-            activeWrapper = NoteDocumentWrapper(document: doc)
+        let filename = clipDraft.title.hasSuffix(".txt") ? clipDraft.title : "\(clipDraft.title).txt"
+        let durableDraft = DurableDraft(
+            id: "appclip-\(clipDraft.revisionID)",
+            title: filename,
+            text: clipDraft.text,
+            encodingRawValue: String.Encoding.utf8.rawValue,
+            hasBOM: false,
+            lineEnding: "\n",
+            updatedAt: clipDraft.savedAt,
+            source: .appClip,
+            appClipRevisionID: clipDraft.revisionID,
+            wasActiveOnExit: true
+        )
+
+        do {
+            try LocalDraftStore.shared.saveDraft(durableDraft)
+        } catch {
+            fileError = "BunnyPad could not save the incoming BunnyPad Mini note locally: \(error.localizedDescription)"
+            showFileError = true
+            return false
+        }
+
+        AppClipHandoffStore.acknowledgeDraft(revisionID: clipDraft.revisionID)
+        refreshSavedDrafts()
+        openDurableDraft(durableDraft)
+        return true
+    }
+
+    @discardableResult
+    private func drainPendingActions() -> Bool {
+        var handledAny = false
+
+        if importPendingAppClipDraftIfNeeded() {
+            handledAny = true
+        }
+
+        while let inProcessRequest = AppActionCoordinator.shared.peekNextInProcessRequest() {
+            handleControlRequest(inProcessRequest)
+            AppActionCoordinator.shared.acknowledgeInProcessRequest(id: inProcessRequest.id)
+            handledAny = true
+        }
+
+        if let mailboxRequest = ControlMailboxStore.peekPendingRequest() {
+            handleControlRequest(mailboxRequest)
+            ControlMailboxStore.acknowledgeRequest(id: mailboxRequest.id)
+            handledAny = true
+        }
+
+        return handledAny
+    }
+
+    private func handleControlRequest(_ request: ControlMailboxRequest) {
+        guard AppActionCoordinator.shared.markProcessedIfNew(request.id) else {
             return
         }
 
-        if let path = suite.string(forKey: "controlOpenDocumentPath") ?? UserDefaults.standard.string(forKey: "controlOpenDocumentPath"), !path.isEmpty {
-            suite.removeObject(forKey: "controlOpenDocumentPath")
-            UserDefaults.standard.removeObject(forKey: "controlOpenDocumentPath")
-            openDocument(fromPath: path)
-            return
-        }
-
-        if suite.string(forKey: "controlQuickNoteRequest") != nil || UserDefaults.standard.string(forKey: "controlQuickNoteRequest") != nil {
-            suite.removeObject(forKey: "controlQuickNoteRequest")
-            UserDefaults.standard.removeObject(forKey: "controlQuickNoteRequest")
+        switch request.kind {
+        case .newQuickNote:
             createNewQuickNote()
+        case .openRecentFile:
+            guard let recentFileID = request.recentFileID, !recentFileID.isEmpty else {
+                fileError = RecentFileOpenError.notFound.localizedDescription
+                showFileError = true
+                return
+            }
+            openRecentFile(id: recentFileID)
         }
     }
 }

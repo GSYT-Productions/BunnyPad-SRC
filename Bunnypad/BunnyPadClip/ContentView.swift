@@ -1,18 +1,9 @@
-//
-//  ContentView.swift
-//  BunnyPadClip
-//
-//  Created by Daniel Mcvittie on 17/11/2026.
-//
-
 import Combine
 import Foundation
 import StoreKit
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
-
-// MARK: - Navigation State
 
 enum AppClipScreen {
     case landing
@@ -24,8 +15,6 @@ enum LandingOption {
     case newNote
     case openNote
 }
-
-// MARK: - App Theming Matching BunnyPad
 
 enum BunnyTheme {
     static let gold = Color(red: 1, green: 0.77, blue: 0.23)
@@ -68,7 +57,17 @@ enum BunnyTheme {
     }
 }
 
-// MARK: - App Clip Note Model
+struct AppClipPreservedDraft: Codable, Equatable {
+    let revisionID: String
+    let title: String
+    let text: String
+    let savedAt: Date
+}
+
+struct IncomingLinkedNote: Equatable {
+    let title: String?
+    let text: String?
+}
 
 @MainActor
 final class AppClipNoteModel: ObservableObject {
@@ -80,8 +79,13 @@ final class AppClipNoteModel: ObservableObject {
     @Published var showAppStoreOverlay: Bool = false
     @Published var fontSize: CGFloat = 17
     @Published var lastSavedDate: Date?
+    @Published var pendingIncomingNote: IncomingLinkedNote?
 
     private let appGroupIdentifier = "group.com.charasoft.bunnypad"
+    private let draftJSONFilename = "AppClipPreservedDraft.json"
+    private let companionTextFilename = "AppClipPreservedNote.txt"
+    private var currentDraftRevisionID: String?
+    private var suppressNextAutoPreserve = false
 
     init() {
         loadExistingDraft()
@@ -105,14 +109,25 @@ final class AppClipNoteModel: ObservableObject {
         text.count
     }
 
+    private var sharedDefaults: UserDefaults {
+        UserDefaults(suiteName: appGroupIdentifier) ?? UserDefaults.standard
+    }
+
+    private var sharedContainerURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
+    }
+
     func refreshTheme() {
-        let suite = UserDefaults(suiteName: appGroupIdentifier) ?? UserDefaults.standard
-        if let savedTheme = suite.string(forKey: "appTheme"), !savedTheme.isEmpty {
+        if let savedTheme = sharedDefaults.string(forKey: "appTheme"), !savedTheme.isEmpty {
             self.appTheme = savedTheme
         }
     }
 
-    /// Handles incoming BunnyPad Universal Links, QR codes, or custom scheme URLs
+    func reloadDraftIfIdle() {
+        guard pendingIncomingNote == nil, currentScreen == .landing, text.isEmpty else { return }
+        loadExistingDraft()
+    }
+
     func handleIncomingURL(_ url: URL) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true) else {
             return
@@ -131,7 +146,8 @@ final class AppClipNoteModel: ObservableObject {
                 case "b64", "base64":
                     if let value = item.value,
                        let data = Data(base64Encoded: value),
-                       let decoded = String(data: data, encoding: .utf8) {
+                       let decoded = String(data: data, encoding: .utf8),
+                       !decoded.isEmpty {
                         incomingText = decoded
                     }
                 case "title", "name":
@@ -144,7 +160,6 @@ final class AppClipNoteModel: ObservableObject {
             }
         }
 
-        // Support path-based URL payload: /note/<encoded-content>
         if incomingText == nil && components.path.count > 1 {
             let path = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             if path.hasPrefix("note/") {
@@ -155,37 +170,101 @@ final class AppClipNoteModel: ObservableObject {
             }
         }
 
-        if let incomingText {
-            self.text = incomingText
-            self.title = incomingTitle ?? "Linked Note"
-            self.currentScreen = .editor
+        guard incomingText != nil || incomingTitle != nil else { return }
+        presentOrApplyIncomingNote(IncomingLinkedNote(title: incomingTitle, text: incomingText))
+    }
+
+    func handleImportedDocument(title importedTitle: String, text importedText: String) {
+        presentOrApplyIncomingNote(IncomingLinkedNote(title: importedTitle, text: importedText))
+    }
+
+    private func presentOrApplyIncomingNote(_ incoming: IncomingLinkedNote) {
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let storedDraft = readPreservedDraftFromStorage() {
+            applyLoadedDraft(storedDraft)
+        }
+
+        let hasExistingDraft = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if hasExistingDraft {
+            let isSameText = (incoming.text == nil || incoming.text == text)
+            let isSameTitle = (incoming.title == nil || incoming.title == title)
+            if isSameText && isSameTitle {
+                currentScreen = .editor
+                return
+            }
+            pendingIncomingNote = incoming
+            return
+        }
+
+        applyIncomingNoteWithoutPersisting(incoming)
+    }
+
+    private func applyIncomingNoteWithoutPersisting(_ incoming: IncomingLinkedNote) {
+        if let incomingText = incoming.text {
+            if text != incomingText {
+                suppressNextAutoPreserve = true
+                text = incomingText
+            }
+            title = incoming.title ?? "Linked Note"
+        } else if let incomingTitle = incoming.title {
+            title = incomingTitle
+        }
+        currentScreen = .editor
+    }
+
+    func discardPendingIncomingNote() {
+        pendingIncomingNote = nil
+    }
+
+    func appendPendingIncomingNote() {
+        guard let incoming = pendingIncomingNote else { return }
+        pendingIncomingNote = nil
+
+        if let incomingText = incoming.text, !incomingText.isEmpty {
+            let separator = text.hasSuffix("\n") ? "\n" : "\n\n"
+            suppressNextAutoPreserve = true
+            text += separator + incomingText
+        }
+        if let incomingTitle = incoming.title, !incomingTitle.isEmpty, title == "Quick Note" {
+            title = incomingTitle
+        }
+        currentScreen = .editor
+        preserveWork()
+    }
+
+    func replaceWithPendingIncomingNote() {
+        guard let incoming = pendingIncomingNote else { return }
+        pendingIncomingNote = nil
+        applyIncomingNoteWithoutPersisting(incoming)
+    }
+
+    func handleEditorTextChange() {
+        if suppressNextAutoPreserve {
+            suppressNextAutoPreserve = false
+            return
+        }
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             preserveWork()
-        } else if let incomingTitle {
-            self.title = incomingTitle
-            self.currentScreen = .editor
         }
     }
 
-    /// Preserves work in the shared App Group container
     func preserveWork() {
-        let suite = UserDefaults(suiteName: appGroupIdentifier) ?? UserDefaults.standard
-        suite.set(true, forKey: "appClipHasPreservedWork")
-        suite.set(text, forKey: "appClipPreservedNoteText")
-        suite.set(title, forKey: "appClipPreservedNoteTitle")
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+
         let now = Date.now
-        suite.set(now, forKey: "appClipPreservedNoteDate")
-        suite.synchronize()
+        let revisionID = UUID().uuidString
+        let draft = AppClipPreservedDraft(
+            revisionID: revisionID,
+            title: title,
+            text: text,
+            savedAt: now
+        )
 
-        // Also write to App Group shared container directory if available
-        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) {
-            let fileURL = containerURL.appendingPathComponent("AppClipPreservedNote.txt")
-            try? text.write(to: fileURL, atomically: true, encoding: .utf8)
-        }
-
+        writePreservedDraftToStorage(draft)
+        currentDraftRevisionID = revisionID
         lastSavedDate = now
     }
 
-    /// Saves note, updates preservation status, and navigates to the Note Saved screen
     func saveNote() {
         preserveWork()
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -217,17 +296,120 @@ final class AppClipNoteModel: ObservableObject {
     }
 
     private func loadExistingDraft() {
-        let suite = UserDefaults(suiteName: appGroupIdentifier) ?? UserDefaults.standard
-        if suite.bool(forKey: "appClipHasPreservedWork"),
-           let savedText = suite.string(forKey: "appClipPreservedNoteText"), !savedText.isEmpty {
-            self.text = savedText
-            self.title = suite.string(forKey: "appClipPreservedNoteTitle") ?? "Quick Note"
-            self.lastSavedDate = suite.object(forKey: "appClipPreservedNoteDate") as? Date
+        guard let draft = readPreservedDraftFromStorage() else { return }
+        applyLoadedDraft(draft)
+    }
+
+    private func applyLoadedDraft(_ draft: AppClipPreservedDraft) {
+        if text != draft.text {
+            suppressNextAutoPreserve = true
+            text = draft.text
+        }
+        title = draft.title
+        lastSavedDate = draft.savedAt
+        currentDraftRevisionID = draft.revisionID
+    }
+
+    private func writePreservedDraftToStorage(_ draft: AppClipPreservedDraft) {
+        let suite = sharedDefaults
+        let persistDefaults = {
+            suite.set(draft.revisionID, forKey: "appClipPreservedNoteRevision")
+            suite.set(draft.text, forKey: "appClipPreservedNoteText")
+            suite.set(draft.title, forKey: "appClipPreservedNoteTitle")
+            suite.set(draft.savedAt, forKey: "appClipPreservedNoteDate")
+            suite.set(true, forKey: "appClipHasPreservedWork")
+        }
+
+        if let containerURL = sharedContainerURL {
+            let jsonURL = containerURL.appendingPathComponent(draftJSONFilename)
+            let companionURL = containerURL.appendingPathComponent(companionTextFilename)
+            let coordinator = NSFileCoordinator(filePresenter: nil)
+            var coordinatorError: NSError?
+            coordinator.coordinate(writingItemAt: jsonURL, options: .forReplacing, error: &coordinatorError) { coordinatedURL in
+                if let encoded = try? JSONEncoder().encode(draft) {
+                    try? encoded.write(to: coordinatedURL, options: .atomic)
+                }
+                try? draft.text.write(to: companionURL, atomically: true, encoding: .utf8)
+                persistDefaults()
+            }
+            if coordinatorError != nil {
+                if let encoded = try? JSONEncoder().encode(draft) {
+                    try? encoded.write(to: jsonURL, options: .atomic)
+                }
+                try? draft.text.write(to: companionURL, atomically: true, encoding: .utf8)
+                persistDefaults()
+            }
+        } else {
+            persistDefaults()
         }
     }
-}
 
-// MARK: - Reusable Visual Elements
+    private func readPreservedDraftFromStorage() -> AppClipPreservedDraft? {
+        let suite = sharedDefaults
+
+        let readFallbackFromDefaultsAndCompanion: (URL?) -> AppClipPreservedDraft? = { containerURL in
+            if suite.bool(forKey: "appClipHasPreservedWork"),
+               let savedText = suite.string(forKey: "appClipPreservedNoteText"),
+               !savedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let savedTitle = suite.string(forKey: "appClipPreservedNoteTitle") ?? "Quick Note"
+                let savedDate = suite.object(forKey: "appClipPreservedNoteDate") as? Date ?? Date.now
+                let revision = suite.string(forKey: "appClipPreservedNoteRevision")
+                    ?? "legacy-defaults-\(Int(savedDate.timeIntervalSince1970))-\(savedText.utf8.count)"
+                return AppClipPreservedDraft(
+                    revisionID: revision,
+                    title: savedTitle,
+                    text: savedText,
+                    savedAt: savedDate
+                )
+            }
+
+            if let containerURL {
+                let companionURL = containerURL.appendingPathComponent(self.companionTextFilename)
+                if let fileText = try? String(contentsOf: companionURL, encoding: .utf8),
+                   !fileText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let modDate = (try? companionURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.now
+                    let savedTitle = suite.string(forKey: "appClipPreservedNoteTitle") ?? "Quick Note"
+                    let revision = suite.string(forKey: "appClipPreservedNoteRevision")
+                        ?? "legacy-txt-\(Int(modDate.timeIntervalSince1970))-\(fileText.utf8.count)"
+                    return AppClipPreservedDraft(
+                        revisionID: revision,
+                        title: savedTitle,
+                        text: fileText,
+                        savedAt: modDate
+                    )
+                }
+            }
+            return nil
+        }
+
+        guard let containerURL = sharedContainerURL else {
+            return readFallbackFromDefaultsAndCompanion(nil)
+        }
+
+        let jsonURL = containerURL.appendingPathComponent(draftJSONFilename)
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        var coordinatorError: NSError?
+        var loadedDraft: AppClipPreservedDraft?
+        coordinator.coordinate(readingItemAt: jsonURL, options: [], error: &coordinatorError) { coordinatedURL in
+            if let data = try? Data(contentsOf: coordinatedURL),
+               let decoded = try? JSONDecoder().decode(AppClipPreservedDraft.self, from: data),
+               !decoded.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                loadedDraft = decoded
+            } else {
+                loadedDraft = readFallbackFromDefaultsAndCompanion(containerURL)
+            }
+        }
+        if coordinatorError != nil {
+            if let data = try? Data(contentsOf: jsonURL),
+               let decoded = try? JSONDecoder().decode(AppClipPreservedDraft.self, from: data),
+               !decoded.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return decoded
+            }
+            return readFallbackFromDefaultsAndCompanion(containerURL)
+        }
+        return loadedDraft
+    }
+}
 
 struct BunnyAppIconView: View {
     var size: CGFloat = 88
@@ -238,7 +420,6 @@ struct BunnyAppIconView: View {
     var body: some View {
         ZStack {
             if isInstallIcon {
-                // Official Install BunnyPad Icon (with download arrow badge)
                 LinearGradient(
                     colors: [
                         Color(red: 1.0, green: 0.64, blue: 0.84),
@@ -253,13 +434,11 @@ struct BunnyAppIconView: View {
                     .scaledToFit()
                     .padding(size * 0.12)
             } else if isSkeuomorphic {
-                // Legacy / Skeuomorphic BunnyPad logo
                 Image("BunnyPadLegacyLogo")
                     .resizable()
                     .renderingMode(.original)
                     .scaledToFit()
             } else {
-                // Official Modern BunnyPad Logo (clean without download arrow)
                 LinearGradient(
                     colors: [
                         Color(red: 1.0, green: 0.64, blue: 0.84),
@@ -296,8 +475,6 @@ struct AppClipBadge: View {
     }
 }
 
-// MARK: - Main Content View
-
 struct ContentView: View {
     @ObservedObject var model: AppClipNoteModel
     @Environment(\.dismiss) private var dismiss
@@ -305,7 +482,6 @@ struct ContentView: View {
     @FocusState private var isEditorFocused: Bool
     @State private var showFileImporter = false
 
-    // Theme Background: Iridescent pastel wash matching mockup and BunnyPad styling
     private var backgroundView: some View {
         Group {
             if model.isSkeuomorphic {
@@ -341,14 +517,12 @@ struct ContentView: View {
             backgroundView
 
             VStack(spacing: 0) {
-                // Drag handle indicator
                 Capsule()
                     .fill(Color.black.opacity(0.18))
                     .frame(width: 36, height: 5)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
 
-                // Screen Views with smooth transition
                 Group {
                     switch model.currentScreen {
                     case .landing:
@@ -368,7 +542,35 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 model.refreshTheme()
+                model.reloadDraftIfIdle()
             }
+        }
+        .alert(
+            "Replace Current Draft?",
+            isPresented: Binding(
+                get: { model.pendingIncomingNote != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        model.discardPendingIncomingNote()
+                    }
+                }
+            )
+        ) {
+            Button("Keep Current Draft", role: .cancel) {
+                model.discardPendingIncomingNote()
+            }
+            Button("Append to Current Draft") {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                    model.appendPendingIncomingNote()
+                }
+            }
+            Button("Replace Draft", role: .destructive) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                    model.replaceWithPendingIncomingNote()
+                }
+            }
+        } message: {
+            Text("You already have a draft in BunnyPad Mini. Choose whether to keep it, append the incoming note, or open the incoming note in its place.")
         }
         .fileImporter(
             isPresented: $showFileImporter,
@@ -377,17 +579,13 @@ struct ContentView: View {
         ) { result in
             handleFileImport(result)
         }
-        // Native StoreKit App Clip overlay
         .appStoreOverlay(isPresented: $model.showAppStoreOverlay) {
             SKOverlay.AppClipConfiguration(position: .bottom)
         }
     }
 
-    // MARK: - 1. Landing View (Screen 1)
-
     private var landingView: some View {
         VStack(spacing: 20) {
-            // Header Bar
             HStack {
                 HStack(spacing: 5) {
                     Image(systemName: "applelogo")
@@ -414,7 +612,6 @@ struct ContentView: View {
 
             Spacer().frame(height: 4)
 
-            // Center App Icon & Title (Uses official BunnyPad logo)
             VStack(spacing: 12) {
                 BunnyAppIconView(
                     size: 88,
@@ -432,9 +629,7 @@ struct ContentView: View {
                     .foregroundStyle(Color.black.opacity(0.55))
             }
 
-            // Choice Cards (New Note / Open Note)
             HStack(spacing: 14) {
-                // New Note Card
                 Button {
                     model.selectedLandingOption = .newNote
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
@@ -470,7 +665,6 @@ struct ContentView: View {
                     .shadow(color: Color.black.opacity(0.05), radius: 8, y: 3)
                 }
 
-                // Open Note Card
                 Button {
                     model.selectedLandingOption = .openNote
                     showFileImporter = true
@@ -505,7 +699,6 @@ struct ContentView: View {
                 }
             }
 
-            // Signature Gradient "Open" Button
             Button {
                 if model.selectedLandingOption == .openNote {
                     showFileImporter = true
@@ -527,7 +720,6 @@ struct ContentView: View {
 
             Spacer()
 
-            // Bottom Full App Recommendation Card (Uses InstallBunnyPadIcon with download arrow)
             HStack(spacing: 12) {
                 BunnyAppIconView(
                     size: 46,
@@ -566,11 +758,8 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 2. Editor View (Screen 2)
-
     private var editorView: some View {
         VStack(spacing: 16) {
-            // Header Bar
             HStack(spacing: 8) {
                 BunnyAppIconView(
                     size: 32,
@@ -601,13 +790,11 @@ struct ContentView: View {
                 .accessibilityLabel("Close")
             }
 
-            // Note Editor Card
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(model.isSkeuomorphic ? Color(red: 0.99, green: 0.97, blue: 0.89) : Color.white)
                     .shadow(color: Color.black.opacity(0.06), radius: 10, y: 4)
 
-                // Placeholder Prompt
                 if model.text.isEmpty {
                     Text("A quick note in BunnyPad...")
                         .font(.system(size: model.fontSize, weight: .regular))
@@ -617,7 +804,6 @@ struct ContentView: View {
                         .allowsHitTesting(false)
                 }
 
-                // Text Editor
                 TextEditor(text: $model.text)
                     .focused($isEditorFocused)
                     .font(.system(size: model.fontSize, weight: .regular, design: .default))
@@ -627,14 +813,12 @@ struct ContentView: View {
                     .padding(.vertical, 8)
                     .tint(BunnyTheme.gold)
                     .onChange(of: model.text) { _, _ in
-                        model.preserveWork()
+                        model.handleEditorTextChange()
                     }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Formatting & Quick Action Bar
             HStack(spacing: 12) {
-                // Typography Button (Aa)
                 Button {
                     model.cycleFontSize()
                 } label: {
@@ -648,7 +832,6 @@ struct ContentView: View {
                 }
                 .accessibilityLabel("Change Font Size")
 
-                // Bullet List Button
                 Button {
                     model.insertBullet()
                 } label: {
@@ -662,7 +845,6 @@ struct ContentView: View {
                 }
                 .accessibilityLabel("Insert Bullet Point")
 
-                // Share Button
                 ShareLink(item: model.text.isEmpty ? "A quick note from BunnyPad Mini" : model.text, subject: Text(model.title)) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 16, weight: .semibold))
@@ -675,7 +857,6 @@ struct ContentView: View {
                 .accessibilityLabel("Share Note")
             }
 
-            // Save Note Button
             Button {
                 isEditorFocused = false
                 model.saveNote()
@@ -700,11 +881,8 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 3. Saved View (Screen 3)
-
     private var savedView: some View {
         VStack(spacing: 24) {
-            // Header Bar
             HStack(spacing: 8) {
                 BunnyAppIconView(
                     size: 32,
@@ -737,7 +915,6 @@ struct ContentView: View {
 
             Spacer().frame(height: 10)
 
-            // Centered Hero Checkmark & Confirmation Text
             VStack(spacing: 14) {
                 ZStack {
                     BunnyTheme.barGradient(for: model.appTheme)
@@ -760,7 +937,6 @@ struct ContentView: View {
 
             Spacer().frame(height: 8)
 
-            // "Get BunnyPad" Recommendation Card (Triggers SKOverlay, uses Install icon)
             Button {
                 model.showAppStoreOverlay = true
             } label: {
@@ -800,7 +976,6 @@ struct ContentView: View {
 
             Spacer()
 
-            // "Continue in BunnyPad Mini" Button
             Button {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                     model.currentScreen = .editor
@@ -821,8 +996,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - File Import Handling
-
     private func handleFileImport(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
@@ -830,12 +1003,10 @@ struct ContentView: View {
             if selectedURL.startAccessingSecurityScopedResource() {
                 defer { selectedURL.stopAccessingSecurityScopedResource() }
                 if let content = try? String(contentsOf: selectedURL, encoding: .utf8) {
-                    model.text = content
-                    model.title = selectedURL.deletingPathExtension().lastPathComponent
+                    let importedTitle = selectedURL.deletingPathExtension().lastPathComponent
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                        model.currentScreen = .editor
+                        model.handleImportedDocument(title: importedTitle, text: content)
                     }
-                    model.preserveWork()
                 }
             }
         case .failure(let error):
