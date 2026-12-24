@@ -3,10 +3,28 @@ import Combine
 import UniformTypeIdentifiers
 
 struct TextSnapshot: Sendable {
-    var text: String
-    var encoding: String.Encoding = .utf8
-    var hasBOM = false
-    var lineEnding = "\n"
+    var text: String {
+        didSet {
+            characterCount = text.count
+        }
+    }
+    var encoding: String.Encoding
+    var hasBOM: Bool
+    var lineEnding: String
+    private(set) var characterCount: Int
+
+    nonisolated init(
+        text: String,
+        encoding: String.Encoding = .utf8,
+        hasBOM: Bool = false,
+        lineEnding: String = "\n"
+    ) {
+        self.text = text
+        self.encoding = encoding
+        self.hasBOM = hasBOM
+        self.lineEnding = lineEnding
+        self.characterCount = text.count
+    }
 
     nonisolated static func decode(_ data: Data) throws -> TextSnapshot {
         guard data.count <= 16 * 1024 * 1024 else { throw TextFileError.tooLarge }
@@ -103,7 +121,12 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
     static let readableContentTypes = TextFileTypes.readableContentTypes
     static var writableContentTypes: [UTType] { TextFileTypes.writableContentTypes }
 
-    @Published var content = TextSnapshot(text: "")
+    @Published var content = TextSnapshot(text: "") {
+        didSet {
+            contentRevision &+= 1
+        }
+    }
+    private(set) var contentRevision: UInt64 = 0
     var suggestedFilename = "BunnyPad Note.txt"
     var durableDraftID: String?
     var lastSavedText: String = ""
@@ -151,16 +174,20 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
 
     func replace(with newContent: TextSnapshot, undoManager: UndoManager?) {
         let previous = content
-        if previous.encoding != newContent.encoding ||
-            previous.hasBOM != newContent.hasBOM ||
-            previous.lineEnding != newContent.lineEnding {
-            undoManager?.registerUndo(withTarget: self) { document in
-                document.replace(with: previous, undoManager: undoManager)
-            }
-        } else if previous.text != newContent.text {
-            let (location, deletedText, insertedText) = NoteDocument.computeEdit(oldText: previous.text, newText: newContent.text)
-            undoManager?.registerUndo(withTarget: self) { document in
-                document.applyEdit(location: location, deletedText: insertedText, insertedText: deletedText, undoManager: undoManager)
+        if let undoManager {
+            if previous.encoding != newContent.encoding ||
+                previous.hasBOM != newContent.hasBOM ||
+                previous.lineEnding != newContent.lineEnding {
+                undoManager.registerUndo(withTarget: self) { document in
+                    document.replace(with: previous, undoManager: undoManager)
+                }
+            } else {
+                let (location, deletedText, insertedText) = NoteDocument.computeEdit(oldText: previous.text, newText: newContent.text)
+                if !deletedText.isEmpty || !insertedText.isEmpty {
+                    undoManager.registerUndo(withTarget: self) { document in
+                        document.applyEdit(location: location, deletedText: insertedText, insertedText: deletedText, undoManager: undoManager)
+                    }
+                }
             }
         }
         content = newContent
@@ -171,10 +198,12 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
         var newStart = newText.startIndex
         let oldEnd = oldText.endIndex
         let newEnd = newText.endIndex
+        var location = 0
 
         while oldStart < oldEnd && newStart < newEnd && oldText[oldStart] == newText[newStart] {
             oldText.formIndex(after: &oldStart)
             newText.formIndex(after: &newStart)
+            location += 1
         }
 
         var oldBack = oldEnd
@@ -190,7 +219,6 @@ final class NoteDocument: ReferenceFileDocument, ObservableObject {
             newBack = prevNew
         }
 
-        let location = oldText.distance(from: oldText.startIndex, to: oldStart)
         let deletedText = String(oldText[oldStart..<oldBack])
         let insertedText = String(newText[newStart..<newBack])
 

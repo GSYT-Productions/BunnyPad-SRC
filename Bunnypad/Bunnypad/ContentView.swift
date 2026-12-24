@@ -6,7 +6,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
+    #if os(macOS)
+    let document: NoteDocument
+    #else
     @ObservedObject var document: NoteDocument
+    #endif
     var documentURL: URL? = nil
     var onBack: (() -> Void)? = nil
     var onNewQuickNote: (() -> Void)? = nil
@@ -86,13 +90,13 @@ struct ContentView: View {
                 }
 
                 if showStatusBar {
-                    EditorStatusBar(session: session, content: document.content, theme: appTheme, isHandwritingMode: isHandwritingMode)
+                    EditorStatusBar(session: session, document: document, theme: appTheme, isHandwritingMode: isHandwritingMode)
                 }
             }
         }
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 340)
-        .background(WindowConfigurator(opacity: windowOpacity))
+        .background(WindowConfigurator(opacity: windowOpacity, theme: appTheme))
         .ignoresSafeArea()
         #endif
         .preferredColorScheme(appTheme == "light" || appTheme == "skeuomorphic" ? .light : .dark)
@@ -294,38 +298,84 @@ Enjoy writing with BunnyPad!
 #if os(macOS)
 private struct WindowConfigurator: NSViewRepresentable {
     let opacity: Double
+    let theme: String
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
-            configureWindow(for: view)
+            configureWindow(for: view, coordinator: context.coordinator)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            configureWindow(for: nsView)
+        if nsView.window != nil {
+            configureWindow(for: nsView, coordinator: context.coordinator)
+        } else {
+            DispatchQueue.main.async {
+                configureWindow(for: nsView, coordinator: context.coordinator)
+            }
         }
     }
 
-    private func configureWindow(for view: NSView) {
+    private func configureWindow(for view: NSView, coordinator: Coordinator) {
         guard let window = view.window else { return }
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.styleMask.insert(.fullSizeContentView)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.alphaValue = CGFloat(opacity)
+        let windowID = ObjectIdentifier(window)
+        let needsInitialSetup = coordinator.configuredWindowID != windowID
+        let needsOpacityUpdate = coordinator.appliedOpacity != opacity
+        let needsThemeUpdate = coordinator.appliedTheme != theme
+
+        guard needsInitialSetup || needsOpacityUpdate || needsThemeUpdate else { return }
+
+        if needsInitialSetup {
+            if !window.titlebarAppearsTransparent {
+                window.titlebarAppearsTransparent = true
+            }
+            if window.titleVisibility != .hidden {
+                window.titleVisibility = .hidden
+            }
+            if !window.styleMask.contains(.fullSizeContentView) {
+                window.styleMask.insert(.fullSizeContentView)
+            }
+            if !window.isOpaque {
+                window.isOpaque = true
+            }
+            coordinator.configuredWindowID = windowID
+        }
+
+        if needsInitialSetup || needsThemeUpdate {
+            window.backgroundColor = BunnyTheme.nsWindowBackgroundColor(for: theme)
+            coordinator.appliedTheme = theme
+        }
+
+        if needsInitialSetup || needsOpacityUpdate {
+            let clampedOpacity = CGFloat(min(max(opacity, 0.2), 1.0))
+            if abs(window.alphaValue - clampedOpacity) > 0.001 {
+                window.alphaValue = clampedOpacity
+            }
+            coordinator.appliedOpacity = opacity
+        }
+    }
+
+    final class Coordinator {
+        var configuredWindowID: ObjectIdentifier?
+        var appliedOpacity: Double?
+        var appliedTheme: String?
     }
 }
 #endif
 
 private struct EditorStatusBar: View {
     let session: EditorSession
-    let content: TextSnapshot
+    @ObservedObject var document: NoteDocument
     var theme: String = "gradient"
     var isHandwritingMode: Bool = false
+
+    private var content: TextSnapshot {
+        document.content
+    }
 
     var body: some View {
         if isHandwritingMode {
@@ -382,7 +432,7 @@ private struct EditorStatusBar: View {
         HStack {
             Text("Ln \(session.line), Col \(session.column)")
             Spacer()
-            Text("\(content.text.count) characters")
+            Text("\(content.characterCount) characters")
             Divider().frame(height: 12)
             Text(content.encoding == .utf8 ? "UTF-8" : content.encoding == .isoLatin1 ? "Latin-1" : "UTF-16")
             Text(content.lineEnding == "\r\n" ? "CRLF" : content.lineEnding == "\r" ? "CR" : "LF")
@@ -415,7 +465,7 @@ private struct EditorStatusBar: View {
         HStack {
             Text("Ln \(session.line), Col \(session.column)")
             Spacer()
-            Text("\(content.text.count) characters")
+            Text("\(content.characterCount) characters")
             Divider().frame(height: 12)
             Text(content.encoding == .utf8 ? "UTF-8" : content.encoding == .isoLatin1 ? "Latin-1" : "UTF-16")
             Text(content.lineEnding == "\r\n" ? "CRLF" : content.lineEnding == "\r" ? "CR" : "LF")
@@ -486,10 +536,12 @@ struct SettingsView: View {
     @AppStorage("pencilOnlyDrawing") private var pencilOnlyDrawing = false
     @AppStorage("autoTranscribeHandwriting") private var autoTranscribeHandwriting = false
     #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("windowOpacity") private var windowOpacity = 0.95
     @AppStorage("showMenuBarItem") private var showMenuBarItem = true
     @AppStorage("menuBarLoginStatus") private var menuBarLoginStatus = ""
     @AppStorage("touchMacModeEnabled") private var touchMacModeEnabled = true
+    @AppStorage("autoCheckForDMGUpdates") private var autoCheckForDMGUpdates = true
     @State private var osxTab: OSXPreferencesTab = .general
     @State private var legacyEntranceTriggered: Bool = false
     @State private var isFontMenuOpen: Bool = false
@@ -929,6 +981,56 @@ struct SettingsView: View {
                             .fill(appTheme == "skeuomorphic" ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85)) : AnyShapeStyle(Color.black.opacity(0.35)))
                             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
                     )
+
+                    #if os(macOS)
+                    if MacUpdateManager.shared.isDMGDistribution {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .foregroundStyle(BunnyTheme.gold)
+                                Text("SOFTWARE UPDATES")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(BunnyTheme.gold)
+                            }
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Installed: \(MacUpdateManager.shared.currentVersionDisplay)")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.white)
+                                Text("Channel: \(MacUpdateManager.shared.distributionChannel.displayName)")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.75))
+                                if let lastChecked = MacUpdateManager.shared.lastCheckedDate {
+                                    Text("Last checked \(lastChecked.formatted(date: .abbreviated, time: .shortened))")
+                                        .font(.caption2)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                }
+                            }
+
+                            Toggle("Automatically check for updates", isOn: $autoCheckForDMGUpdates)
+                                .tint(BunnyTheme.gold)
+
+                            Button {
+                                openWindow(id: "updater")
+                                MacUpdateManager.shared.checkForUpdates(userInitiated: true)
+                            } label: {
+                                Label("Check for Updates…", systemImage: "arrow.down.circle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 7)
+                                    .background(BunnyTheme.gold, in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(appTheme == "skeuomorphic" ? AnyShapeStyle(Color(red: 0.22, green: 0.14, blue: 0.08).opacity(0.85)) : AnyShapeStyle(Color.black.opacity(0.35)))
+                                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(appTheme == "skeuomorphic" ? Color(red: 0.85, green: 0.72, blue: 0.45).opacity(0.5) : .white.opacity(0.25), lineWidth: 1))
+                        )
+                    }
+                    #endif
                 }
                 .foregroundStyle(.white)
                 .padding(20)
@@ -1055,6 +1157,34 @@ struct SettingsView: View {
                             OSXAquaButton(title: "Login Items Settings…") {
                                 MenuBarLoginItem.openSettings()
                             }
+                        }
+                        .padding(.leading, 24)
+                    }
+                }
+            }
+
+            if MacUpdateManager.shared.isDMGDistribution {
+                OSXGroupBox(title: "Software Updates") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        OSXAquaCheckbox(title: "Automatically check for updates", isOn: $autoCheckForDMGUpdates)
+
+                        Text("Installed: \(MacUpdateManager.shared.currentVersionDisplay) • \(MacUpdateManager.shared.distributionChannel.displayName)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color(red: 0.35, green: 0.35, blue: 0.38))
+                            .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+                            .padding(.leading, 24)
+
+                        if let lastChecked = MacUpdateManager.shared.lastCheckedDate {
+                            Text("Last checked: \(lastChecked.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Color(red: 0.42, green: 0.42, blue: 0.46))
+                                .shadow(color: Color.white.opacity(0.8), radius: 0, x: 0, y: 1)
+                                .padding(.leading, 24)
+                        }
+
+                        OSXAquaButton(title: "Check for Updates…") {
+                            openWindow(id: "updater")
+                            MacUpdateManager.shared.checkForUpdates(userInitiated: true)
                         }
                         .padding(.leading, 24)
                     }

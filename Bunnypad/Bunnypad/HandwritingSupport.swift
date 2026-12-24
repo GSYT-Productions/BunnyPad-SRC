@@ -283,9 +283,10 @@ final class MacTouchCanvasView: NSView {
     private(set) var currentDrawing: PKDrawing = PKDrawing()
 
     struct DrawnStroke {
-        var points: [NSPoint]
+        var path: NSBezierPath
+        var bounds: NSRect
         var color: NSColor
-        var width: CGFloat
+        var isSingleDot: Bool
     }
 
     private var strokes: [DrawnStroke] = []
@@ -308,8 +309,8 @@ final class MacTouchCanvasView: NSView {
         wantsLayer = true
         layer?.backgroundColor = NSColor.clear.cgColor
 
-        allowedTouchTypes = [.direct, .indirect]
-        wantsRestingTouches = true
+        allowedTouchTypes = [.direct]
+        wantsRestingTouches = false
     }
 
     func loadDrawing(_ drawing: PKDrawing) {
@@ -323,8 +324,14 @@ final class MacTouchCanvasView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
-        for stroke in strokes {
-            drawPoints(stroke.points, color: stroke.color, width: stroke.width)
+        for stroke in strokes where stroke.bounds.intersects(dirtyRect) {
+            if stroke.isSingleDot {
+                stroke.color.setFill()
+                stroke.path.fill()
+            } else {
+                stroke.color.setStroke()
+                stroke.path.stroke()
+            }
         }
 
         if !activeDirectStrokePoints.isEmpty {
@@ -333,6 +340,38 @@ final class MacTouchCanvasView: NSView {
         if !activeMouseStrokePoints.isEmpty {
             drawPoints(activeMouseStrokePoints, color: .white, width: 3.5)
         }
+    }
+
+    private func dirtyRect(for segmentStart: NSPoint, to segmentEnd: NSPoint, width: CGFloat) -> NSRect {
+        let padding = width + 4
+        let minX = min(segmentStart.x, segmentEnd.x) - padding
+        let minY = min(segmentStart.y, segmentEnd.y) - padding
+        let maxX = max(segmentStart.x, segmentEnd.x) + padding
+        let maxY = max(segmentStart.y, segmentEnd.y) + padding
+        return NSRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    private func makeStroke(points: [NSPoint], color: NSColor, width: CGFloat) -> DrawnStroke {
+        if points.count <= 1, let single = points.first {
+            let dotRect = NSRect(x: single.x - width / 2, y: single.y - width / 2, width: width, height: width)
+            return DrawnStroke(
+                path: NSBezierPath(ovalIn: dotRect),
+                bounds: dotRect.insetBy(dx: -2, dy: -2),
+                color: color,
+                isSingleDot: true
+            )
+        }
+
+        let path = NSBezierPath()
+        path.lineWidth = width
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        path.move(to: points[0])
+        for pt in points.dropFirst() {
+            path.line(to: pt)
+        }
+        let bounds = path.bounds.insetBy(dx: -(width + 2), dy: -(width + 2))
+        return DrawnStroke(path: path, bounds: bounds, color: color, isSingleDot: false)
     }
 
     private func drawPoints(_ points: [NSPoint], color: NSColor, width: CGFloat) {
@@ -370,7 +409,7 @@ final class MacTouchCanvasView: NSView {
 
         let pt = touch.location(in: self)
         activeDirectStrokePoints = [pt]
-        needsDisplay = true
+        setNeedsDisplay(dirtyRect(for: pt, to: pt, width: 3.5))
     }
 
     override func touchesMoved(with event: NSEvent) {
@@ -385,8 +424,9 @@ final class MacTouchCanvasView: NSView {
         }
 
         let pt = touch.location(in: self)
+        let prev = activeDirectStrokePoints.last ?? pt
         activeDirectStrokePoints.append(pt)
-        needsDisplay = true
+        setNeedsDisplay(dirtyRect(for: prev, to: pt, width: 3.5))
     }
 
     override func touchesEnded(with event: NSEvent) {
@@ -407,13 +447,14 @@ final class MacTouchCanvasView: NSView {
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         activeMouseStrokePoints = [pt]
-        needsDisplay = true
+        setNeedsDisplay(dirtyRect(for: pt, to: pt, width: 3.5))
     }
 
     override func mouseDragged(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
+        let prev = activeMouseStrokePoints.last ?? pt
         activeMouseStrokePoints.append(pt)
-        needsDisplay = true
+        setNeedsDisplay(dirtyRect(for: prev, to: pt, width: 3.5))
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -426,7 +467,7 @@ final class MacTouchCanvasView: NSView {
 
     private func finishStroke(points: [NSPoint]) {
         guard !points.isEmpty else { return }
-        strokes.append(DrawnStroke(points: points, color: .white, width: 3.5))
+        strokes.append(makeStroke(points: points, color: .white, width: 3.5))
 
         var pkStrokePoints: [PKStrokePoint] = []
         for (i, pt) in points.enumerated() {
@@ -603,24 +644,23 @@ struct HandwritingPadView: View {
 
             ZStack {
                 BunnyTheme.backgroundGradient(for: theme)
-                GeometryReader { _ in
-                    Canvas { context, size in
-                        let lineHeight: CGFloat = 32.0
-                        var y: CGFloat = 40.0
-                        while y < size.height {
-                            var path = Path()
-                            path.move(to: CGPoint(x: 20, y: y))
-                            path.addLine(to: CGPoint(x: size.width - 20, y: y))
-                            context.stroke(
-                                path,
-                                with: .color(Color.white.opacity(0.08)),
-                                lineWidth: 1.0
-                            )
-                            y += lineHeight
-                        }
+                Canvas { context, size in
+                    let lineHeight: CGFloat = 32.0
+                    var path = Path()
+                    var y: CGFloat = 40.0
+                    while y < size.height {
+                        path.move(to: CGPoint(x: 20, y: y))
+                        path.addLine(to: CGPoint(x: size.width - 20, y: y))
+                        y += lineHeight
                     }
+                    context.stroke(
+                        path,
+                        with: .color(Color.white.opacity(0.08)),
+                        lineWidth: 1.0
+                    )
                 }
             }
+            .drawingGroup()
         }
     }
 

@@ -115,6 +115,19 @@ enum BunnyTheme {
             return .white
         }
     }
+
+    static func nsWindowBackgroundColor(for theme: String) -> NSColor {
+        switch theme {
+        case "dark":
+            return NSColor(red: 0.10, green: 0.10, blue: 0.14, alpha: 1)
+        case "light":
+            return NSColor(red: 0.94, green: 0.94, blue: 0.97, alpha: 1)
+        case "skeuomorphic":
+            return NSColor(red: 0.99, green: 0.97, blue: 0.89, alpha: 1)
+        default:
+            return NSColor(red: 0.10, green: 0.38, blue: 0.68, alpha: 1)
+        }
+    }
     #endif
 
     static let editorGradient = backgroundGradient(for: "gradient")
@@ -122,55 +135,60 @@ enum BunnyTheme {
 
 struct SkeuomorphicPaperBackground: View {
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-
-                Canvas { context, size in
-                    let lineSpacing: CGFloat = 28.0
-                    var y: CGFloat = 40.0
-                    while y < size.height {
-                        var path = Path()
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: size.width, y: y))
-                        context.stroke(path, with: .color(Color(red: 0.35, green: 0.52, blue: 0.80).opacity(0.18)), lineWidth: 1)
-                        y += lineSpacing
-                    }
-
-                    var marginPath = Path()
-                    marginPath.move(to: CGPoint(x: 44, y: 0))
-                    marginPath.addLine(to: CGPoint(x: 44, y: size.height))
-                    context.stroke(marginPath, with: .color(Color(red: 0.88, green: 0.32, blue: 0.32).opacity(0.35)), lineWidth: 1.5)
+        ZStack(alignment: .top) {
+            Canvas { context, size in
+                let lineSpacing: CGFloat = 28.0
+                var linesPath = Path()
+                var y: CGFloat = 40.0
+                while y < size.height {
+                    linesPath.move(to: CGPoint(x: 0, y: y))
+                    linesPath.addLine(to: CGPoint(x: size.width, y: y))
+                    y += lineSpacing
                 }
+                context.stroke(linesPath, with: .color(Color(red: 0.35, green: 0.52, blue: 0.80).opacity(0.18)), lineWidth: 1)
 
-                VStack(spacing: 0) {
-                    ZStack(alignment: .bottom) {
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.36, green: 0.20, blue: 0.10),
-                                Color(red: 0.24, green: 0.13, blue: 0.06)
-                            ],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                        .frame(height: 24)
+                var marginPath = Path()
+                marginPath.move(to: CGPoint(x: 44, y: 0))
+                marginPath.addLine(to: CGPoint(x: 44, y: size.height))
+                context.stroke(marginPath, with: .color(Color(red: 0.88, green: 0.32, blue: 0.32).opacity(0.35)), lineWidth: 1.5)
+            }
 
-                        HStack(spacing: 6) {
-                            ForEach(0..<max(1, Int(geo.size.width / 10)), id: \.self) { _ in
-                                Rectangle()
-                                    .fill(Color(red: 0.90, green: 0.80, blue: 0.50).opacity(0.85))
-                                    .frame(width: 4, height: 1.5)
-                            }
-                        }
-                        .padding(.bottom, 3)
-                    }
-
+            VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
                     LinearGradient(
-                        colors: [Color.black.opacity(0.3), Color.clear],
+                        colors: [
+                            Color(red: 0.36, green: 0.20, blue: 0.10),
+                            Color(red: 0.24, green: 0.13, blue: 0.06)
+                        ],
                         startPoint: .top, endPoint: .bottom
                     )
-                    .frame(height: 5)
+                    .frame(height: 24)
+
+                    Canvas { context, size in
+                        var stitchPath = Path()
+                        let dashWidth: CGFloat = 4
+                        let dashHeight: CGFloat = 1.5
+                        let step: CGFloat = 10
+                        let y = size.height - dashHeight
+                        var x: CGFloat = 3
+                        while x < size.width {
+                            stitchPath.addRect(CGRect(x: x, y: y, width: dashWidth, height: dashHeight))
+                            x += step
+                        }
+                        context.fill(stitchPath, with: .color(Color(red: 0.90, green: 0.80, blue: 0.50).opacity(0.85)))
+                    }
+                    .frame(height: 4.5)
+                    .padding(.bottom, 3)
                 }
+
+                LinearGradient(
+                    colors: [Color.black.opacity(0.3), Color.clear],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 5)
             }
         }
+        .drawingGroup()
         .allowsHitTesting(false)
     }
 }
@@ -322,9 +340,9 @@ struct BunnyToolbar: View {
                 separator
 
                 tool("Undo", icon: "arrow.uturn.backward") { undoManager?.undo() }
-                    .disabled(undoManager?.canUndo != true)
+                    .disabled(!session.canUndo)
                 tool("Redo", icon: "arrow.uturn.forward") { undoManager?.redo() }
-                    .disabled(undoManager?.canRedo != true)
+                    .disabled(!session.canRedo)
                 separator
 
                 tool("Find", icon: "magnifyingglass") { session.find(replacing: false) }

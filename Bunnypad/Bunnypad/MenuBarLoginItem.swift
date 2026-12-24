@@ -44,7 +44,9 @@ enum MenuBarLoginItem {
         @unknown default:
             message = "Check BunnyPad’s launch-at-login status in System Settings."
         }
-        UserDefaults.standard.set(message, forKey: "menuBarLoginStatus")
+        if UserDefaults.standard.string(forKey: "menuBarLoginStatus") != message {
+            UserDefaults.standard.set(message, forKey: "menuBarLoginStatus")
+        }
     }
 
     static func openSettings() {

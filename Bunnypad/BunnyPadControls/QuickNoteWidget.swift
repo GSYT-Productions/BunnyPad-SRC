@@ -95,8 +95,8 @@ struct QuickNoteProvider: TimelineProvider {
         let now = Date()
         let (theme, files) = WidgetDataLoader.load()
         let entry = QuickNoteEntry(date: now, theme: theme, recentFiles: files)
-        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now.addingTimeInterval(1800)
-        let timeline = Timeline(entries: [entry], policy: .after(nextRefresh))
+        // Main app triggers WidgetCenter.shared.reloadTimelines(ofKind:) on theme or recent-file changes.
+        let timeline = Timeline(entries: [entry], policy: .never)
         completion(timeline)
     }
 }

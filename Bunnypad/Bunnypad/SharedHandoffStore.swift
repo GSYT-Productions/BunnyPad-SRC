@@ -2,6 +2,7 @@ import Foundation
 import WidgetKit
 #if os(macOS)
 import AppKit
+import os
 #endif
 
 enum SharedStorageConstants {
@@ -337,7 +338,7 @@ struct WidgetRecentFile: Codable, Identifiable, Equatable {
     let name: String
 }
 
-private struct WidgetStatePayload: Codable {
+private struct WidgetStatePayload: Codable, Equatable {
     let theme: String
     let recentFiles: [WidgetRecentFile]
 }
@@ -368,9 +369,11 @@ final class RecentFilesStore {
 
     private let maxRecentFiles = 10
     private var records: [RecentFileRecord] = []
+    private var lastPublishedWidgetPayload: WidgetStatePayload?
 
     private init() {
         records = loadRecords()
+        lastPublishedWidgetPayload = loadExistingWidgetStatePayload()
     }
 
     private var recordsFileURL: URL? {
@@ -430,7 +433,6 @@ final class RecentFilesStore {
     }
 
     func publishThemeToWidget(_ theme: String) {
-        records = loadRecords()
         publishWidgetState(theme: theme)
     }
 
@@ -636,9 +638,22 @@ final class RecentFilesStore {
         try? data.write(to: url, options: .atomic)
     }
 
+    private func loadExistingWidgetStatePayload() -> WidgetStatePayload? {
+        guard let containerURL = SharedStorageConstants.sharedContainerURL else { return nil }
+        let stateURL = containerURL.appendingPathComponent(SharedStorageConstants.widgetStateFilename)
+        guard FileManager.default.fileExists(atPath: stateURL.path),
+              let data = try? Data(contentsOf: stateURL),
+              let payload = try? JSONDecoder().decode(WidgetStatePayload.self, from: data) else {
+            return nil
+        }
+        return payload
+    }
+
     private func publishWidgetState(theme: String) {
         let widgetItems = records.prefix(5).map { WidgetRecentFile(id: $0.id, name: $0.name) }
         let payload = WidgetStatePayload(theme: theme, recentFiles: widgetItems)
+        guard payload != lastPublishedWidgetPayload else { return }
+        lastPublishedWidgetPayload = payload
 
         let suite = SharedStorageConstants.sharedDefaults
         suite.set(theme, forKey: "appTheme")
@@ -729,6 +744,10 @@ enum ControlMailboxStore {
         }
 
         let mailboxURL = containerURL.appendingPathComponent(SharedStorageConstants.controlMailboxFilename)
+        guard FileManager.default.fileExists(atPath: mailboxURL.path) else {
+            return readDefaultsFallback()
+        }
+
         let coordinator = NSFileCoordinator(filePresenter: nil)
         var coordinatorError: NSError?
         var pending: ControlMailboxRequest?
@@ -817,9 +836,14 @@ final class AppActionCoordinator {
     private var isDarwinObserverRegistered = false
 
     #if os(macOS)
+    private nonisolated struct PendingQuickNoteTemplate: Sendable {
+        let token: UUID
+        let snapshot: TextSnapshot
+    }
+
     var isAppFinishedLaunching = false
     private var pendingMacRequests: [ControlMailboxRequest] = []
-    private var pendingQuickNoteTemplate: (token: UUID, snapshot: TextSnapshot)?
+    private nonisolated static let pendingQuickNoteTemplate = OSAllocatedUnfairLock<PendingQuickNoteTemplate?>(initialState: nil)
     #else
     private var inProcessQueue: [ControlMailboxRequest] = []
     var onPendingActionsAvailable: (() -> Void)?
@@ -902,10 +926,12 @@ final class AppActionCoordinator {
     }
 
     #if os(macOS)
-    func consumeNextNewDocumentSnapshot() -> TextSnapshot? {
-        guard let pending = pendingQuickNoteTemplate else { return nil }
-        pendingQuickNoteTemplate = nil
-        return pending.snapshot
+    nonisolated static func consumeNextNewDocumentSnapshot() -> TextSnapshot? {
+        pendingQuickNoteTemplate.withLock { pending in
+            guard let snapshot = pending?.snapshot else { return nil }
+            pending = nil
+            return snapshot
+        }
     }
 
     @discardableResult
@@ -944,11 +970,16 @@ final class AppActionCoordinator {
         switch request.kind {
         case .newQuickNote:
             let token = UUID()
-            pendingQuickNoteTemplate = (token: token, snapshot: Self.makeQuickNoteSnapshot())
+            let snapshot = Self.makeQuickNoteSnapshot()
+            Self.pendingQuickNoteTemplate.withLock { pending in
+                pending = PendingQuickNoteTemplate(token: token, snapshot: snapshot)
+            }
             NSDocumentController.shared.newDocument(nil)
-            DispatchQueue.main.async { [weak self] in
-                if self?.pendingQuickNoteTemplate?.token == token {
-                    self?.pendingQuickNoteTemplate = nil
+            DispatchQueue.main.async {
+                Self.pendingQuickNoteTemplate.withLock { pending in
+                    if pending?.token == token {
+                        pending = nil
+                    }
                 }
             }
             return true

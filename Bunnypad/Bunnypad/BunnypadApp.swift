@@ -36,11 +36,23 @@ struct BunnyPadShortcuts: AppShortcutsProvider {
     }
 }
 
+#if os(macOS)
+@MainActor
+private var lastAppliedAppIconTheme: String?
+#endif
+
 @MainActor
 func updatePlatformAppIcon(for theme: String) {
+    #if os(macOS)
+    guard lastAppliedAppIconTheme != theme else { return }
+    lastAppliedAppIconTheme = theme
+    #endif
+
     RecentFilesStore.shared.publishThemeToWidget(theme)
     #if os(macOS)
     let bundlePath = Bundle.main.bundlePath
+    let bundleIconDefaultsKey = "lastAppliedMacBundleIconTheme"
+    let needsBundleIconUpdate = UserDefaults.standard.string(forKey: bundleIconDefaultsKey) != theme
     if theme == "skeuomorphic" {
         let iconImage: NSImage? = NSImage(named: "MacLegacyLogo")
             ?? NSImage(named: "BunnyPadMacLegacyLogo")
@@ -48,11 +60,17 @@ func updatePlatformAppIcon(for theme: String) {
             ?? (Bundle.main.path(forResource: "BunnyPadLegacyLogo", ofType: "png").flatMap { NSImage(contentsOfFile: $0) })
         if let iconImage {
             NSApplication.shared.applicationIconImage = iconImage
-            _ = NSWorkspace.shared.setIcon(iconImage, forFile: bundlePath, options: [])
+            if needsBundleIconUpdate {
+                _ = NSWorkspace.shared.setIcon(iconImage, forFile: bundlePath, options: [])
+                UserDefaults.standard.set(theme, forKey: bundleIconDefaultsKey)
+            }
         }
     } else {
         NSApplication.shared.applicationIconImage = nil
-        _ = NSWorkspace.shared.setIcon(nil, forFile: bundlePath, options: [])
+        if needsBundleIconUpdate {
+            _ = NSWorkspace.shared.setIcon(nil, forFile: bundlePath, options: [])
+            UserDefaults.standard.set(theme, forKey: bundleIconDefaultsKey)
+        }
     }
     #elseif os(iOS)
     guard UIApplication.shared.supportsAlternateIcons else { return }
@@ -97,12 +115,13 @@ struct BunnypadApp: App {
     var body: some Scene {
         #if os(macOS)
         DocumentGroup(newDocument: {
-            if let quickNote = AppActionCoordinator.shared.consumeNextNewDocumentSnapshot() {
+            if let quickNote = AppActionCoordinator.consumeNextNewDocumentSnapshot() {
                 return NoteDocument(initialContent: quickNote)
             }
             return NoteDocument()
         }) { configuration in
             ContentView(document: configuration.document, documentURL: configuration.fileURL)
+                .modifier(UpdaterWindowBridgeModifier())
         }
         .defaultSize(width: 860, height: 620)
         .commands {
@@ -114,6 +133,7 @@ struct BunnypadApp: App {
 
         Settings {
             SettingsView()
+                .modifier(UpdaterWindowBridgeModifier())
                 .onChange(of: appTheme) { _, newTheme in
                     updatePlatformAppIcon(for: newTheme)
                 }
@@ -132,6 +152,11 @@ struct BunnypadApp: App {
 
         Window("About BunnyPad", id: "about") {
             AboutView()
+        }
+        .windowResizability(.contentSize)
+
+        Window("Software Update", id: "updater") {
+            MacUpdaterView()
         }
         .windowResizability(.contentSize)
         #else
@@ -161,6 +186,7 @@ private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
         updatePlatformAppIcon(for: theme)
         AppActionCoordinator.shared.startObservingExtensionMailbox()
         AppActionCoordinator.shared.isAppFinishedLaunching = true
+        MacUpdateManager.shared.checkForUpdatesInBackgroundIfNeeded()
         DispatchQueue.main.async {
             let handledPendingAction = AppActionCoordinator.shared.drainPendingRequests()
             let controller = NSDocumentController.shared
@@ -175,7 +201,12 @@ private final class BunnyPadAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         MenuBarLoginItem.refreshStatus()
+        MacUpdateManager.shared.clearPendingRelaunchIfTerminationCancelled()
         _ = AppActionCoordinator.shared.drainPendingRequests()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MacUpdateManager.shared.launchPendingRelaunchIfNeeded()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -236,13 +267,36 @@ private enum BunnyPadMenuBarIcon {
     }()
 }
 
+private struct UpdaterWindowBridgeModifier: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard MacUpdateManager.shared.isDMGDistribution else { return }
+            MacUpdateManager.shared.onPresentUpdaterWindow = {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "updater")
+            }
+        }
+    }
+}
+
 private struct BunnyPadMenuBarContent: View {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
         Button("New Quick Note", systemImage: "square.and.pencil") {
             NSApp.activate(ignoringOtherApps: true)
             NSDocumentController.shared.newDocument(nil)
         }
         Divider()
+        if MacUpdateManager.shared.isDMGDistribution {
+            Button("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "updater")
+                MacUpdateManager.shared.checkForUpdates(userInitiated: true)
+            }
+        }
         SettingsLink {
             Text("Settings…")
         }
@@ -262,6 +316,12 @@ struct EditorCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About BunnyPad") { openWindow(id: "about") }
+            if MacUpdateManager.shared.isDMGDistribution {
+                Button("Check for Updates…") {
+                    openWindow(id: "updater")
+                    MacUpdateManager.shared.checkForUpdates(userInitiated: true)
+                }
+            }
         }
         CommandGroup(after: .saveItem) {
             Divider()

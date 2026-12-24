@@ -26,8 +26,9 @@ final class BunnyTextView: NSTextView {
     }
 
     private func setupTouchSupport() {
-        allowedTouchTypes = [.direct, .indirect]
-        wantsRestingTouches = true
+        // Only opt into direct touchscreen events; trackpad scrolling/magnification is handled by NSScrollView.
+        allowedTouchTypes = [.direct]
+        wantsRestingTouches = false
     }
 
     @objc func useUTF8(_ sender: Any?) {

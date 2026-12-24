@@ -19,6 +19,10 @@ final class EditorSession {
     var column = 1
     var showGoToLine = false
     var onPencilDoubleTap: (() -> Void)? = nil
+    #if os(macOS)
+    var canUndo = false
+    var canRedo = false
+    #endif
 
     func find(replacing: Bool = false) {
         #if os(macOS)
@@ -174,54 +178,121 @@ struct CodeSyntaxTheme {
 }
 
 enum CodeSyntaxHighlighter {
-    private static let multiLineCommentRegex = try? NSRegularExpression(pattern: "/\\*[\\s\\S]*?\\*/|<!--[\\s\\S]*?-->")
-    private static let singleLineCommentRegex = try? NSRegularExpression(pattern: "(?://|#|--).*$", options: .anchorsMatchLines)
-    private static let doubleQuotedStringRegex = try? NSRegularExpression(pattern: "\"[^\"\\\\\r\n]*(?:\\\\.[^\"\\\\\r\n]*)*\"")
-    private static let singleQuotedStringRegex = try? NSRegularExpression(pattern: "'[^'\\\\\r\n]*(?:\\\\.[^'\\\\\r\n]*)*'")
-    private static let backtickStringRegex = try? NSRegularExpression(pattern: "`[^`\\\\]*(?:\\\\.[^`\\\\]*)*`")
-    private static let directiveRegex = try? NSRegularExpression(pattern: "@[a-zA-Z_][a-zA-Z0-9_]*|^\\s*#[a-zA-Z_]+", options: .anchorsMatchLines)
-    private static let numberRegex = try? NSRegularExpression(pattern: "\\b0x[0-9a-fA-F]+\\b|\\b\\d+(?:\\.\\d+)?\\b")
-    private static let keywordRegex = try? NSRegularExpression(pattern: "\\b(?:func|function|def|fn|var|let|const|val|class|struct|enum|protocol|interface|type|extension|import|export|from|as|in|is|where|guard|defer|repeat|while|for|do|if|else|elif|switch|case|default|break|continue|fallthrough|return|throw|throws|try|catch|finally|async|await|actor|self|super|Self|this|public|private|fileprivate|internal|open|static|final|override|mutating|nonmutating|nil|null|None|true|false|True|False|void|new|delete|yield|package|namespace|use|select|insert|update|delete|join|group|order|limit|having|table|database|echo|print)\\b")
-    private static let typeRegex = try? NSRegularExpression(pattern: "\\b(?:Int|Double|Float|String|Bool|Array|Dictionary|Set|Optional|Character|Data|URL|View|Task|MainActor|Sendable|Any|AnyObject|int|float|double|char|bool|long|short|unsigned|signed|auto|str|list|dict|tuple|object|boolean|number)\\b")
+    nonisolated enum TokenKind: Sendable {
+        case comment
+        case string
+        case directive
+        case number
+        case keyword
+        case type
+    }
 
-    #if os(macOS)
-    static func highlight(textView: BunnyTextView, theme: String) {
-        guard let layoutManager = textView.layoutManager else { return }
-        let fullLength = (textView.string as NSString).length
-        guard fullLength > 0 else { return }
-        let fullRange = NSRange(location: 0, length: fullLength)
+    nonisolated struct HighlightToken: Sendable {
+        let range: NSRange
+        let kind: TokenKind
+    }
 
-        layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: fullRange)
+    private nonisolated static let multiLineCommentRegex = try? NSRegularExpression(pattern: "/\\*[\\s\\S]*?\\*/|<!--[\\s\\S]*?-->")
+    private nonisolated static let singleLineCommentRegex = try? NSRegularExpression(pattern: "(?://|#|--).*$", options: .anchorsMatchLines)
+    private nonisolated static let doubleQuotedStringRegex = try? NSRegularExpression(pattern: "\"[^\"\\\\\r\n]*(?:\\\\.[^\"\\\\\r\n]*)*\"")
+    private nonisolated static let singleQuotedStringRegex = try? NSRegularExpression(pattern: "'[^'\\\\\r\n]*(?:\\\\.[^'\\\\\r\n]*)*'")
+    private nonisolated static let backtickStringRegex = try? NSRegularExpression(pattern: "`[^`\\\\]*(?:\\\\.[^`\\\\]*)*`")
+    private nonisolated static let directiveRegex = try? NSRegularExpression(pattern: "@[a-zA-Z_][a-zA-Z0-9_]*|^\\s*#[a-zA-Z_]+", options: .anchorsMatchLines)
+    private nonisolated static let numberRegex = try? NSRegularExpression(pattern: "\\b0x[0-9a-fA-F]+\\b|\\b\\d+(?:\\.\\d+)?\\b")
+    private nonisolated static let keywordRegex = try? NSRegularExpression(pattern: "\\b(?:func|function|def|fn|var|let|const|val|class|struct|enum|protocol|interface|type|extension|import|export|from|as|in|is|where|guard|defer|repeat|while|for|do|if|else|elif|switch|case|default|break|continue|fallthrough|return|throw|throws|try|catch|finally|async|await|actor|self|super|Self|this|public|private|fileprivate|internal|open|static|final|override|mutating|nonmutating|nil|null|None|true|false|True|False|void|new|delete|yield|package|namespace|use|select|insert|update|delete|join|group|order|limit|having|table|database|echo|print)\\b")
+    private nonisolated static let typeRegex = try? NSRegularExpression(pattern: "\\b(?:Int|Double|Float|String|Bool|Array|Dictionary|Set|Optional|Character|Data|URL|View|Task|MainActor|Sendable|Any|AnyObject|int|float|double|char|bool|long|short|unsigned|signed|auto|str|list|dict|tuple|object|boolean|number)\\b")
 
-        let colors = CodeSyntaxTheme.colors(for: theme)
-        let maxHighlightLength = min(fullLength, 200_000)
+    nonisolated static func computeTokens(in text: String) -> [HighlightToken] {
+        let utf16Length = text.utf16.count
+        guard utf16Length > 0 else { return [] }
+
+        let maxHighlightLength = min(utf16Length, 200_000)
         let searchRange = NSRange(location: 0, length: maxHighlightLength)
-        let text = textView.string
-
         var consumed = IndexSet()
+        var tokens: [HighlightToken] = []
 
-        func apply(regex: NSRegularExpression?, color: PlatformColor) {
-            guard let regex else { return }
+        func collect(regex: NSRegularExpression?, kind: TokenKind) -> Bool {
+            if Task.isCancelled { return false }
+            guard let regex else { return true }
             let matches = regex.matches(in: text, options: [], range: searchRange)
             for match in matches {
                 let range = match.range
                 guard range.location != NSNotFound, range.length > 0 else { continue }
-                if !consumed.intersects(integersIn: range.location..<(range.location + range.length)) {
-                    consumed.insert(integersIn: range.location..<(range.location + range.length))
-                    layoutManager.setTemporaryAttributes([.foregroundColor: color], forCharacterRange: range)
+                let span = range.location..<(range.location + range.length)
+                if !consumed.intersects(integersIn: span) {
+                    consumed.insert(integersIn: span)
+                    tokens.append(HighlightToken(range: range, kind: kind))
                 }
             }
+            return !Task.isCancelled
         }
 
-        apply(regex: multiLineCommentRegex, color: colors.comments)
-        apply(regex: singleLineCommentRegex, color: colors.comments)
-        apply(regex: doubleQuotedStringRegex, color: colors.strings)
-        apply(regex: singleQuotedStringRegex, color: colors.strings)
-        apply(regex: backtickStringRegex, color: colors.strings)
-        apply(regex: directiveRegex, color: colors.directives)
-        apply(regex: numberRegex, color: colors.numbers)
-        apply(regex: keywordRegex, color: colors.keywords)
-        apply(regex: typeRegex, color: colors.types)
+        guard collect(regex: multiLineCommentRegex, kind: .comment),
+              collect(regex: singleLineCommentRegex, kind: .comment),
+              collect(regex: doubleQuotedStringRegex, kind: .string),
+              collect(regex: singleQuotedStringRegex, kind: .string),
+              collect(regex: backtickStringRegex, kind: .string),
+              collect(regex: directiveRegex, kind: .directive),
+              collect(regex: numberRegex, kind: .number),
+              collect(regex: keywordRegex, kind: .keyword),
+              collect(regex: typeRegex, kind: .type) else {
+            return []
+        }
+
+        return tokens
+    }
+
+    #if os(macOS)
+    @discardableResult
+    static func apply(
+        tokens: [HighlightToken],
+        to textView: BunnyTextView,
+        theme: String,
+        hadPreviousTokens: Bool
+    ) -> Bool {
+        guard let layoutManager = textView.layoutManager else { return false }
+        let fullLength = (textView.string as NSString).length
+        guard fullLength > 0 else { return false }
+
+        if tokens.isEmpty && !hadPreviousTokens {
+            return false
+        }
+
+        let fullRange = NSRange(location: 0, length: fullLength)
+        if hadPreviousTokens {
+            layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: fullRange)
+        }
+
+        guard !tokens.isEmpty else { return false }
+
+        let colors = CodeSyntaxTheme.colors(for: theme)
+        let commentAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.comments]
+        let stringAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.strings]
+        let directiveAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.directives]
+        let numberAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.numbers]
+        let keywordAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.keywords]
+        let typeAttrs: [NSAttributedString.Key: Any] = [.foregroundColor: colors.types]
+
+        for token in tokens {
+            let range = token.range
+            guard range.location >= 0, range.location + range.length <= fullLength else { continue }
+            let attrs: [NSAttributedString.Key: Any] = switch token.kind {
+            case .comment: commentAttrs
+            case .string: stringAttrs
+            case .directive: directiveAttrs
+            case .number: numberAttrs
+            case .keyword: keywordAttrs
+            case .type: typeAttrs
+            }
+            layoutManager.setTemporaryAttributes(attrs, forCharacterRange: range)
+        }
+
+        return true
+    }
+
+    static func highlight(textView: BunnyTextView, theme: String) {
+        let tokens = computeTokens(in: textView.string)
+        _ = apply(tokens: tokens, to: textView, theme: theme, hadPreviousTokens: true)
     }
 
     static func clear(textView: BunnyTextView) {
@@ -360,7 +431,7 @@ enum EditorFontHelper {
 
 #if os(macOS)
 struct NativeTextEditor: NSViewRepresentable {
-    let document: NoteDocument
+    @ObservedObject var document: NoteDocument
     let session: EditorSession
     let wrapsLines: Bool
     let fontSize: Double
@@ -414,20 +485,42 @@ struct NativeTextEditor: NSViewRepresentable {
         session.textView = text
         configure(text, in: scroll)
 
+        let coordinator = context.coordinator
+        coordinator.lastAppliedTheme = theme
+        coordinator.lastAppliedFontName = fontName
+        coordinator.lastAppliedFontSize = fontSize
+        coordinator.lastAppliedWrapsLines = wrapsLines
+        coordinator.lastSyncedContentRevision = document.contentRevision
+        coordinator.lastSyntaxEnabled = codeSyntaxHelpingEnabled
+        coordinator.syncUndoState(undoManager: undoManager)
+
         if codeSyntaxHelpingEnabled {
-            CodeSyntaxHighlighter.highlight(textView: text, theme: theme)
-            context.coordinator.lastHighlightedText = text.string
-            context.coordinator.lastHighlightedTheme = theme
-            context.coordinator.lastSyntaxEnabled = true
+            coordinator.scheduleHighlight(
+                for: text,
+                theme: theme,
+                contentRevision: document.contentRevision,
+                debounceNanoseconds: 0
+            )
         }
 
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        context.coordinator.parent = self
+        let coordinator = context.coordinator
+        coordinator.parent = self
         guard let text = scroll.documentView as? BunnyTextView else { return }
-        text.textColor = BunnyTheme.nsTextColor(for: theme)
+
+        let themeChanged = coordinator.lastAppliedTheme != theme
+        if themeChanged {
+            text.textColor = BunnyTheme.nsTextColor(for: theme)
+            if theme == "skeuomorphic" {
+                text.insertionPointColor = NSColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
+            } else {
+                text.insertionPointColor = BunnyTheme.goldNSColor
+            }
+            coordinator.lastAppliedTheme = theme
+        }
 
         if text.isContinuousSpellCheckingEnabled != spellCheckingEnabled {
             text.isContinuousSpellCheckingEnabled = spellCheckingEnabled
@@ -439,37 +532,61 @@ struct NativeTextEditor: NSViewRepresentable {
             text.codeSyntaxHelpingEnabled = codeSyntaxHelpingEnabled
         }
 
-        if theme == "skeuomorphic" {
-            text.insertionPointColor = NSColor(red: 0.15, green: 0.12, blue: 0.10, alpha: 1)
-        } else {
-            text.insertionPointColor = BunnyTheme.goldNSColor
-        }
-        let desired = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
-        if text.font != desired {
-            text.font = desired
+        if coordinator.lastAppliedFontName != fontName || coordinator.lastAppliedFontSize != fontSize || themeChanged {
+            let desired = EditorFontHelper.font(name: fontName, size: fontSize, isSkeuomorphic: theme == "skeuomorphic")
+            if text.font != desired {
+                text.font = desired
+            }
+            coordinator.lastAppliedFontName = fontName
+            coordinator.lastAppliedFontSize = fontSize
         }
 
-        if text.string != document.content.text {
-            let selection = text.selectedRange()
-            text.string = document.content.text
-            context.coordinator.resetLineStarts()
-            text.setSelectedRange(NSRange(location: min(selection.location, text.string.utf16.count), length: 0))
+        let contentRevision = document.contentRevision
+        var externalTextChanged = false
+        if coordinator.lastSyncedContentRevision != contentRevision {
+            coordinator.lastSyncedContentRevision = contentRevision
+            if text.string != document.content.text {
+                let selection = text.selectedRange()
+                text.string = document.content.text
+                coordinator.resetLineStarts()
+                text.setSelectedRange(NSRange(location: min(selection.location, text.string.utf16.count), length: 0))
+                externalTextChanged = true
+            }
         }
 
         if codeSyntaxHelpingEnabled {
-            if context.coordinator.lastHighlightedText != text.string || context.coordinator.lastHighlightedTheme != theme || !context.coordinator.lastSyntaxEnabled {
-                CodeSyntaxHighlighter.highlight(textView: text, theme: theme)
-                context.coordinator.lastHighlightedText = text.string
-                context.coordinator.lastHighlightedTheme = theme
-                context.coordinator.lastSyntaxEnabled = true
+            let needsHighlight = externalTextChanged
+                || coordinator.lastHighlightedTheme != theme
+                || !coordinator.lastSyntaxEnabled
+                || coordinator.lastHighlightedRevision != contentRevision
+            if needsHighlight {
+                coordinator.scheduleHighlight(
+                    for: text,
+                    theme: theme,
+                    contentRevision: contentRevision,
+                    debounceNanoseconds: 0
+                )
             }
-        } else if context.coordinator.lastSyntaxEnabled {
-            CodeSyntaxHighlighter.clear(textView: text)
-            context.coordinator.lastSyntaxEnabled = false
-            context.coordinator.lastHighlightedText = nil
+        } else if coordinator.lastSyntaxEnabled {
+            coordinator.cancelHighlight()
+            if coordinator.hasAppliedTemporaryAttributes {
+                CodeSyntaxHighlighter.clear(textView: text)
+                coordinator.hasAppliedTemporaryAttributes = false
+            }
+            coordinator.lastSyntaxEnabled = false
+            coordinator.lastHighlightedRevision = nil
         }
 
-        configure(text, in: scroll)
+        if coordinator.lastAppliedWrapsLines != wrapsLines {
+            configure(text, in: scroll)
+            coordinator.lastAppliedWrapsLines = wrapsLines
+        }
+
+        coordinator.syncUndoState(undoManager: undoManager)
+    }
+
+    static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+        coordinator.cancelPendingTasks()
     }
 
     private func configure(_ text: NSTextView, in scroll: NSScrollView) {
@@ -482,21 +599,143 @@ struct NativeTextEditor: NSViewRepresentable {
             height: CGFloat.greatestFiniteMagnitude
         )
         let width = wrapsLines ? scroll.contentSize.width : max(text.frame.width, scroll.contentSize.width)
-        text.setFrameSize(NSSize(width: width, height: text.frame.height))
+        if abs(text.frame.width - width) > 0.5 {
+            text.setFrameSize(NSSize(width: width, height: text.frame.height))
+        }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
+        private static let wrapPairs: [String: (String, String)] = [
+            "(": ("(", ")"),
+            "[": ("[", "]"),
+            "{": ("{", "}"),
+            "\"": ("\"", "\""),
+            "'": ("'", "'"),
+            "`": ("`", "`")
+        ]
+
+        private static let autoClosePairs: [String: String] = [
+            "(": "()",
+            "[": "[]",
+            "{": "{}",
+            "\"": "\"\"",
+            "'": "''",
+            "`": "``"
+        ]
+
+        private static let typingHighlightDebounceNanoseconds: UInt64 = 120_000_000
+        private static let largeDocumentPositionDebounceNanoseconds: UInt64 = 50_000_000
+        private static let largeDocumentUTF16Threshold = 32_768
+
         var parent: NativeTextEditor
         private var lineStarts: [Int] = []
-        var lastHighlightedText: String? = nil
-        var lastHighlightedTheme: String? = nil
+        private var lineStartsDirty = true
+        var lastAppliedTheme: String?
+        var lastAppliedFontName: String?
+        var lastAppliedFontSize: Double?
+        var lastAppliedWrapsLines: Bool?
+        var lastSyncedContentRevision: UInt64 = 0
+        var lastHighlightedRevision: UInt64?
+        var lastHighlightedTheme: String?
         var lastSyntaxEnabled: Bool = false
+        var hasAppliedTemporaryAttributes = false
+
+        private var highlightTask: Task<Void, Never>?
+        private var highlightGeneration: UInt64 = 0
+        private var positionUpdateTask: Task<Void, Never>?
+        private var lastReportedLine = 1
+        private var lastReportedColumn = 1
 
         init(_ parent: NativeTextEditor) { self.parent = parent }
 
+        func cancelHighlight() {
+            highlightTask?.cancel()
+            highlightTask = nil
+            highlightGeneration &+= 1
+        }
+
+        func cancelPendingTasks() {
+            cancelHighlight()
+            positionUpdateTask?.cancel()
+            positionUpdateTask = nil
+        }
+
         func resetLineStarts() {
-            lineStarts.removeAll()
-            lastHighlightedText = nil
+            lineStarts.removeAll(keepingCapacity: true)
+            lineStartsDirty = true
+            lastHighlightedRevision = nil
+        }
+
+        func syncUndoState(undoManager: UndoManager?) {
+            let canUndo = undoManager?.canUndo ?? false
+            let canRedo = undoManager?.canRedo ?? false
+            let session = parent.session
+            guard session.canUndo != canUndo || session.canRedo != canRedo else { return }
+            Task { @MainActor [weak session] in
+                guard let session else { return }
+                if session.canUndo != canUndo { session.canUndo = canUndo }
+                if session.canRedo != canRedo { session.canRedo = canRedo }
+            }
+        }
+
+        func scheduleHighlight(
+            for textView: BunnyTextView,
+            theme: String,
+            contentRevision: UInt64,
+            debounceNanoseconds: UInt64
+        ) {
+            highlightTask?.cancel()
+            highlightGeneration &+= 1
+            let generation = highlightGeneration
+
+            lastHighlightedRevision = contentRevision
+            lastHighlightedTheme = theme
+            lastSyntaxEnabled = true
+
+            let textSnapshot = textView.string
+            if textSnapshot.isEmpty {
+                if hasAppliedTemporaryAttributes {
+                    CodeSyntaxHighlighter.clear(textView: textView)
+                    hasAppliedTemporaryAttributes = false
+                }
+                return
+            }
+
+            if debounceNanoseconds == 0 && textSnapshot.utf16.count <= 4_000 {
+                let tokens = CodeSyntaxHighlighter.computeTokens(in: textSnapshot)
+                hasAppliedTemporaryAttributes = CodeSyntaxHighlighter.apply(
+                    tokens: tokens,
+                    to: textView,
+                    theme: theme,
+                    hadPreviousTokens: hasAppliedTemporaryAttributes
+                )
+                return
+            }
+
+            highlightTask = Task { @MainActor [weak self, weak textView] in
+                if debounceNanoseconds > 0 {
+                    try? await Task.sleep(nanoseconds: debounceNanoseconds)
+                    guard !Task.isCancelled else { return }
+                }
+
+                let tokens = await Task.detached(priority: .utility) {
+                    CodeSyntaxHighlighter.computeTokens(in: textSnapshot)
+                }.value
+
+                guard !Task.isCancelled,
+                      let self,
+                      let textView,
+                      self.highlightGeneration == generation else {
+                    return
+                }
+
+                self.hasAppliedTemporaryAttributes = CodeSyntaxHighlighter.apply(
+                    tokens: tokens,
+                    to: textView,
+                    theme: theme,
+                    hadPreviousTokens: self.hasAppliedTemporaryAttributes
+                )
+            }
         }
 
         func useUTF8() {
@@ -504,27 +743,38 @@ struct NativeTextEditor: NSViewRepresentable {
             snapshot.encoding = .utf8
             snapshot.hasBOM = false
             parent.document.replace(with: snapshot, undoManager: parent.undoManager)
+            lastSyncedContentRevision = parent.document.contentRevision
+            syncUndoState(undoManager: parent.undoManager)
         }
 
         func textDidChange(_ notification: Notification) {
             guard let text = notification.object as? BunnyTextView else { return }
-            updateLineStarts(for: text.string)
+            lineStartsDirty = true
+
             var snapshot = parent.document.content
             snapshot.text = text.string
             parent.document.replace(with: snapshot, undoManager: parent.undoManager)
-            updatePosition(text)
+            lastSyncedContentRevision = parent.document.contentRevision
+            syncUndoState(undoManager: parent.undoManager)
+
+            let debouncePos = text.string.utf16.count >= Self.largeDocumentUTF16Threshold
+                ? Self.largeDocumentPositionDebounceNanoseconds
+                : 0
+            schedulePositionUpdate(for: text, debounceNanoseconds: debouncePos)
 
             if parent.codeSyntaxHelpingEnabled {
-                CodeSyntaxHighlighter.highlight(textView: text, theme: parent.theme)
-                lastHighlightedText = text.string
-                lastHighlightedTheme = parent.theme
-                lastSyntaxEnabled = true
+                scheduleHighlight(
+                    for: text,
+                    theme: parent.theme,
+                    contentRevision: parent.document.contentRevision,
+                    debounceNanoseconds: Self.typingHighlightDebounceNanoseconds
+                )
             }
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let text = notification.object as? NSTextView else { return }
-            updatePosition(text)
+            schedulePositionUpdate(for: text, debounceNanoseconds: 0)
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
@@ -536,15 +786,7 @@ struct NativeTextEditor: NSViewRepresentable {
             let totalLength = nsString.length
 
             if affectedCharRange.length > 0 && affectedCharRange.location + affectedCharRange.length <= totalLength {
-                let pairs: [String: (String, String)] = [
-                    "(": ("(", ")"),
-                    "[": ("[", "]"),
-                    "{": ("{", "}"),
-                    "\"": ("\"", "\""),
-                    "'": ("'", "'"),
-                    "`": ("`", "`")
-                ]
-                if let (open, close) = pairs[replacement] {
+                if let (open, close) = Self.wrapPairs[replacement] {
                     let selected = nsString.substring(with: affectedCharRange)
                     let wrapped = open + selected + close
                     if textView.shouldChangeText(in: affectedCharRange, replacementString: wrapped) {
@@ -571,15 +813,7 @@ struct NativeTextEditor: NSViewRepresentable {
                     }
                 }
 
-                let pairs: [String: String] = [
-                    "(": "()",
-                    "[": "[]",
-                    "{": "{}",
-                    "\"": "\"\"",
-                    "'": "''",
-                    "`": "``"
-                ]
-                if let pair = pairs[replacement] {
+                if let pair = Self.autoClosePairs[replacement] {
                     if textView.shouldChangeText(in: affectedCharRange, replacementString: pair) {
                         textView.replaceCharacters(in: affectedCharRange, with: pair)
                         textView.didChangeText()
@@ -681,6 +915,7 @@ struct NativeTextEditor: NSViewRepresentable {
                 }
             }
             self.lineStarts = starts
+            self.lineStartsDirty = false
         }
 
         private func lineIndex(for offset: Int) -> Int {
@@ -700,13 +935,26 @@ struct NativeTextEditor: NSViewRepresentable {
             return result
         }
 
-        private func updatePosition(_ textView: NSTextView) {
-            let nsString = textView.string as NSString
+        private func schedulePositionUpdate(for textView: NSTextView, debounceNanoseconds: UInt64) {
+            positionUpdateTask?.cancel()
+            positionUpdateTask = Task { @MainActor [weak self, weak textView] in
+                if debounceNanoseconds > 0 {
+                    try? await Task.sleep(nanoseconds: debounceNanoseconds)
+                    guard !Task.isCancelled else { return }
+                }
+                guard let self, let textView else { return }
+                self.updatePositionNow(textView)
+            }
+        }
+
+        private func updatePositionNow(_ textView: NSTextView) {
+            let text = textView.string
+            let nsString = text as NSString
             let length = nsString.length
             let offset = min(textView.selectedRange().location, length)
 
-            if lineStarts.isEmpty {
-                updateLineStarts(for: textView.string)
+            if lineStartsDirty || lineStarts.isEmpty {
+                updateLineStarts(for: text)
             }
 
             let lineIdx = lineIndex(for: offset)
@@ -722,10 +970,13 @@ struct NativeTextEditor: NSViewRepresentable {
                 column = 1
             }
 
-            Task { @MainActor [session = parent.session] in
-                session.line = line
-                session.column = column
-            }
+            guard line != lastReportedLine || column != lastReportedColumn else { return }
+            lastReportedLine = line
+            lastReportedColumn = column
+
+            let session = parent.session
+            if session.line != line { session.line = line }
+            if session.column != column { session.column = column }
         }
     }
 }

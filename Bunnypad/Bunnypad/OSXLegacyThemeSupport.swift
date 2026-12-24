@@ -35,17 +35,18 @@ struct OSXAquaWindowBackground: View {
             .ignoresSafeArea()
 
             Canvas { context, size in
+                var path = Path()
                 var y: CGFloat = 0
                 while y < size.height {
-                    var path = Path()
                     path.move(to: CGPoint(x: 0, y: y))
                     path.addLine(to: CGPoint(x: size.width, y: y))
-                    context.stroke(path, with: .color(Color.black.opacity(0.025)), lineWidth: 1)
                     y += 2
                 }
+                context.stroke(path, with: .color(Color.black.opacity(0.025)), lineWidth: 1)
             }
             .ignoresSafeArea()
         }
+        .drawingGroup()
     }
 }
 
