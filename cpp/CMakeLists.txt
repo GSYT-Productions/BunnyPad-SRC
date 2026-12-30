@@ -78,6 +78,7 @@ target_link_libraries(core_tests
     bunnypad_core
     ${BUNNYPAD_QT_PACKAGE}::Test
 )
+target_compile_definitions(core_tests PRIVATE BP_CPP_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME core COMMAND core_tests)
 add_executable(bnucode_tests plugins/bnucode/tests.cpp)
 target_link_libraries(bnucode_tests bnucode_interpreter ${BUNNYPAD_QT_PACKAGE}::Test)

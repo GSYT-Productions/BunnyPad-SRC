@@ -2,12 +2,33 @@
 // Copyright 2026 The BunnyPad Contributors
 #include "core.h"
 #include <QtTest>
+#include <QSet>
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
 #endif
 class CoreTests:public QObject{
  Q_OBJECT
 private slots:
+
+ void stringKeysComplete(){
+  QString dir=BP_CPP_DIR;
+  auto keysOf=[](const QString &path){QSet<QString> k;QFile f(path);if(!f.open(QIODevice::ReadOnly))return k;QString t=QString::fromUtf8(f.readAll());QRegularExpression re("<string name=\"([^\"]+)\"");QRegularExpressionMatchIterator i=re.globalMatch(t);while(i.hasNext())k.insert(i.next().captured(1));return k;};
+  QSet<QString> base=keysOf(dir+"/res/values/strings.xml");QVERIFY(base.size()>100);
+  QStringList missing,legacy;
+  foreach(QString k,base)if(k.startsWith("legacy_"))legacy<<k;
+  QVERIFY2(legacy.isEmpty(),qPrintable(legacy.join(",")));
+  QDir d(dir);QStringList files=d.entryList(QStringList()<<"*.cpp"<<"*.h",QDir::Files);
+  QRegularExpression use("trKey\\(\"([a-z0-9_]+)\"\\)|\\bS\\(\"([a-z0-9_]+)\"\\)");
+  foreach(QString fn,files){QFile f(dir+"/"+fn);QVERIFY(f.open(QIODevice::ReadOnly));QString t=QString::fromUtf8(f.readAll());QRegularExpressionMatchIterator i=use.globalMatch(t);
+   while(i.hasNext()){QRegularExpressionMatch m=i.next();QString k=m.captured(1).isEmpty()?m.captured(2):m.captured(1);if(!base.contains(k))missing<<fn+":"+k;}}
+  QVERIFY2(missing.isEmpty(),qPrintable(missing.join(", ")));
+  QStringList extra;
+  foreach(QString loc,QStringList()<<"de"<<"es"){foreach(QString k,keysOf(dir+"/res/values-"+loc+"/strings.xml"))if(!base.contains(k))extra<<loc+":"+k;}
+  QVERIFY2(extra.isEmpty(),qPrintable(extra.join(", ")));
+ }
  void exitEggs(){QCOMPARE(bp::exitEggKey(QDate(2026,4,11)),QString("exit_april"));QCOMPARE(bp::exitEggKey(QDate(2026,9,15)),QString("exit_september"));QVERIFY(bp::exitEggKey(QDate(2026,11,28)).isEmpty());}
  void hostileFilesystem(){
   QTemporaryDir dir;QString error,path=dir.path()+"/doc";bp::Document d;

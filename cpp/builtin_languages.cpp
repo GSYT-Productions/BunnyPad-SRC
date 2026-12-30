@@ -34,7 +34,7 @@ static BunnyPadLanguage json(){
 static BunnyPadLanguage bnucode(){
  BunnyPadLanguage l;l.id="bnucode";l.name="bnucode";l.extensions<<"bnu"<<"bnucode";l.lineComment="~";
  l.rules<<Rule("^\\s*~.*","comment")<<Rule("\"(?:\\\\.|[^\"\\\\])*\"","string")
-  <<Rule("\\b(?:BURROW|CARROT|THUMP|SNIFF|UNSNIFF|HOP|FROM|TO|LANDED|NIBBLE|BINKY|FLOP)\\b|\\b(?:FOUND|NOPE)\\?","keyword")
+  <<Rule("\\b(?:BURROW|CARROT|THUMP|POPUP|SNIFF|UNSNIFF|HOP|FROM|TO|LANDED|NIBBLE|BINKY|FLOP)\\b|\\b(?:FOUND|NOPE)\\?","keyword")
   <<Rule("\\b[0-9]+(?:\\.[0-9]+)?\\b","number")<<Rule("[+*/=<>!-]","operator");
  return l;
 }
